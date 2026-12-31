@@ -450,8 +450,10 @@ void ChatBackend::keepPlace()
 
 void ChatBackend::front()
 {
-    if (!m_out)
+    if (!m_out) {
+        emit wanted();
         return;
+    }
     if (m_out->windowStates().testFlag(Qt::WindowMinimized))
         m_out->setWindowStates(m_out->windowStates() & ~Qt::WindowMinimized);
     m_out->setVisible(true);

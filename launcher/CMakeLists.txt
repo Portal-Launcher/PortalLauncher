@@ -1430,8 +1430,33 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/ModrinthInviteFriendDialog.h
     ui/pages/instance/ModrinthSharingPage.cpp
     ui/pages/instance/ModrinthSharingPage.h
+    ui/widgets/Badge.cpp
+    ui/widgets/Badge.h
     ui/widgets/FriendsPanel.cpp
     ui/widgets/FriendsPanel.h
+    ui/widgets/MessageBar.cpp
+    ui/widgets/MessageBar.h
+    ui/widgets/NoticeList.cpp
+    ui/widgets/NoticeList.h
+    ui/classic/ClassicPages.cpp
+    ui/classic/ClassicPages.h
+    ui/classic/ClassicWords.h
+    ui/classic/JoinDialogs.cpp
+    ui/classic/JoinDialogs.h
+    ui/classic/MessagesDialog.cpp
+    ui/classic/MessagesDialog.h
+    ui/classic/PortalPage.cpp
+    ui/classic/PortalPage.h
+    ui/classic/ProfileDialog.cpp
+    ui/classic/ProfileDialog.h
+    ui/classic/SharedWorldsDialog.cpp
+    ui/classic/SharedWorldsDialog.h
+    ui/classic/SkinHistoryDialog.cpp
+    ui/classic/SkinHistoryDialog.h
+    ui/classic/StatsView.cpp
+    ui/classic/StatsView.h
+    ui/classic/StoragePage.cpp
+    ui/classic/StoragePage.h
     ui/shell/ContentImageProvider.cpp
     ui/shell/ContentImageProvider.h
     ui/shell/IconImageProvider.cpp

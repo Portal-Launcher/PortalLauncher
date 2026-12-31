@@ -3,6 +3,7 @@
 #include <ui/pages/instance/DataPackPage.h>
 #include <ui/pages/instance/ModrinthSharingPage.h>
 #include "minecraft/MinecraftInstance.h"
+#include "ui/classic/StatsView.h"
 #include "ui/pages/BasePage.h"
 #include "ui/pages/BasePageProvider.h"
 #include "ui/pages/instance/InstanceSettingsPage.h"
@@ -45,6 +46,7 @@ class InstancePageProvider : protected QObject, public BasePageProvider {
         values.append(new WorldListPage(inst, inst->worldList()));
         values.append(new ServersPage(inst));
         values.append(new ScreenshotsPage(FS::PathCombine(inst->gameRoot(), "screenshots")));
+        values.append(new StatsPage(inst));
         values.append(new InstanceSettingsPage(inst));
         values.append(new OtherLogsPage("logs", tr("Other Logs"), "Other-Logs", inst));
         return values;

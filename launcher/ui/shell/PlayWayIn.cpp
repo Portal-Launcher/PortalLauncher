@@ -20,6 +20,7 @@
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "ShellWindow.h"
 #include "discover/DiscoverFetch.h"
 #include "playflow/ProtocolKey.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -255,6 +256,9 @@ bool WayIn::play(const QString& instanceId, const QVariantMap& target)
 {
     WayIn* way = s_current;
     if (!way || !way->m_library || !way->isSignalConnected(QMetaMethod::fromSignal(&WayIn::navigateRequested)))
+        return false;
+    // The classic window starts its games itself.
+    if (Window::active() && Window::active()->behindClassic())
         return false;
     QObject* item = way->m_library->byId(instanceId);
     if (!item)

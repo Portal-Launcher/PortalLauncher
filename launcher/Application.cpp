@@ -95,6 +95,8 @@
 
 #include "ui/pages/BasePageProvider.h"
 #include "ui/pages/global/APIPage.h"
+#include "ui/classic/PortalPage.h"
+#include "ui/classic/StoragePage.h"
 #include "ui/pages/global/AccountListPage.h"
 #include "ui/pages/global/AppearancePage.h"
 #include "ui/pages/global/ExternalToolsPage.h"
@@ -1527,6 +1529,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_globalSettingsProvider->addPage<MinecraftPage>();
             m_globalSettingsProvider->addPage<JavaPage>();
             m_globalSettingsProvider->addPage<AccountListPage>();
+            m_globalSettingsProvider->addPage<PortalPage>();
+            m_globalSettingsProvider->addPage<StoragePage>();
             m_globalSettingsProvider->addPage<APIPage>();
             m_globalSettingsProvider->addPage<ExternalToolsPage>();
             m_globalSettingsProvider->addPage<ProxyPage>();
@@ -1711,6 +1715,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             delete m_closingShell;
             m_closingShell = nullptr;
         }
+        delete std::exchange(m_classicBackend, nullptr);
         if (m_instances) {
             // save any remaining instance state
             m_instances->saveNow();
@@ -2149,10 +2154,11 @@ void Application::performMainStartupAction()
         m_updater.reset(new MacSparkleUpdater());
 #endif
 #else
-        // While the new window is up it looks for updates itself, without holding the window still for the
-        // updater's answer. The classic window, or the one that takes over when the new one fails, waits as before.
+        // Portal looks for updates itself, in either style, without holding the window still for the
+        // updater's answer.
         auto lookInShell = [this] {
-            Portal::Settings* shellSettings = m_shell ? m_shell->settings() : nullptr;
+            const Portal::Window* backend = m_shell ? m_shell : m_classicBackend;
+            Portal::Settings* shellSettings = backend ? backend->settings() : nullptr;
             if (!shellSettings)
                 return false;
             shellSettings->checkForUpdatesInBackground();
@@ -2874,6 +2880,23 @@ void Application::shellFailed(const QString& reason)
     showMainWindow(m_shellMinimized);
 }
 
+// Everything behind the new window runs beside the classic one too: friends and their worlds, messages, the bell,
+// and updates. The classic window shows them in windows of its own.
+void Application::startClassicBackend()
+{
+    if (m_classicBackend)
+        return;
+    if (m_closingShell) {
+        delete m_closingShell;
+        m_closingShell = nullptr;
+    }
+    m_classicBackend = new Portal::Window(this);
+    m_classicBackend->loadBehindClassic();
+    // There is somewhere to show messages now, so Portal may be told.
+    if (PortalAccount::Service::available() && !StartupGuard::safeMode())
+        PortalAccount::Service::get()->windowChanged();
+}
+
 MainWindow* Application::showMainWindow(bool minimized)
 {
     if (!m_shellUnavailable) {
@@ -2916,8 +2939,10 @@ MainWindow* Application::showMainWindow(bool minimized)
 #endif
     }
 
+    startClassicBackend();
     if (m_mainWindow && !m_mainWindow->isVisible()) {
         // It was created hidden for the new interface; from here on it is the real main window.
+        m_mainWindow->useBackend(m_classicBackend);
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
         m_mainWindow->show();
@@ -2932,6 +2957,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_mainWindow->activateWindow();
     } else {
         m_mainWindow = new MainWindow();
+        m_mainWindow->useBackend(m_classicBackend);
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
 
@@ -2949,6 +2975,8 @@ MainWindow* Application::showMainWindow(bool minimized)
             on_windowClose();
         });
         m_openWindows++;
+        m_classicBackend->waitForUploads(m_mainWindow->windowHandle());
+        m_classicBackend->runScript();
     }
     return m_mainWindow;
 }

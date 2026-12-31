@@ -202,6 +202,17 @@ only for a service on this PC. No other build knows the variable. Hosting or
 joining a real world still needs two real accounts and a game; that is tried by
 hand with installed builds.
 
+## The classic window
+
+`run-ui-script.ps1 -Classic` starts the classic window, kept off the screen like every widget window. It has no page of
+the new interface: `Portal::Window::openPage` ends in `ui/classic/ClassicPages`, which opens dialogs, settings pages and
+instance windows of its own. So the usual steps have nothing to press, and besides `wait` there are these:
+
+- `{ "do": "action", "text": "Shared Worlds..." }` triggers a menu entry, by its words or its object name.
+- `{ "do": "grab", "class": "MainWindow", "name": "classic", "w": 1200, "h": 760 }` saves a picture of a widget window.
+  `NoticeList` is the list under Notifications, `StatsDialog`, `MessagesDialog`, `ProfileDialog` and
+  `SharedWorldsDialog` are what they are called.
+
 ## Rules
 
 - A lab build is **never** released or installed for somebody: it carries the

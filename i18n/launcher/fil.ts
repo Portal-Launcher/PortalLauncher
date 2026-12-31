@@ -2521,6 +2521,30 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
         <source>Make an instance</source>
         <translation>Gumawa ng instance</translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Sumali kay %1</translation>
+    </message>
+    <message>
+        <source>the same pack</source>
+        <translation>parehong pack</translation>
+    </message>
+    <message>
+        <source>same version and loader</source>
+        <translation>parehong bersyon at loader</translation>
+    </message>
+    <message>
+        <source>same version, but another loader, so mods may not match</source>
+        <translation>parehong bersyon pero ibang loader, kaya baka hindi tugma ang mga mod</translation>
+    </message>
+    <message>
+        <source>%1 is playing on %2, and none of your instances has that game version. Make one with the same version and loader, then join again.</source>
+        <translation>Naglalaro si %1 sa %2, at wala sa mga instance mo ang may ganoong bersyon ng laro. Gumawa ng may parehong bersyon at loader, tapos sumali ulit.</translation>
+    </message>
+    <message>
+        <source>Get the pack...</source>
+        <translation>Kunin ang pack…</translation>
+    </message>
 </context>
 <context>
     <name>ChooseOfflineNameDialog</name>
@@ -2578,6 +2602,172 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <message>
         <source>Try to automatically use other providers if the chosen one fails</source>
         <translation>Awtomatikong subukan ang ibang provider kung hindi gumana ang napili</translation>
+    </message>
+</context>
+<context>
+    <name>Classic</name>
+    <message>
+        <source>under a minute</source>
+        <translation>wala pang isang minuto</translation>
+    </message>
+    <message>
+        <source>0 min</source>
+        <translation>0 min</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 oras</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 oras %2 min</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 km</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+</context>
+<context>
+    <name>ClassicPages</name>
+    <message>
+        <source>That instance is not in your library</source>
+        <translation>Wala sa Library mo ang instance na iyan</translation>
+    </message>
+    <message>
+        <source>Make an instance first</source>
+        <translation>Gumawa muna ng instance</translation>
+    </message>
+    <message>
+        <source>Then open the link again to add it there.</source>
+        <translation>Pagkatapos, buksan ulit ang link para idagdag ito roon.</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Add to an instance</source>
+        <translation>Idagdag sa isang instance</translation>
+    </message>
+    <message>
+        <source>Which instance should it go into?</source>
+        <translation>Saang instance ito ilalagay?</translation>
+    </message>
+    <message>
+        <source>No mod loader</source>
+        <translation>Walang mod loader</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; has no mod loader, so it can&apos;t use mods. Install one on its Version page first.</source>
+        <translation>Walang mod loader ang “%1”, kaya hindi ito makagamit ng mga mod. Mag-install muna sa page na Bersyon nito.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>Mag-&amp;download</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <source>Playing together</source>
+        <translation>Maglaro nang magkasama</translation>
+    </message>
+    <message>
+        <source>Playing together connects your two PCs</source>
+        <translation>Kapag naglalaro kayo nang magkasama, kumokonekta ang dalawang PC ninyo</translation>
+    </message>
+    <message>
+        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.
+
+On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
+        <translation>Kapag naglalaro ka sa world ng kaibigan, o siya sa world mo, direktang kumokonekta ang laro mula sa isang PC papunta sa isa pa. Naka-encrypt ito at hindi dumadaan sa Portal.
+
+Sa direktang koneksiyon, makikita ninyo ang internet address ng isa’t isa, gaya sa kahit anong server ng laro. Maglaro nang ganito kasama ang mga kilala mo. Walang makakapasok sa world kung hindi papayagan ng may-ari, at tinitingnan pa rin ng Minecraft kung may laro sila.</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Magpatuloy</translation>
+    </message>
+    <message>
+        <source>Helping a friend with a crash</source>
+        <translation>Pagtulong sa kaibigang nag-crash ang laro</translation>
+    </message>
+    <message>
+        <source>Looking after a pack together</source>
+        <translation>Sama-samang pag-aalaga ng pack</translation>
+    </message>
+    <message>
+        <source>%1 is only in the Portal style so far. You can switch with View &gt; UI Style, and back again in its settings.</source>
+        <translation>Nasa istilong Portal pa lang ang %1. Puwede kang lumipat sa Tingnan &gt; Istilo ng interface, at bumalik mula sa mga setting nito.</translation>
+    </message>
+    <message>
+        <source>Sign in to add %1</source>
+        <translation>Mag-sign in para maidagdag si %1</translation>
+    </message>
+    <message>
+        <source>The name is ready as soon as you are signed in.</source>
+        <translation>Magagamit ang pangalan kapag naka-sign in ka na.</translation>
+    </message>
+    <message>
+        <source>Friends, without a second account</source>
+        <translation>Mga kaibigan, nang walang pangalawang account</translation>
+    </message>
+    <message>
+        <source>Portal can show your Minecraft friends and let you play in each other&apos;s worlds. It is off, and nothing is sent, until you switch it on.</source>
+        <translation>Puwedeng ipakita ng Portal ang mga kaibigan mo sa Minecraft at puwede kayong maglaro sa world ng isa’t isa. Naka-off ito at walang ipinapadala hangga’t hindi mo ino-on.</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Tingnan</translation>
+    </message>
+    <message>
+        <source>You&apos;re on Portal as %1</source>
+        <translation>Nasa Portal ka bilang si %1</translation>
+    </message>
+    <message>
+        <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Portal Account.</source>
+        <translation>Ang Portal account mo ay ang Minecraft account mo. Idinadagdag ka ng mga kaibigan gamit ang pangalan mo sa Minecraft, at ganoon din ikaw sa kanila. Puwede mo itong i-off sa Mga Setting, sa Portal account.</translation>
+    </message>
+    <message>
+        <source>Find friends</source>
+        <translation>Maghanap ng mga kaibigan</translation>
+    </message>
+    <message>
+        <source>Share the names of your processor and graphics card?</source>
+        <translation>I-share ang pangalan ng processor at graphics card mo?</translation>
+    </message>
+    <message>
+        <source>You help make Portal better. It can now also send the names of your processor and graphics card. This is off until you switch it on.</source>
+        <translation>Tumutulong kang pagandahin ang Portal. Kaya na rin nitong ipadala ang pangalan ng processor at graphics card mo. Naka-off ito hangga’t hindi mo ino-on.</translation>
+    </message>
+    <message>
+        <source>Open settings</source>
+        <translation>Buksan ang mga setting</translation>
+    </message>
+    <message>
+        <source>You help make Portal better</source>
+        <translation>Tumutulong kang pagandahin ang Portal</translation>
+    </message>
+    <message>
+        <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
+        <translation>Ipinapadala na rin ngayon ng Portal ang frame rate, uri ng mga crash, kung ano ang pumalya at kung saan ka nag-i-install. Tingnan ang lahat o i-off ito sa Mga Setting.</translation>
+    </message>
+    <message>
+        <source>Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings.</source>
+        <translation>Ipinapadala ng Portal kung anong mga feature ang ginagamit mo, kung paano tumatakbo ang mga laro at ang pangalan ng processor at graphics card mo. Puwede mo itong i-off sa Mga Setting.</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>Hindi iyon gumana</translation>
     </message>
 </context>
 <context>
@@ -9722,6 +9912,192 @@ Sigurado ka ba?</numerusform>
         <source>Connect</source>
         <translation>I-connect</translation>
     </message>
+    <message>
+        <source>Google Drive</source>
+        <translation>Google Drive</translation>
+    </message>
+    <message>
+        <source>Friends can play your shared worlds while your PC is off. The latest save of each world is kept in your Google Drive, and Portal gets it from there.
+
+Portal sees only its own folder. A world takes up its full size once, then only what changes, and 2 GB always stay free. The worlds are encrypted: only friends who can host can open them. Google could too, because the key is in your Drive. Friends may see the name, the picture and perhaps the address of your Google account.</source>
+        <translation>Makakapaglaro ang mga kaibigan sa mga shared world mo kahit nakapatay ang PC mo. Nasa Google Drive mo ang pinakabagong save ng bawat world, at doon ito kinukuha ng Portal.
+
+Sariling folder lang nito ang nakikita ng Portal. Isang beses kinukuha ng world ang buong laki nito, pagkatapos ay ang mga nagbago na lang, at laging may 2 GB na bakante. Naka-encrypt ang mga world: ang mga kaibigang puwedeng mag-host lang ang makakabukas. Kaya rin ng Google, dahil nasa Drive mo ang key. Puwedeng makita ng mga kaibigan ang pangalan, larawan at baka pati address ng Google account mo.</translation>
+    </message>
+    <message>
+        <source>Worlds that ended</source>
+        <translation>Mga tapos nang world</translation>
+    </message>
+    <message>
+        <source>When a shared world ends, your copy stays in Google Drive for 30 days.</source>
+        <translation>Kapag tinapos ang isang shared na world, mananatili sa Google Drive ang kopya mo nang 30 araw.</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>World</translation>
+    </message>
+    <message>
+        <source>Until</source>
+        <translation>Hanggang</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Laki</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>Kunin ang naunang save</translation>
+    </message>
+    <message>
+        <source>Delete now...</source>
+        <translation>Burahin na…</translation>
+    </message>
+    <message>
+        <source>Google didn&apos;t answer, so not everything there is deleted yet. Try again in a moment.</source>
+        <translation>Hindi sumagot ang Google, kaya hindi pa na-delete ang lahat ng nandoon. Subukan ulit maya-maya.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n world(s) aren&apos;t fully on this PC</source>
+        <translation>
+            <numerusform>%n world ang hindi kumpleto sa PC na ito</numerusform>
+            <numerusform>%n world ang hindi kumpleto sa PC na ito</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal hasn&apos;t deleted anything in Google Drive. Get these worlds first, or leave them there.</source>
+        <translation>Walang dinelete ang Portal sa Google Drive. Kunin mo muna ang mga world na ito, o iwan doon.</translation>
+    </message>
+    <message>
+        <source>Get them first</source>
+        <translation>Kunin muna ang mga ito</translation>
+    </message>
+    <message>
+        <source>Leave them there and disconnect</source>
+        <translation>Iwan doon at i-disconnect</translation>
+    </message>
+    <message>
+        <source>Google disconnected %1. Friends can only keep playing while your PC is on.</source>
+        <translation>Na-disconnect ng Google ang %1. Makakapaglaro lang ang mga kaibigan mo habang bukas ang PC mo.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Connected as %1. %n world(s) from this PC are stored there, %2.</source>
+        <translation>
+            <numerusform>Nakakonekta bilang %1. %n world mula sa PC na ito ang nakatabi roon, %2.</numerusform>
+            <numerusform>Nakakonekta bilang %1. %n world mula sa PC na ito ang nakatabi roon, %2.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Connected as %1.</source>
+        <translation>Nakakonekta bilang %1.</translation>
+    </message>
+    <message>
+        <source>Not connected.</source>
+        <translation>Hindi nakakonekta.</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <translation>Mag-connect ulit</translation>
+    </message>
+    <message>
+        <source>Disconnect...</source>
+        <translation>Idiskonekta…</translation>
+    </message>
+    <message>
+        <source>%1 (getting it back)</source>
+        <translation>%1 (binabawi pa)</translation>
+    </message>
+    <message>
+        <source>%1 (getting it back, %2 left)</source>
+        <translation>%1 (binabawi pa, %2 na lang)</translation>
+    </message>
+    <message>
+        <source>%1 (nothing left of it)</source>
+        <translation>%1 (wala nang natira)</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>Alisin sa listahang ito</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Itigil</translation>
+    </message>
+    <message>
+        <source>Get it back</source>
+        <translation>Ibalik</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive for now.</source>
+        <translation>Nasa PC na ito lang ang pinakabagong save ng %1, at hindi na ito mababawi ng Portal pagkatapos. May mas lumang save na mananatili muna sa Google Drive.</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>Ito ang nag-iisang kumpletong kopya ng %1, at nasa PC na ito. Kapag na-delete ito, hindi na mababawi ng Portal ang world.</translation>
+    </message>
+    <message>
+        <source>Delete the newest save?</source>
+        <translation>I-delete ang pinakabagong save?</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>I-delete ang nag-iisang kopya?</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>Itigil at i-delete</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>Itigil ang pagbabalik ng %1?</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both stay there until %1, and you can get them back until then.</source>
+        <translation>May mas lumang save din sa Google Drive. Mananatili ang dalawa roon hanggang %1, at mababawi mo ang mga ito hanggang sa araw na iyon.</translation>
+    </message>
+    <message>
+        <source>Disconnect Google Drive?</source>
+        <translation>I-disconnect ang Google Drive?</translation>
+    </message>
+    <message>
+        <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on.</source>
+        <translation>Mananatili sa PC na ito ang mga world mo. Makukuha lang ang mga ito ng mga kaibigan habang nakabukas ang PC.</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>I-disconnect</translation>
+    </message>
+    <message>
+        <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on. Portal can also delete the copies in Google Drive, and checks first that every world is on this PC.</source>
+        <translation>Mananatili sa PC na ito ang mga world mo. Makukuha lang ito ng mga kaibigan habang bukas ang PC. Puwede ring burahin ng Portal ang mga kopya sa Google Drive, at titingnan muna nito kung nasa PC na ito ang bawat world.</translation>
+    </message>
+    <message>
+        <source>Delete them and disconnect</source>
+        <translation>I-delete at i-disconnect</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2.</source>
+        <translation>Nasa PC na ito lang ang pinakabagong save ng %1, at hindi na ito mababawi ng Portal pagkatapos. May mas lumang save na mananatili sa Google Drive hanggang %2.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>Nasa PC na ito lang ang pinakabagong save ng %1. Made-delete ito kasama ng mas lumang save sa Google Drive, at hindi na mababawi ng Portal ang world pagkatapos nito.</translation>
+    </message>
+    <message>
+        <source>The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC.</source>
+        <translation>Wala na ang mga pinakabagong save ng %1. Kapag binura mo rin ito, ang save na lang mula %2 ang matitira sa PC na ito.</translation>
+    </message>
+    <message>
+        <source>After that, Portal can&apos;t get %1 back. Worlds on this PC stay as they are.</source>
+        <translation>Pagkatapos nito, hindi na mababawi ng Portal ang %1. Hindi gagalawin ang mga world sa PC na ito.</translation>
+    </message>
+    <message>
+        <source>Delete %1 for good?</source>
+        <translation>Burahin nang tuluyan ang %1?</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>I-delete na</translation>
+    </message>
 </context>
 <context>
     <name>DriveLeaveDialog</name>
@@ -11477,6 +11853,41 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <message>
         <source>Find</source>
         <translation>Hanapin</translation>
+    </message>
+</context>
+<context>
+    <name>FindPlayerDialog</name>
+    <message>
+        <source>Find a Player</source>
+        <translation>Maghanap ng player</translation>
+    </message>
+    <message>
+        <source>&amp;Minecraft name. They don&apos;t have to use Portal.</source>
+        <translation>Pangalan sa &amp;Minecraft. Hindi kailangang gumagamit siya ng Portal.</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Hanapin</translation>
+    </message>
+    <message>
+        <source>Minecraft names have up to 16 letters, numbers and underscores.</source>
+        <translation>Hanggang 16 na letra, numero at underscore ang mga pangalan sa Minecraft.</translation>
+    </message>
+    <message>
+        <source>Looking...</source>
+        <translation>Naghahanap…</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. They may have changed their name.</source>
+        <translation>Walang player sa Minecraft na “%1” ang pangalan. Baka nagpalit siya ng pangalan.</translation>
+    </message>
+    <message>
+        <source>Mojang&apos;s servers are busy. Try again in a minute.</source>
+        <translation>Busy ang mga server ng Mojang. Subukan ulit pagkalipas ng isang minuto.</translation>
+    </message>
+    <message>
+        <source>Mojang could not be reached. Try again in a moment.</source>
+        <translation>Hindi makakonekta sa Mojang. Subukan ulit maya-maya.</translation>
     </message>
 </context>
 <context>
@@ -13707,28 +14118,12 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>Mga Kaibigan</translation>
     </message>
     <message>
-        <source>Show your Modrinth friends, who is online, and what they are playing.</source>
-        <translation>Ipakita ang mga kaibigan mo sa Modrinth, kung sino ang online at kung ano ang nilalaro nila.</translation>
-    </message>
-    <message>
         <source>Refresh the friend list and invites</source>
         <translation>I-refresh ang listahan ng mga kaibigan at imbitasyon</translation>
     </message>
     <message>
         <source>Friends options</source>
         <translation>Mga opsyon ng Mga Kaibigan</translation>
-    </message>
-    <message>
-        <source>Sign in…</source>
-        <translation>Mag-sign in…</translation>
-    </message>
-    <message>
-        <source>Share what I&apos;m playing</source>
-        <translation>I-share kung ano ang nilalaro ko</translation>
-    </message>
-    <message>
-        <source>When off, friends see you online but not which pack you are playing.</source>
-        <translation>Kapag naka-off, makikita ng mga kaibigan na online ka pero hindi kung aling pack ang nilalaro mo.</translation>
     </message>
     <message>
         <source>Sign out</source>
@@ -13739,40 +14134,48 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>Modrinth username</translation>
     </message>
     <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Show your friends, who is online, and what they are playing.</source>
+        <translation>Ipinapakita ang mga kaibigan mo, kung sino ang online at kung ano ang nilalaro nila.</translation>
+    </message>
+    <message>
+        <source>Set up friends...</source>
+        <translation>I-set up ang mga kaibigan…</translation>
+    </message>
+    <message>
         <source>Add friend</source>
         <translation>Magdagdag ng kaibigan</translation>
+    </message>
+    <message>
+        <source>You can join %1&apos;s world</source>
+        <translation>Puwede kang sumali sa world ni %1</translation>
+    </message>
+    <message>
+        <source>%1 is playing %2</source>
+        <translation>Naglalaro si %1 ng %2</translation>
+    </message>
+    <message>
+        <source>You&apos;re invited to a pack</source>
+        <translation>Inimbitahan ka sa isang pack</translation>
+    </message>
+    <message>
+        <source>%1 invites you to a pack</source>
+        <translation>Iniimbitahan ka ni %1 sa isang pack</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Ipakita</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
         <translation>Mga Kaibigan (%1)</translation>
     </message>
     <message>
-        <source>Sign out of Modrinth? Shared packs stop syncing and your friends list goes away until you sign in again.</source>
-        <translation>Mag-sign out sa Modrinth? Titigil sa pag-sync ang mga shared na pack at mawawala ang listahan mo ng mga kaibigan hanggang mag-sign in ka ulit.</translation>
-    </message>
-    <message>
-        <source>Your Modrinth session expired - sign in again.</source>
-        <translation>Nag-expire na ang Modrinth session mo. Mag-sign in ulit.</translation>
-    </message>
-    <message>
-        <source>Sign in to see your Modrinth friends.</source>
-        <translation>Mag-sign in para makita ang mga kaibigan mo sa Modrinth.</translation>
-    </message>
-    <message>
-        <source>Modpack invites</source>
-        <translation>Mga imbitasyon sa modpack</translation>
-    </message>
-    <message>
-        <source>%1 (double-click to join)</source>
-        <translation>%1 (mag-double-click para sumali)</translation>
-    </message>
-    <message>
         <source>Friend requests</source>
         <translation>Mga friend request</translation>
-    </message>
-    <message>
-        <source>%1 (double-click to accept)</source>
-        <translation>%1 (mag-double-click para tanggapin)</translation>
     </message>
     <message>
         <source>Sent requests</source>
@@ -13787,76 +14190,532 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>Online</translation>
     </message>
     <message>
+        <source>Minecraft name</source>
+        <translation>Minecraft username</translation>
+    </message>
+    <message>
+        <source>Messages (%1 new)</source>
+        <translation>Mga mensahe (%1 bago)</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mga message</translation>
+    </message>
+    <message>
+        <source>Connecting to Portal...</source>
+        <translation>Kumokonekta sa Portal…</translation>
+    </message>
+    <message>
+        <source>See who is online, join their worlds and share packs.</source>
+        <translation>Tingnan kung sino ang online, sumali sa mga world nila at mag-share ng mga pack.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - can&apos;t reach your friends right now, trying again</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - hindi maabot ang mga kaibigan mo ngayon, sinusubukan ulit</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - loading...</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - naglo-load…</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - reconnecting...</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - kumokonekta ulit…</translation>
+    </message>
+    <message>
+        <source>%1 wants to join your world</source>
+        <translation>Gustong sumali ni %1 sa world mo</translation>
+    </message>
+    <message>
+        <source>You haven&apos;t added them on this PC, so Portal asks you once. If you let them in, they can join without asking from then on.</source>
+        <translation>Hindi mo pa siya naidadagdag sa PC na ito, kaya isang beses kang tatanungin ng Portal. Kapag pinapasok mo siya, makakasali na siya nang hindi nagpapaalam mula noon.</translation>
+    </message>
+    <message>
+        <source>They&apos;ll join the world you&apos;re playing now. You can remove them at any time.</source>
+        <translation>Sasali siya sa world na nilalaro mo ngayon. Puwede mo siyang alisin kahit kailan.</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>Tanggapin</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Hindi muna</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>Asking %1</source>
+        <translation>Nagpapaalam kay %1</translation>
+    </message>
+    <message>
+        <source>Waiting for %1</source>
+        <translation>Hinihintay si %1</translation>
+    </message>
+    <message>
+        <source>Connecting to %1</source>
+        <translation>Kumokonekta kay %1</translation>
+    </message>
+    <message>
+        <source>Matching mods with %1</source>
+        <translation>Itinutugma ang mga mod sa gamit ni %1</translation>
+    </message>
+    <message>
+        <source>Ready to join %1</source>
+        <translation>Handa nang sumali kay %1</translation>
+    </message>
+    <message>
+        <source>Starting %1</source>
+        <translation>Sinisimulan ang %1</translation>
+    </message>
+    <message>
+        <source>You left %1&apos;s world</source>
+        <translation>Umalis ka sa world ni %1</translation>
+    </message>
+    <message>
+        <source>You are in %1&apos;s world</source>
+        <translation>Nasa world ka ni %1</translation>
+    </message>
+    <message>
+        <source>Could not join %1</source>
+        <translation>Hindi makasali kay %1</translation>
+    </message>
+    <message>
+        <source>Looking for their world.</source>
+        <translation>Hinahanap ang world niya.</translation>
+    </message>
+    <message>
+        <source>They need to accept your request.</source>
+        <translation>Kailangan niyang tanggapin ang request mo.</translation>
+    </message>
+    <message>
+        <source>Connecting your two PCs directly. Each of you can see the other&apos;s internet address.</source>
+        <translation>Direktang pinagkokonekta ang mga PC ninyong dalawa. Makikita ninyo ang internet address ng isa’t isa.</translation>
+    </message>
+    <message>
+        <source>You need the same mods to join, so Portal checks them first. You have half an hour to join.</source>
+        <translation>Kailangan mo ng parehong mga mod para makasali, kaya iche-check muna ng Portal ang mga iyon. May kalahating oras ka para sumali.</translation>
+    </message>
+    <message>
+        <source>%1 is already running. In Multiplayer, choose Direct Connection and paste this address:
+%2</source>
+        <translation>Bukas na ang %1. Sa Multiplayer, piliin ang Direct Connection at i-paste ang address na ito:
+%2</translation>
+    </message>
+    <message>
+        <source>The game opens and joins by itself. Nothing to type.</source>
+        <translation>Kusang magbubukas at sasali ang laro. Wala kang kailangang i-type.</translation>
+    </message>
+    <message>
+        <source>Your game is still open. To go back, choose Direct Connection in Multiplayer and paste this address:
+%1</source>
+        <translation>Bukas pa ang laro mo. Para makabalik, piliin ang Direct Connection sa Multiplayer at i-paste ang address na ito:
+%1</translation>
+    </message>
+    <message>
+        <source>If you lose the connection, use this address to join again:
+%1</source>
+        <translation>Kapag naputol ang koneksiyon, gamitin ang address na ito para sumali ulit:
+%1</translation>
+    </message>
+    <message>
+        <source>Something went wrong.</source>
+        <translation>May nangyaring mali.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Subukan ulit</translation>
+    </message>
+    <message>
+        <source>Copy address</source>
+        <translation>Kopyahin ang address</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>I-dismiss</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>I-disconnect</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Kanselahin</translation>
+    </message>
+    <message>
+        <source>A pack they share</source>
+        <translation>Isang pack na sine-share niya</translation>
+    </message>
+    <message>
+        <source>They are playing now</source>
+        <translation>Naglalaro siya ngayon</translation>
+    </message>
+    <message>
+        <source>It is added to your library as a new instance.</source>
+        <translation>Idadagdag ito sa library mo bilang bagong instance.</translation>
+    </message>
+    <message>
+        <source>Shared packs use Modrinth, so you need to sign in there to get it.</source>
+        <translation>Gumagamit ng Modrinth ang mga shared pack, kaya kailangan mong mag-sign in doon para makuha ito.</translation>
+    </message>
+    <message>
+        <source>%1 invites you to their world</source>
+        <translation>Iniimbitahan ka ni %1 sa world niya</translation>
+    </message>
+    <message>
+        <source>Get the pack</source>
+        <translation>Kunin ang pack</translation>
+    </message>
+    <message>
+        <source>Getting the pack</source>
+        <translation>Kinukuha ang pack</translation>
+    </message>
+    <message>
+        <source>It&apos;s in your library now.</source>
+        <translation>Nasa library mo na ito.</translation>
+    </message>
+    <message>
+        <source>The pack could not be installed.</source>
+        <translation>Hindi ma-install ang pack.</translation>
+    </message>
+    <message>
+        <source>You&apos;re invited to this pack.</source>
+        <translation>Inimbitahan ka sa pack na ito.</translation>
+    </message>
+    <message>
+        <source>%1 invited you to this pack.</source>
+        <translation>Inimbitahan ka ni %1 sa pack na ito.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not review shared packs, so only join people you trust.</source>
+        <translation>Hindi sinusuri ng Modrinth ang mga shared pack, kaya sumali lang sa mga taong pinagkakatiwalaan mo.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more pack invite(s)</source>
+        <translation>
+            <numerusform>%n pang imbitasyon sa pack</numerusform>
+            <numerusform>%n pang imbitasyon sa mga pack</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Your world</source>
+        <translation>Ang world mo</translation>
+    </message>
+    <message>
+        <source>Your world in %1</source>
+        <translation>Ang world mo sa %1</translation>
+    </message>
+    <message>
+        <source>Nobody has joined yet.</source>
+        <translation>Wala pang sumasali.</translation>
+    </message>
+    <message>
+        <source>With you: %1</source>
+        <translation>Kasama mo: %1</translation>
+    </message>
+    <message>
+        <source>Who can join...</source>
+        <translation>Sino ang puwedeng sumali…</translation>
+    </message>
+    <message>
+        <source>Nobody</source>
+        <translation>Walang sinuman</translation>
+    </message>
+    <message>
+        <source>Friends, once I accept</source>
+        <translation>Mga kaibigan, kapag tinanggap ko</translation>
+    </message>
+    <message>
+        <source>Friends, without asking</source>
+        <translation>Mga kaibigan, kahit hindi magpaalam</translation>
+    </message>
+    <message>
+        <source>Send %1 away</source>
+        <translation>Paalisin si %1</translation>
+    </message>
+    <message>
+        <source>Double-click to accept, or right-click for more.</source>
+        <translation>I-double click para tanggapin, o i-right click para sa iba pa.</translation>
+    </message>
+    <message numerus="yes">
+        <source> (%n new message(s))</source>
+        <translation>
+            <numerusform> (%n bagong mensahe)</numerusform>
+            <numerusform> (%n bagong mensahe)</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>%1 - playing %2</source>
         <translation>%1 - naglalaro ng %2</translation>
     </message>
     <message>
-        <source>%1 - playing %2 (double-click to play too)</source>
-        <translation>%1 - naglalaro ng %2 (mag-double-click para maglaro rin)</translation>
+        <source>Decline request</source>
+        <translation>Tanggihan ang request</translation>
     </message>
     <message>
-        <source>%1 - playing %2 (double-click to join)</source>
-        <translation>%1 - naglalaro ng %2 (mag-double-click para sumali)</translation>
+        <source>Join their world</source>
+        <translation>Sumali sa world niya</translation>
+    </message>
+    <message>
+        <source>Ask to join their world</source>
+        <translation>Magpaalam na sumali sa world niya</translation>
+    </message>
+    <message>
+        <source>Play &quot;%1&quot; with them</source>
+        <translation>Laruin ang “%1” nang magkasama</translation>
+    </message>
+    <message>
+        <source>Get &quot;%1&quot; and play along</source>
+        <translation>Kunin ang “%1” at makipaglaro</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Tingnan ang profile</translation>
+    </message>
+    <message>
+        <source>Modrinth profile</source>
+        <translation>Modrinth profile</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Mag-message</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Alisin sa mga paborito</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Idagdag sa mga paborito</translation>
+    </message>
+    <message>
+        <source>Name and labels...</source>
+        <translation>Pangalan at mga label…</translation>
+    </message>
+    <message>
+        <source>Stop telling me about their world</source>
+        <translation>Huwag na akong sabihan tungkol sa world niya</translation>
+    </message>
+    <message>
+        <source>Tell me when I can join their world</source>
+        <translation>Sabihan ako kapag puwede na akong sumali sa world niya</translation>
+    </message>
+    <message>
+        <source>You&apos;ll be told when you can join %1&apos;s world</source>
+        <translation>Sasabihan ka kapag puwede ka nang sumali sa world ni %1</translation>
+    </message>
+    <message>
+        <source>Not while you&apos;re in a game yourself.</source>
+        <translation>Hindi habang naglalaro ka.</translation>
+    </message>
+    <message>
+        <source>Invite to your world</source>
+        <translation>Imbitahan sa world mo</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>I-block…</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>I-block si %1?</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list and can&apos;t send you requests, see when you&apos;re online or ask to join your world. They aren&apos;t told. You can undo it in Settings, under Portal Account.</source>
+        <translation>Mawawala siya sa listahan ng mga kaibigan mo at hindi na makakapagpadala ng request, makakakita kung online ka o makakapagpaalam na sumali sa world mo. Hindi siya sasabihan. Puwede mo itong bawiin sa Mga Setting, sa Portal account.</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>I-block</translation>
+    </message>
+    <message>
+        <source>Remove friend...</source>
+        <translation>Alisin sa mga kaibigan…</translation>
+    </message>
+    <message>
+        <source>You stop seeing each other online. Packs you share with them stay shared. You can undo this in the message that appears.</source>
+        <translation>Hindi na ninyo makikitang online ang isa’t isa. Mananatiling shared ang mga pack ninyo. Puwede mo itong bawiin sa mensaheng lalabas.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>A&amp;lisin</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>Imbitahan sa pack</translation>
+    </message>
+    <message>
+        <source>%1 (joined)</source>
+        <translation>%1 (sumali na)</translation>
+    </message>
+    <message>
+        <source>%1 (invited)</source>
+        <translation>%1 (inimbitahan)</translation>
+    </message>
+    <message>
+        <source>Share &quot;%1&quot; too?</source>
+        <translation>I-share din ang “%1”?</translation>
+    </message>
+    <message>
+        <source>You keep that server private, but the pack as it was last sent still has it in its server list. Send an update first to leave it out.</source>
+        <translation>Pribado ang server na iyan, pero nasa listahan pa ito ng mga server ng huling pack na ipinadala. Magpadala muna ng update para maalis ito.</translation>
+    </message>
+    <message>
+        <source>Invite anyway</source>
+        <translation>Imbitahan pa rin</translation>
+    </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation>Inimbitahan si %1 sa %2</translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>Makikita niya ito sa Portal sa susunod na mag-online siya.</translation>
+    </message>
+    <message>
+        <source>They get a notification on Modrinth.</source>
+        <translation>Makakatanggap siya ng notification sa Modrinth.</translation>
+    </message>
+    <message>
+        <source>You are not sharing a pack yet</source>
+        <translation>Wala ka pang sine-share na pack</translation>
+    </message>
+    <message>
+        <source>Name and labels for %1</source>
+        <translation>Pangalan at mga label para kay %1</translation>
+    </message>
+    <message>
+        <source>Only you see these.</source>
+        <translation>Ikaw lang ang nakakakita.</translation>
+    </message>
+    <message>
+        <source>school, skyblock</source>
+        <translation>school, skyblock</translation>
+    </message>
+    <message>
+        <source>&amp;Name:</source>
+        <translation>Pangalan:</translation>
+    </message>
+    <message>
+        <source>&amp;Labels:</source>
+        <translation>&amp;Mga label:</translation>
     </message>
     <message>
         <source>Offline</source>
         <translation>Offline</translation>
     </message>
     <message>
-        <source>You have a pending invite for &quot;%1&quot; - double-click to join and play along.</source>
-        <translation>May naghihintay kang imbitasyon sa “%1”. Mag-double-click para sumali at makipaglaro.</translation>
-    </message>
-    <message>
-        <source>You have &quot;%1&quot; installed - double-click to launch it and play along.</source>
-        <translation>Naka-install sa iyo ang “%1”. Mag-double-click para i-launch ito at makipaglaro.</translation>
-    </message>
-    <message>
         <source>No friends yet - add one below.</source>
         <translation>Wala pang kaibigan. Magdagdag sa ibaba.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;%1&lt;/b&gt; - reconnecting…</source>
-        <translation>&lt;b&gt;%1&lt;/b&gt; - kumokonekta ulit…</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - %2 ang online</translation>
     </message>
     <message>
+        <source>Double-click to join their world.</source>
+        <translation>I-double click para sumali sa world niya.</translation>
+    </message>
+    <message>
+        <source>Double-click to ask to join their world.</source>
+        <translation>I-double click para magpaalam na sumali sa world niya.</translation>
+    </message>
+    <message>
+        <source>Double-click to play along.</source>
+        <translation>I-double click para makipaglaro.</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Naglo-load…</translation>
+    </message>
+    <message>
+        <source>Request sent to %1. If they do not use Portal yet, it waits for them.</source>
+        <translation>Naipadala na ang request kay %1. Kung hindi pa siya gumagamit ng Portal, maghihintay ito sa kanya.</translation>
+    </message>
+    <message>
+        <source>Request sent to %1. They show up in your list once they accept.</source>
+        <translation>Naipadala na ang request kay %1. Lalabas siya sa listahan mo kapag tinanggap niya.</translation>
+    </message>
+    <message>
+        <source>You and %1 are already friends.</source>
+        <translation>Magkaibigan na kayo ni %1.</translation>
+    </message>
+    <message>
+        <source>You already asked %1. Waiting for them to accept.</source>
+        <translation>Napadalhan mo na ng request si %1. Hinihintay na lang na tanggapin niya.</translation>
+    </message>
+    <message>
+        <source>%1 already sent you a request. Double-click it above to accept.</source>
+        <translation>Nagpadala na sa iyo ng request si %1. I-double click ito sa itaas para tanggapin.</translation>
+    </message>
+    <message>
+        <source>That is your own account.</source>
+        <translation>Sarili mong account iyan.</translation>
+    </message>
+    <message>
+        <source>That was a lot of requests in a short time. Try %1 again later.</source>
+        <translation>Ang dami mong naipadalang request sa maikling oras. Subukan ulit si %1 mamaya.</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. Check the spelling.</source>
+        <translation>Walang player sa Minecraft na “%1” ang pangalan. Tingnan kung tama ang spelling.</translation>
+    </message>
+    <message>
+        <source>Nobody on Modrinth is called &quot;%1&quot;. Check the spelling.</source>
+        <translation>Walang “%1” sa Modrinth. Tingnan kung tama ang spelling.</translation>
+    </message>
+    <message>
+        <source>That is not a Minecraft name. They have up to 16 letters, numbers and underscores.</source>
+        <translation>Hindi iyan pangalan sa Minecraft. Hanggang 16 na letra, numero at underscore lang ito.</translation>
+    </message>
+    <message>
+        <source>That is not a Modrinth username.</source>
+        <translation>Hindi iyan username sa Modrinth.</translation>
+    </message>
+    <message>
+        <source>Could not reach Portal. Try again in a moment.</source>
+        <translation>Hindi makakonekta sa Portal. Subukan ulit maya-maya.</translation>
+    </message>
+    <message>
+        <source>Could not reach Modrinth. Try again in a moment.</source>
+        <translation>Hindi makakonekta sa Modrinth. Subukan ulit maya-maya.</translation>
+    </message>
+    <message>
+        <source>Find a player...</source>
+        <translation>Maghanap ng player…</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>Profile mo</translation>
+    </message>
+    <message>
+        <source>Portal account settings...</source>
+        <translation>Mga setting ng Portal account…</translation>
+    </message>
+    <message>
+        <source>Sign in to Modrinth...</source>
+        <translation>Mag-sign in sa Modrinth…</translation>
+    </message>
+    <message>
+        <source>Show my Modrinth friends what I&apos;m playing</source>
+        <translation>Ipakita sa mga kaibigan ko sa Modrinth ang nilalaro ko</translation>
+    </message>
+    <message>
+        <source>Sign out of Modrinth</source>
+        <translation>Mag-sign out sa Modrinth</translation>
+    </message>
+    <message>
+        <source>Sign out of Modrinth?</source>
+        <translation>Mag-sign out sa Modrinth?</translation>
+    </message>
+    <message>
+        <source>Shared packs stop syncing and your Modrinth friends go away until you sign in again.</source>
+        <translation>Hihinto ang pag-sync ng mga shared pack at mawawala ang mga kaibigan mo sa Modrinth hanggang mag-sign in ka ulit.</translation>
+    </message>
+    <message>
         <source>Accept request</source>
         <translation>Tanggapin ang request</translation>
-    </message>
-    <message>
-        <source>Already running</source>
-        <translation>Tumatakbo na</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is already running.</source>
-        <translation>Tumatakbo na ang “%1”.</translation>
-    </message>
-    <message>
-        <source>Join &quot;%1&quot;?</source>
-        <translation>Sumali sa “%1”?</translation>
-    </message>
-    <message>
-        <source>You are about to install &quot;%1&quot; from a shared instance.
-
-Shared instances are not reviewed by Modrinth - only accept invites from people you trust.</source>
-        <translation>Ii-install mo ang “%1” mula sa shared na instance.
-
-Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbitasyon ng mga taong pinagkakatiwalaan mo.</translation>
-    </message>
-    <message>
-        <source>Join failed</source>
-        <translation>Hindi nakasali</translation>
-    </message>
-    <message>
-        <source>Joined!</source>
-        <translation>Nakasali na</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>Nasa listahan mo na ng mga instance ang “%1”. Tinitingnan nito kung may update ang may-ari tuwing pipindutin mo ang “Maglaro”.</translation>
     </message>
     <message>
         <source>Join</source>
@@ -13865,54 +14724,6 @@ Hindi sinusuri ng Modrinth ang mga shared na instance. Tanggapin lang ang imbita
     <message>
         <source>Decline</source>
         <translation>Tanggihan</translation>
-    </message>
-    <message>
-        <source>Decline invite</source>
-        <translation>Tanggihan ang imbitasyon</translation>
-    </message>
-    <message>
-        <source>Ignore request</source>
-        <translation>Huwag pansinin ang request</translation>
-    </message>
-    <message>
-        <source>Launch &quot;%1&quot; and join %2</source>
-        <translation>I-launch ang “%1” at sumali kay %2</translation>
-    </message>
-    <message>
-        <source>Launch &quot;%1&quot; only</source>
-        <translation>I-launch lang ang “%1”</translation>
-    </message>
-    <message>
-        <source>Launch &quot;%1&quot; and play along</source>
-        <translation>I-launch ang “%1” at makipaglaro</translation>
-    </message>
-    <message>
-        <source>Join their pack &quot;%1&quot;</source>
-        <translation>Sumali sa pack niyang “%1”</translation>
-    </message>
-    <message>
-        <source>Invite to</source>
-        <translation>Imbitahan sa</translation>
-    </message>
-    <message>
-        <source>Invite</source>
-        <translation>Imbitahan</translation>
-    </message>
-    <message>
-        <source>Could not invite %1: %2</source>
-        <translation>Hindi naimbitahan si %1: %2</translation>
-    </message>
-    <message>
-        <source>Invite sent</source>
-        <translation>Naipadala ang imbitasyon</translation>
-    </message>
-    <message>
-        <source>%1 was invited to &quot;%2&quot; - they&apos;ll get a Modrinth notification and can accept it from their launcher.</source>
-        <translation>Inimbitahan si %1 sa “%2”. Makakatanggap siya ng notification sa Modrinth at puwede niya itong tanggapin sa launcher niya.</translation>
-    </message>
-    <message>
-        <source>Remove friend</source>
-        <translation>Alisin sa mga kaibigan</translation>
     </message>
     <message>
         <source>Remove %1 from your friends?</source>
@@ -23321,6 +24132,92 @@ Puwede mong palitan ang bersyon ng Java sa mga setting mamaya.
         <source>Get %1, %2</source>
         <translation>Kunin ang %1, %2</translation>
     </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>Galing sa</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Bersyon</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Laki</translation>
+    </message>
+    <message>
+        <source>Get them and join</source>
+        <translation>Kunin at sumali</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Sumali kay %1</translation>
+    </message>
+    <message>
+        <source>Some mods have to be downloaded by you</source>
+        <translation>May mga mod na ikaw ang kailangang mag-download</translation>
+    </message>
+    <message>
+        <source>Their authors only allow downloads from CurseForge itself. Open each page and download the file. Portal finds it in your Downloads folder and goes on by itself.</source>
+        <translation>Sa CurseForge lang mismo pinapayagan ng mga gumawa ang pag-download. Buksan ang bawat page at i-download ang file. Hahanapin ito ng Portal sa downloads folder mo at kusa itong magpapatuloy.</translation>
+    </message>
+    <message>
+        <source>It runs %1. Portal can put the same mods into an instance of their own, &quot;%2&quot;. Your other instances stay as they are.</source>
+        <translation>Gumagamit ito ng %1. Puwedeng ilagay ng Portal ang parehong mga mod sa hiwalay na instance, ang “%2”. Walang magbabago sa iba mong instance.</translation>
+    </message>
+    <message>
+        <source>Portal brings &quot;%1&quot; up to date.</source>
+        <translation>Ia-update ng Portal ang “%1”.</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>Nahanap na</translation>
+    </message>
+    <message>
+        <source>Needed</source>
+        <translation>Kailangan</translation>
+    </message>
+    <message>
+        <source>CurseForge&apos;s page</source>
+        <translation>Page sa CurseForge</translation>
+    </message>
+    <message>
+        <source>%1 (optional)</source>
+        <translation>%1 (opsiyonal)</translation>
+    </message>
+    <message>
+        <source>%1, you have %2</source>
+        <translation>%1, may %2 ka na</translation>
+    </message>
+    <message numerus="yes">
+        <source>Also get the %n optional mod(s)</source>
+        <translation>
+            <numerusform>Kunin din ang %n opsiyonal na mod</numerusform>
+            <numerusform>Kunin din ang %n opsiyonal na mod</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them aren&apos;t on Modrinth or CurseForge, so Portal can&apos;t download them. You may not get in without them.</source>
+        <translation>
+            <numerusform>%n sa mga ito ang wala sa Modrinth o CurseForge, kaya hindi ito mada-download ng Portal. Baka hindi ka makapasok kung wala ito.</numerusform>
+            <numerusform>%n sa mga ito ang wala sa Modrinth o CurseForge, kaya hindi mada-download ng Portal ang mga ito. Baka hindi ka makapasok kung wala ang mga ito.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Get them and join (%1)</source>
+        <translation>Kunin at sumali (%1)</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Maglaro</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Sumali</translation>
+    </message>
 </context>
 <context>
     <name>KeptFile</name>
@@ -26086,12 +26983,68 @@ Dahilan:
         <translation>Kabuuang oras ng paglalaro: 0s</translation>
     </message>
     <message>
-        <source>%1 is online</source>
-        <translation>Online si %1</translation>
+        <source>&amp;Portal</source>
+        <translation>Portal</translation>
     </message>
     <message>
-        <source>You received a modpack invite - open Friends to join it.</source>
-        <translation>May natanggap kang imbitasyon sa modpack. Buksan ang Mga Kaibigan para sumali.</translation>
+        <source>&amp;Messages</source>
+        <translation>Mga message</translation>
+    </message>
+    <message>
+        <source>Shared &amp;Worlds...</source>
+        <translation>Mga shared &amp;world…</translation>
+    </message>
+    <message>
+        <source>Your &amp;Profile</source>
+        <translation>&amp;Profile mo</translation>
+    </message>
+    <message>
+        <source>Find a P&amp;layer...</source>
+        <translation>Maghanap ng p&amp;layer…</translation>
+    </message>
+    <message>
+        <source>&amp;Statistics</source>
+        <translation>Stats</translation>
+    </message>
+    <message>
+        <source>Stora&amp;ge...</source>
+        <translation>&amp;Storage…</translation>
+    </message>
+    <message>
+        <source>Portal &amp;Account...</source>
+        <translation>Portal &amp;account…</translation>
+    </message>
+    <message>
+        <source>Portal</source>
+        <translation>Portal</translation>
+    </message>
+    <message>
+        <source>Messages, shared worlds, statistics and your Portal account.</source>
+        <translation>Mga mensahe, shared world, statistics at ang Portal account mo.</translation>
+    </message>
+    <message>
+        <source>You have the newest Portal</source>
+        <translation>Nasa iyo na ang pinakabagong Portal</translation>
+    </message>
+    <message>
+        <source>Version %1.</source>
+        <translation>Bersyon %1.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t look for updates</source>
+        <translation>Hindi matingnan kung may update</translation>
+    </message>
+    <message>
+        <source>Portal stays on %1</source>
+        <translation>Mananatili ang Portal sa %1</translation>
+    </message>
+    <message>
+        <source>Portal %1 is out</source>
+        <translation>Labas na ang Portal %1</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Ipakita</translation>
     </message>
     <message>
         <source>&amp;Create instance</source>
@@ -26236,6 +27189,10 @@ Gumawa muna ng bagong instance bago i-install ulit ang resource na ito.</transla
 Please check your trashbin to manually restore them.</source>
         <translation>May mga instance at shortcut na hindi na-restore.
 Tingnan ang Recycle Bin o Trash para i-restore ang mga ito nang mano-mano.</translation>
+    </message>
+    <message>
+        <source>Looking for a newer Portal</source>
+        <translation>Tinitingnan kung may mas bagong Portal</translation>
     </message>
     <message>
         <source>Close the game first</source>
@@ -26401,6 +27358,22 @@ Kung “No” ang pipiliin mo, mananatili sa mga kaibigan ang huling na-publish 
     <message>
         <source>Snapshots are currently not supported by CurseForge modpacks.</source>
         <translation>Hindi pa suportado ng mga modpack ng CurseForge ang mga snapshot.</translation>
+    </message>
+    <message>
+        <source>Still working</source>
+        <translation>May ginagawa pa</translation>
+    </message>
+    <message>
+        <source>Closing now stops what is not finished:</source>
+        <translation>Kapag isinara mo ngayon, hihinto ang mga hindi pa tapos:</translation>
+    </message>
+    <message>
+        <source>Keep open</source>
+        <translation>Panatilihing bukas</translation>
+    </message>
+    <message>
+        <source>Stop and close</source>
+        <translation>Ihinto at isara</translation>
     </message>
     <message>
         <source>Your instance folder contains &apos;!&apos; and this is known to cause Java problems!</source>
@@ -26647,6 +27620,226 @@ Sigurado ka ba?</translation>
     <message>
         <source>Updating the pack to %1…</source>
         <translation>Ina-update ang pack sa %1…</translation>
+    </message>
+</context>
+<context>
+    <name>MessageBar</name>
+    <message>
+        <source>Dismiss</source>
+        <translation>I-dismiss</translation>
+    </message>
+    <message>
+        <source>%1 (%2 times)</source>
+        <translation>%1 (%2 beses)</translation>
+    </message>
+</context>
+<context>
+    <name>MessagesDialog</name>
+    <message>
+        <source>Messages</source>
+        <translation>Mga message</translation>
+    </message>
+    <message>
+        <source>Conversations</source>
+        <translation>Mga usapan</translation>
+    </message>
+    <message>
+        <source>Choose a conversation, or right-click a friend in the Friends panel and choose Message.</source>
+        <translation>Pumili ng usapan, o i-right click ang isang kaibigan sa panel na Mga kaibigan at piliin ang Mensahe.</translation>
+    </message>
+    <message>
+        <source>More for this conversation</source>
+        <translation>Iba pa para sa usapang ito</translation>
+    </message>
+    <message>
+        <source>Write a message</source>
+        <translation>Sumulat ng mensahe</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Ipadala</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <translation>%1. %2</translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>Draft: %1</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Ikaw: %1</translation>
+    </message>
+    <message>
+        <source>%1 (%2 new)</source>
+        <translation>%1 (%2 bago)</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Wala pang message</translation>
+    </message>
+    <message>
+        <source>Show earlier messages</source>
+        <translation>Ipakita ang mga naunang mensahe</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Bago</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Ikaw</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Hindi naipadala.</translation>
+    </message>
+    <message>
+        <source>Not sent. %1</source>
+        <translation>Hindi naipadala. %1</translation>
+    </message>
+    <message>
+        <source>Send again</source>
+        <translation>Ipadala ulit</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>A&amp;lisin</translation>
+    </message>
+    <message>
+        <source>Sending...</source>
+        <translation>Ipinapadala…</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>Natanggap</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Naipadala</translation>
+    </message>
+    <message numerus="yes">
+        <source>Nothing written yet. Messages are kept on both of your PCs, and for %n day(s) on Portal until they are delivered.</source>
+        <translation>
+            <numerusform>Wala pang nakasulat. Nakatabi ang mga mensahe sa PC ninyong dalawa, at %n araw sa Portal hanggang maihatid.</numerusform>
+            <numerusform>Wala pang nakasulat. Nakatabi ang mga mensahe sa PC ninyong dalawa, at %n araw sa Portal hanggang maihatid.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You switched messages off. You can turn them on in the settings, under Portal Account.</source>
+        <translation>In-off mo ang mga mensahe. Puwede mo itong i-on sa mga setting, sa Portal account.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>In-off ng staff ng Portal ang pag-post ng account na ito.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) too long.</source>
+        <translation>
+            <numerusform>Sobra ng %n character.</numerusform>
+            <numerusform>Sobra ng %n character.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This looks like a password or a sign-in. Whoever has it can use your account.</source>
+        <translation>Mukha itong password o sign-in. Magagamit ng sinumang may hawak nito ang account mo.</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now. What you write goes out when it can.</source>
+        <translation>Hindi maabot ang Portal ngayon. Ipapadala ang isusulat mo kapag puwede na.</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>Ipadala ito?</translation>
+    </message>
+    <message>
+        <source>The message could not be kept, so it was not sent. Try again.</source>
+        <translation>Hindi naitabi ang mensahe, kaya hindi ito naipadala. Subukan ulit.</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>Buksan ang link na ito?</translation>
+    </message>
+    <message>
+        <source>It leads to %1:
+
+%2</source>
+        <translation>Papunta ito sa %1:
+
+%2</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buksan</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Tingnan ang profile</translation>
+    </message>
+    <message>
+        <source>Join them</source>
+        <translation>Sumali</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>I-unmute</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>I-mute</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>I-report…</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>I-delete ang usapan…</translation>
+    </message>
+    <message>
+        <source>Delete conversation?</source>
+        <translation>Burahin ang usapan?</translation>
+    </message>
+    <message>
+        <source>All messages with %1 are deleted from this PC. This can&apos;t be undone. They keep their copy.</source>
+        <translation>Mabubura sa PC na ito ang lahat ng mensahe ninyo ni %1. Hindi na ito mababawi. Mananatili ang kopya niya.</translation>
+    </message>
+    <message>
+        <source>Report %1</source>
+        <translation>I-report si %1</translation>
+    </message>
+    <message>
+        <source>Choose the messages Portal&apos;s staff should see. Only those are sent. %1 isn&apos;t told.</source>
+        <translation>Piliin ang mga mensaheng dapat makita ng Portal team. Iyon lang ang ipapadala. Hindi sasabihan si %1.</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3</source>
+        <translation>%1, %2: %3</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Nakakasakit o puno ng poot</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Sekswal ito</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Naglalabas ito ng pribadong impormasyon</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>Nagpapanggap itong ibang tao</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Iba pa</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>I-report</translation>
     </message>
 </context>
 <context>
@@ -29576,6 +30769,217 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
     </message>
 </context>
 <context>
+    <name>NoticeList</name>
+    <message>
+        <source>Just now</source>
+        <translation>Ngayon lang</translation>
+    </message>
+    <message>
+        <source>%1 min ago</source>
+        <translation>%1 min ang nakalipas</translation>
+    </message>
+    <message>
+        <source>%1 h ago</source>
+        <translation>%1 oras ang nakalipas</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Kahapon</translation>
+    </message>
+    <message>
+        <source>%1 days ago</source>
+        <translation>%1 araw ang nakalipas</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Mga notification</translation>
+    </message>
+    <message>
+        <source>What waits for you: requests, invites, updates and problems.</source>
+        <translation>Mga naghihintay sa iyo: mga request, imbitasyon, update at problema.</translation>
+    </message>
+    <message>
+        <source>What&apos;s new</source>
+        <translation>Ano ang bago</translation>
+    </message>
+    <message>
+        <source>Notifications (%1)</source>
+        <translation>Mga notification (%1)</translation>
+    </message>
+    <message>
+        <source>Portal %1 had trouble opening after the update</source>
+        <translation>Nagkaproblema sa pagbukas ang Portal %1 pagkatapos ng update</translation>
+    </message>
+    <message>
+        <source>Portal %1 couldn&apos;t be installed</source>
+        <translation>Hindi na-install ang Portal %1</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t go back to %1</source>
+        <translation>Hindi nakabalik sa %1</translation>
+    </message>
+    <message>
+        <source>Ready to go back to %1</source>
+        <translation>Handa nang bumalik sa %1</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1 to go back</source>
+        <translation>Dina-download ang Portal %1 para makabalik</translation>
+    </message>
+    <message>
+        <source>Portal %1 is ready</source>
+        <translation>Handa na ang Portal %1</translation>
+    </message>
+    <message>
+        <source>Staying on %1</source>
+        <translation>Mananatili sa %1</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t download Portal %1</source>
+        <translation>Hindi na-download ang Portal %1</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1</source>
+        <translation>Dina-download ang Portal %1</translation>
+    </message>
+    <message>
+        <source>Portal %1 is out</source>
+        <translation>Labas na ang Portal %1</translation>
+    </message>
+    <message>
+        <source>Portal closed while it was opening after the update. If it happens again, go back to %1 until a fixed version is out.</source>
+        <translation>Nagsara ang Portal habang nagbubukas pagkatapos ng update. Kung maulit ito, bumalik sa %1 hanggang may lumabas na naayos na bersyon.</translation>
+    </message>
+    <message>
+        <source>The update failed partway, so the installer repaired Portal. You&apos;re on %1.</source>
+        <translation>Naputol ang update, kaya inayos ng installer ang Portal. Nasa %1 ka.</translation>
+    </message>
+    <message>
+        <source>The update was undone. You&apos;re still on %1.</source>
+        <translation>Na-undo ang update. Nasa %1 ka pa rin.</translation>
+    </message>
+    <message>
+        <source>Nothing on this PC was changed. %1</source>
+        <translation>Walang binago sa PC na ito. %1</translation>
+    </message>
+    <message>
+        <source>You stay on it until you choose to go back to updates.</source>
+        <translation>Mananatili ka rito hanggang piliin mong bumalik sa mga update.</translation>
+    </message>
+    <message>
+        <source>You chose to stay on this version, so Portal does not update.</source>
+        <translation>Pinili mong manatili sa bersyong ito, kaya hindi nag-a-update ang Portal.</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal.</source>
+        <translation>Mas bagong bersyon ng Portal.</translation>
+    </message>
+    <message>
+        <source>Paused while you play. It continues when the game closes.</source>
+        <translation>Naka-pause habang naglalaro ka. Magpapatuloy ito kapag nagsara ang laro.</translation>
+    </message>
+    <message>
+        <source>Preparing the download</source>
+        <translation>Inihahanda ang download</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 sa %2</translation>
+    </message>
+    <message>
+        <source>The installer is using Portal right now, so this waits until it&apos;s done.</source>
+        <translation>Ginagamit ng installer ang Portal ngayon, kaya maghihintay ito hanggang matapos iyon.</translation>
+    </message>
+    <message>
+        <source>Portal restarts as soon as it has finished opening.</source>
+        <translation>Magre-restart ang Portal pagkatapos nitong magbukas.</translation>
+    </message>
+    <message>
+        <source>Portal restarts once you close Minecraft.</source>
+        <translation>Magre-restart ang Portal kapag isinara mo ang Minecraft.</translation>
+    </message>
+    <message>
+        <source>Portal updates once you close Minecraft.</source>
+        <translation>Mag-a-update ang Portal kapag isinara mo ang Minecraft.</translation>
+    </message>
+    <message>
+        <source>Minecraft is running. A restart waits until it closes.</source>
+        <translation>Tumatakbo ang Minecraft. Maghihintay ang restart hanggang magsara ito.</translation>
+    </message>
+    <message>
+        <source>It only installs when you try again.</source>
+        <translation>Mai-install lang ito kapag sinubukan mo ulit.</translation>
+    </message>
+    <message>
+        <source>It installs when you close Portal, or now if you restart.</source>
+        <translation>Mai-install ito kapag isinara mo ang Portal, o ngayon na kung magre-restart ka.</translation>
+    </message>
+    <message>
+        <source>It installs when you restart Portal.</source>
+        <translation>Mai-install ito kapag ni-restart mo ang Portal.</translation>
+    </message>
+    <message>
+        <source>Restart now</source>
+        <translation>Mag-restart ngayon</translation>
+    </message>
+    <message>
+        <source>Go back to %1</source>
+        <translation>Bumalik sa %1</translation>
+    </message>
+    <message>
+        <source>Go back to updates</source>
+        <translation>Bumalik sa mga update</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Subukan ulit</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>I-update</translation>
+    </message>
+    <message>
+        <source>Don&apos;t restart</source>
+        <translation>Huwag mag-restart</translation>
+    </message>
+    <message>
+        <source>Don&apos;t update</source>
+        <translation>Huwag mag-update</translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation>Manatili sa %1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Itigil</translation>
+    </message>
+    <message>
+        <source>Nothing is waiting for you.</source>
+        <translation>Walang naghihintay sa iyo.</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Ipakita</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Magpakita ng mas kaunti</translation>
+    </message>
+    <message>
+        <source>Show all of them</source>
+        <translation>Ipakita lahat</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>I-dismiss</translation>
+    </message>
+</context>
+<context>
     <name>NoticeSources</name>
     <message>
         <source>%1 invites you to a pack</source>
@@ -31984,6 +33388,25 @@ Ituloy?</translation>
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1. Kanselahin ang pag-launch</translation>
+    </message>
+</context>
+<context>
+    <name>PlayChart</name>
+    <message>
+        <source>Play time, %1 in all</source>
+        <translation>Oras ng paglalaro, %1 lahat-lahat</translation>
+    </message>
+    <message>
+        <source>Week of %1</source>
+        <translation>Linggo ng %1</translation>
+    </message>
+    <message>
+        <source>Not played</source>
+        <translation>Hindi nalaro</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -40578,6 +42001,331 @@ Ituloy?</translation>
     </message>
 </context>
 <context>
+    <name>PortalPage</name>
+    <message>
+        <source>Description:</source>
+        <translation>Tungkol sa iyo:</translation>
+    </message>
+    <message>
+        <source>Nickname and pronouns:</source>
+        <translation>Palayaw at mga pronoun:</translation>
+    </message>
+    <message>
+        <source>Location:</source>
+        <translation>&amp;Lokasyon:</translation>
+    </message>
+    <message>
+        <source>Links:</source>
+        <translation>Mga link:</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft:</source>
+        <translation>Oras sa Minecraft:</translation>
+    </message>
+    <message>
+        <source>Statistics:</source>
+        <translation>Statistics:</translation>
+    </message>
+    <message>
+        <source>Packs you play:</source>
+        <translation>Mga pack na nilalaro mo:</translation>
+    </message>
+    <message>
+        <source>Comments:</source>
+        <translation>Mga komento:</translation>
+    </message>
+    <message>
+        <source>Friends:</source>
+        <translation>Mga kaibigan:</translation>
+    </message>
+    <message>
+        <source>Followers:</source>
+        <translation>Mga follower:</translation>
+    </message>
+    <message>
+        <source>You in lists of followers:</source>
+        <translation>Ikaw sa mga listahan ng follower:</translation>
+    </message>
+    <message>
+        <source>When you joined:</source>
+        <translation>Kailan ka sumali:</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Account</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Profile</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>Mga Kaibigan</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <translation>Privacy</translation>
+    </message>
+    <message>
+        <source>Portal account</source>
+        <translation>Portal account</translation>
+    </message>
+    <message>
+        <source>&amp;Use a Portal account</source>
+        <translation>Gumamit ng Portal account</translation>
+    </message>
+    <message>
+        <source>Friends can find you by your Minecraft name, and your settings and saved instances are available on your other PCs. Portal stores your name, your ID and, unless you turn them off under Privacy, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. When this is off, nothing about you is sent and friends see you as offline.</source>
+        <translation>Nahahanap ka ng mga kaibigan gamit ang pangalan mo sa Minecraft, at magagamit sa iba mong PC ang mga setting at naka-save mong instance. Itinatabi ng Portal ang pangalan mo, ang ID mo at, kung hindi mo ito in-off sa Privacy, ang statistics ng paglalaro mo, na nakikita ng admin ng Portal. Hindi kailanman umaalis sa PC na ito ang Microsoft sign-in mo. Kapag naka-off ito, walang ipinapadala tungkol sa iyo at offline ang tingin sa iyo ng mga kaibigan.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Subukan ulit</translation>
+    </message>
+    <message>
+        <source>Open on the &amp;website</source>
+        <translation>Buksan sa &amp;website</translation>
+    </message>
+    <message>
+        <source>Sign out on &amp;other PCs</source>
+        <translation>Mag-sign out sa &amp;ibang PC</translation>
+    </message>
+    <message>
+        <source>&amp;Delete account...</source>
+        <translation>&amp;Burahin ang account…</translation>
+    </message>
+    <message>
+        <source>Modrinth</source>
+        <translation>Mod&amp;rinth</translation>
+    </message>
+    <message>
+        <source>Sharing packs with friends uses Modrinth.</source>
+        <translation>Gumagamit ng Modrinth ang pag-share ng mga pack sa mga kaibigan.</translation>
+    </message>
+    <message>
+        <source>Sign out of Modrinth?</source>
+        <translation>Mag-sign out sa Modrinth?</translation>
+    </message>
+    <message>
+        <source>Shared packs stop syncing until you sign in again.</source>
+        <translation>Hihinto ang pag-sync ng mga shared pack hanggang mag-sign in ka ulit.</translation>
+    </message>
+    <message>
+        <source>Sign out</source>
+        <translation>Mag-sign out</translation>
+    </message>
+    <message>
+        <source>Show my profile</source>
+        <translation>Ipakita ang profile ko</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then select Show my profile.</source>
+        <translation>Wala pang makakakita ng profile mo, ang mga pangalan, badge, skin at cape mo lang. Piliin kung sino ang puwede, tapos ang Ipakita ang profile ko.</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>Sino ang nakakakita ng profile mo</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>Lahat</translation>
+    </message>
+    <message>
+        <source>Friends only</source>
+        <translation>Mga kaibigan lang</translation>
+    </message>
+    <message>
+        <source>Only you</source>
+        <translation>Ikaw lang</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name, badges, skins and capes always show.</source>
+        <translation>Laging nakikita ang pangalan mo sa Minecraft, mga badge, skin at cape.</translation>
+    </message>
+    <message>
+        <source>Others can send me friend &amp;requests</source>
+        <translation>Puwede akong padalhan ng friend &amp;request ng iba</translation>
+    </message>
+    <message>
+        <source>Let friends see when I&apos;m &amp;online and what I play</source>
+        <translation>Ipakita sa mga kaibigan kung &amp;online ako at kung ano ang nilalaro ko</translation>
+    </message>
+    <message>
+        <source>Friends can write me &amp;messages</source>
+        <translation>Puwede akong sulatan ng &amp;mensahe ng mga kaibigan</translation>
+    </message>
+    <message>
+        <source>Your world</source>
+        <translation>Ang world mo</translation>
+    </message>
+    <message>
+        <source>&amp;Who can join the world you play:</source>
+        <translation>&amp;Sino ang puwedeng sumali sa world na nilalaro mo:</translation>
+    </message>
+    <message>
+        <source>Nobody</source>
+        <translation>Walang sinuman</translation>
+    </message>
+    <message>
+        <source>Friends, once I accept</source>
+        <translation>Mga kaibigan, kapag tinanggap ko</translation>
+    </message>
+    <message>
+        <source>Friends, without asking</source>
+        <translation>Mga kaibigan, kahit hindi magpaalam</translation>
+    </message>
+    <message>
+        <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game.</source>
+        <translation>Direktang kumokonekta sa PC na ito ang kaibigang sumasali, kaya makikita ninyo ang internet address ng isa’t isa. Tinitingnan pa rin ng Minecraft kung may laro siya.</translation>
+    </message>
+    <message>
+        <source>Blocked players</source>
+        <translation>Mga naka-block na player</translation>
+    </message>
+    <message>
+        <source>U&amp;nblock</source>
+        <translation>I-unblock</translation>
+    </message>
+    <message>
+        <source>Your other PCs</source>
+        <translation>Iba mong PC</translation>
+    </message>
+    <message>
+        <source>&amp;Sync my launcher settings</source>
+        <translation>I-sync ang mga setting ng launcher ko</translation>
+    </message>
+    <message>
+        <source>Play statistics</source>
+        <translation>Mga play statistic</translation>
+    </message>
+    <message>
+        <source>&amp;Keep my play statistics with my account</source>
+        <translation>&amp;Itabi sa account ko ang statistics ng paglalaro ko</translation>
+    </message>
+    <message>
+        <source>&amp;Remove my statistics...</source>
+        <translation>&amp;Alisin ang statistics ko…</translation>
+    </message>
+    <message>
+        <source>On by default with a Portal account. Saves each session to your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. The hours and numbers on your profile come from this, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was saved.</source>
+        <translation>Naka-on ito bilang default kapag may Portal account. Sine-save sa account mo ang bawat session: kailan at gaano katagal, ang pack at mga mod nito, gaano katagal bago nagbukas, ang mga public na server na sinalihan mo at mga kaibigang nakalaro mo, at ang sariling mga bilang ng Minecraft tulad ng mga naminang block at nakuhang advancement. Hindi kailanman kasama ang mga pangalan ng world, seed, coordinates o chat. Dito nanggagaling ang mga oras at numero sa profile mo, at nakikita ito ng admin ng Portal. Kapag in-off mo ito, titigil ang pagtatala, at ang “Alisin” ang magde-delete ng mga na-save na.</translation>
+    </message>
+    <message>
+        <source>Making Portal better</source>
+        <translation>Pagpapaganda ng Portal</translation>
+    </message>
+    <message>
+        <source>&amp;Help make Portal better</source>
+        <translation>Tumulong na pagandahin ang Portal</translation>
+    </message>
+    <message>
+        <source>&amp;Name my processor and graphics card</source>
+        <translation>Isama ang pangalan ng processor at graphics card ko</translation>
+    </message>
+    <message>
+        <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
+        <translation>Naka-on ito maliban kung i-off mo. Ipinapadala nito kung gaano kadalas mong ginagamit ang mga feature ng Portal, kung saan sa Tuklasin ka may in-install, kung gaano kadalas walang nahanap ang isang paghahanap (hindi kailanman kung ano ang hinanap mo), kung anong klase ng PC ang mayroon ka (system, memory at kung gaano karami ang nakukuha ng laro, mga core ng processor, brand ng graphics, mga screen, Java, bersyon ng Portal at bansa mo), kung kailan ka unang nagkaroon ng instance, pumindot ng “Maglaro” at nakapasok sa laro, kung kumusta ang bawat pagbukas ng laro, gaano ito katagal at ano ang pumigil dito, ang FPS, kung ilan ang mod, kung aling pack iyon habang naka-on ang mga play statistic mo, mga pumalyang pag-install, update, import, sign-in at pagsali sa kaibigan at kung bakit, kung namatay ang PC o nagsara ang Portal habang naglalaro ka, kung nabilang ang mga statistic ng isang server, kung paano natapos ang bawat session, at kapag nag-crash ang laro, kung kailan iyon, anong klase ng crash, ang bersyon ng Minecraft at loader, ang exit code, ang mod na sanhi nito at kung gumana ang “Ayusin”. Nakikita ito ng admin ng Portal. Hindi kailanman kasama ang mga file, log o chat. Hiwalay ito sa mga play statistic mo. Kapag in-off mo ito, titigil ang pagpapadala at made-delete ang mga naipadala na.</translation>
+    </message>
+    <message>
+        <source>Adds the names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on, so trouble with one kind of hardware can be found. Never a serial number, or the name of your PC or of you. Turning it off removes the names that were sent.</source>
+        <translation>Idinadagdag ang pangalan ng processor at mga graphics card mo, tulad ng AMD Ryzen 7 5800X, at kung aling card ang ginamit ng laro, para mahanap ang problema sa partikular na hardware. Hindi kailanman kasama ang serial number, o ang pangalan mo o ng PC mo. Kapag in-off mo ito, aalisin ang mga pangalang naipadala na.</translation>
+    </message>
+    <message>
+        <source>Remove your play statistics?</source>
+        <translation>Alisin ang mga play statistic mo?</translation>
+    </message>
+    <message>
+        <source>This deletes every session, all world and server counts, and what Help make Portal better sent from your account. This can&apos;t be undone. Your worlds and the play time shown on this PC stay.</source>
+        <translation>Ide-delete nito sa account mo ang bawat session, lahat ng bilang sa mga world at server, at ang mga ipinadala ng “Tumulong na pagandahin ang Portal”. Hindi na ito maa-undo. Mananatili ang mga world mo at ang oras ng paglalaro na ipinapakita sa PC na ito.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>A&amp;lisin</translation>
+    </message>
+    <message>
+        <source>This version of Portal has no accounts.</source>
+        <translation>Walang mga account ang bersyong ito ng Portal.</translation>
+    </message>
+    <message>
+        <source>Add a Minecraft account first, under Accounts.</source>
+        <translation>Magdagdag muna ng Minecraft account, sa Mga Account.</translation>
+    </message>
+    <message>
+        <source>Connecting...</source>
+        <translation>Kumokonekta…</translation>
+    </message>
+    <message>
+        <source>Your Minecraft sign-in expired. Sign in again under Accounts and Portal reconnects.</source>
+        <translation>Nag-expire na ang Minecraft sign-in mo. Mag-sign in ulit sa Mga Account at kokonekta ulit ang Portal.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached.</source>
+        <translation>Hindi makakonekta sa Portal.</translation>
+    </message>
+    <message>
+        <source>Signed in as %1.</source>
+        <translation>Naka-sign in bilang %1.</translation>
+    </message>
+    <message>
+        <source>Signed in as %1. Reconnecting, so friends see you as offline for now.</source>
+        <translation>Naka-sign in bilang %1. Kumokonekta ulit, kaya offline muna ang makikita ng mga kaibigan mo.</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser.</source>
+        <translation>Tapusin ang pag-sign in sa browser mo.</translation>
+    </message>
+    <message>
+        <source>Not signed in.</source>
+        <translation>Hindi naka-sign in.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Kanselahin</translation>
+    </message>
+    <message>
+        <source>Sign in...</source>
+        <translation>Mag-sign in…</translation>
+    </message>
+    <message>
+        <source>Show it to everyone?</source>
+        <translation>Ipakita ito sa lahat?</translation>
+    </message>
+    <message>
+        <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>
+        <translation>%1: makikita na ito ng lahat ng may Portal account, pati ng mga hindi mo kilala. Puwede mo itong ibalik sa dati anumang oras, pero baka may nakakita na.</translation>
+    </message>
+    <message>
+        <source>Show to everyone</source>
+        <translation>Ipakita sa lahat</translation>
+    </message>
+    <message>
+        <source>Delete your Portal account?</source>
+        <translation>I-delete ang Portal account mo?</translation>
+    </message>
+    <message>
+        <source>Your friends list, what you saved to the account and your statistics are deleted from Portal. This can&apos;t be undone.
+Nothing is deleted from this PC, and your Minecraft account isn&apos;t affected.
+
+Type %1 to delete it:</source>
+        <translation>Mabubura sa Portal ang listahan ng mga kaibigan mo, ang mga na-save mo sa account at ang statistics mo. Hindi na ito mababawi.
+Walang mabubura sa PC na ito, at hindi magagalaw ang Minecraft account mo.
+
+I-type ang %1 para burahin ito:</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted</source>
+        <translation>Walang nabura</translation>
+    </message>
+    <message>
+        <source>That is not the name of this account.</source>
+        <translation>Hindi iyan ang pangalan ng account na ito.</translation>
+    </message>
+    <message>
+        <source>Portal Account</source>
+        <translation>Portal account</translation>
+    </message>
+</context>
+<context>
     <name>PortalReportDialog</name>
     <message>
         <source>while it was starting</source>
@@ -41802,6 +43550,352 @@ Para palitan ang lock na ito at ituloy pa rin ang update, piliin ang “Balewala
     <message>
         <source>Worn %1 times</source>
         <translation>Isinuot nang %1 beses</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileDialog</name>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Mga block na namina</translation>
+    </message>
+    <message>
+        <source>Blocks placed</source>
+        <translation>Mga block na nailagay</translation>
+    </message>
+    <message>
+        <source>Items crafted</source>
+        <translation>Mga na-craft na item</translation>
+    </message>
+    <message>
+        <source>Items enchanted</source>
+        <translation>Mga na-enchant na item</translation>
+    </message>
+    <message>
+        <source>Walked</source>
+        <translation>Naglakad</translation>
+    </message>
+    <message>
+        <source>Flown with elytra</source>
+        <translation>Nilipad gamit ang elytra</translation>
+    </message>
+    <message>
+        <source>Traveled by boat</source>
+        <translation>Nagbangka</translation>
+    </message>
+    <message>
+        <source>Ridden</source>
+        <translation>Sumakay</translation>
+    </message>
+    <message>
+        <source>Swum</source>
+        <translation>Lumangoy</translation>
+    </message>
+    <message>
+        <source>Jumps</source>
+        <translation>Pagtalon</translation>
+    </message>
+    <message>
+        <source>Monsters killed</source>
+        <translation>Mga napatay na monster</translation>
+    </message>
+    <message>
+        <source>Raids won</source>
+        <translation>Mga naipanalong raid</translation>
+    </message>
+    <message>
+        <source>Fish caught</source>
+        <translation>Mga nahuling isda</translation>
+    </message>
+    <message>
+        <source>Animals bred</source>
+        <translation>Mga na-breed na hayop</translation>
+    </message>
+    <message>
+        <source>Villager trades</source>
+        <translation>Mga trade sa villager</translation>
+    </message>
+    <message>
+        <source>Nights slept</source>
+        <translation>Mga gabing natulog</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Mga advancement</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>Pagkamatay</translation>
+    </message>
+    <message>
+        <source>Portal staff</source>
+        <translation>Staff ng Portal</translation>
+    </message>
+    <message>
+        <source>Early supporter</source>
+        <translation>Early supporter</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n year(s) on Portal</source>
+        <translation>
+            <numerusform>%n taon sa Portal</numerusform>
+            <numerusform>%n taon sa Portal</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Creator</source>
+        <translation>Creator</translation>
+    </message>
+    <message>
+        <source>Christmas</source>
+        <translation>Pasko</translation>
+    </message>
+    <message>
+        <source>Contributor</source>
+        <translation>Contributor</translation>
+    </message>
+    <message>
+        <source>Curator</source>
+        <translation>Curator</translation>
+    </message>
+    <message>
+        <source>Bug hunter</source>
+        <translation>Bug hunter</translation>
+    </message>
+    <message>
+        <source>Translator</source>
+        <translation>Translator</translation>
+    </message>
+    <message>
+        <source>Tester</source>
+        <translation>Tester</translation>
+    </message>
+    <message>
+        <source>Locksmith</source>
+        <translation>Locksmith</translation>
+    </message>
+    <message>
+        <source>A badge</source>
+        <translation>Isang badge</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Tungkol dito</translation>
+    </message>
+    <message>
+        <source>In Minecraft</source>
+        <translation>Sa Minecraft</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Bilang</translation>
+    </message>
+    <message>
+        <source>Statistics</source>
+        <translation>Stats</translation>
+    </message>
+    <message>
+        <source>Pack</source>
+        <translation>Pack</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Oras</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>Nilaro</translation>
+    </message>
+    <message>
+        <source>Write a comment</source>
+        <translation>Magsulat ng comment</translation>
+    </message>
+    <message>
+        <source>Post</source>
+        <translation>I-post</translation>
+    </message>
+    <message>
+        <source>Comments</source>
+        <translation>Mga comment</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Isara</translation>
+    </message>
+    <message>
+        <source>Edit description...</source>
+        <translation>I-edit ang tungkol sa iyo…</translation>
+    </message>
+    <message>
+        <source>Add friend</source>
+        <translation>Magdagdag ng kaibigan</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Mag-message</translation>
+    </message>
+    <message>
+        <source>Follow</source>
+        <translation>I-follow</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>I-report…</translation>
+    </message>
+    <message>
+        <source>Who sees this...</source>
+        <translation>Sino ang nakakakita nito…</translation>
+    </message>
+    <message>
+        <source>Delete this comment?</source>
+        <translation>Burahin ang komentong ito?</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone.</source>
+        <translation>Hindi na ito mababawi.</translation>
+    </message>
+    <message>
+        <source>Not posted</source>
+        <translation>Hindi nai-post</translation>
+    </message>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Minecraft player</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>Profile mo</translation>
+    </message>
+    <message>
+        <source>Profile of %1</source>
+        <translation>Profile ni %1</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Naglalaro ng %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>Nasa laro</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>You need a Portal account to see profiles. You can turn it on in the settings, under Portal Account.</source>
+        <translation>Kailangan mo ng Portal account para makakita ng mga profile. Puwede mo itong i-on sa mga setting, sa Portal account.</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Naglo-load…</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>Hindi makakonekta sa Portal ngayon.</translation>
+    </message>
+    <message>
+        <source>The profile could not be opened.</source>
+        <translation>Hindi mabuksan ang profile.</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep their profile private.</source>
+        <translation>Hindi siya gumagamit ng Portal o pribado ang profile niya.</translation>
+    </message>
+    <message>
+        <source>You haven&apos;t written anything about yourself yet.</source>
+        <translation>Wala ka pang isinusulat tungkol sa iyo.</translation>
+    </message>
+    <message>
+        <source>Played Minecraft for %1</source>
+        <translation>Naglaro ng Minecraft nang %1</translation>
+    </message>
+    <message>
+        <source>In Minecraft since %1</source>
+        <translation>Nasa Minecraft mula %1</translation>
+    </message>
+    <message>
+        <source>On Portal since %1</source>
+        <translation>Nasa Portal mula noong %1</translation>
+    </message>
+    <message>
+        <source>Friends: %1</source>
+        <translation>Mga kaibigan: %1</translation>
+    </message>
+    <message>
+        <source>Followers: %1</source>
+        <translation>Mga follower: %1</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Mga badge</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Mga link</translation>
+    </message>
+    <message>
+        <source>Earlier names</source>
+        <translation>Mga dating pangalan</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>I-delete</translation>
+    </message>
+    <message>
+        <source>No comments yet.</source>
+        <translation>Wala pang komento.</translation>
+    </message>
+    <message>
+        <source>Accept request</source>
+        <translation>Tanggapin ang request</translation>
+    </message>
+    <message>
+        <source>Request sent</source>
+        <translation>Naipadala na ang request</translation>
+    </message>
+    <message>
+        <source>Unfollow</source>
+        <translation>I-unfollow</translation>
+    </message>
+    <message>
+        <source>Edit description</source>
+        <translation>I-edit ang tungkol sa iyo</translation>
+    </message>
+    <message>
+        <source>What others read about you on your profile:</source>
+        <translation>Ang mababasa ng iba tungkol sa iyo sa profile mo:</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Nakakasakit o puno ng poot</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Sekswal ito</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Naglalabas ito ng pribadong impormasyon</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Iba pa</translation>
+    </message>
+    <message>
+        <source>Report this profile</source>
+        <translation>I-report ang profile na ito</translation>
+    </message>
+    <message>
+        <source>What is wrong with what they wrote? Portal&apos;s staff look at it. They aren&apos;t told.</source>
+        <translation>Ano ang mali sa isinulat niya? Titingnan ito ng Portal team. Hindi siya sasabihan.</translation>
     </message>
 </context>
 <context>
@@ -55196,6 +57290,41 @@ Sigurado ka ba?</numerusform>
     </message>
 </context>
 <context>
+    <name>ShareWorldDialog</name>
+    <message>
+        <source>Share a World</source>
+        <translation>Mag-share ng world</translation>
+    </message>
+    <message>
+        <source>You and your friends take turns hosting the world. Everyone who can host gets a copy of it and can keep it. The others join whoever has it open.</source>
+        <translation>Salitan kayo ng mga kaibigan mo sa pag-host ng world. Makakakuha ng kopya ang bawat puwedeng mag-host at puwede nila itong itabi. Sasali naman ang iba sa kung sino ang nakabukas nito.</translation>
+    </message>
+    <message>
+        <source>&amp;Instance:</source>
+        <translation>&amp;Instance:</translation>
+    </message>
+    <message>
+        <source>&amp;World:</source>
+        <translation>World:</translation>
+    </message>
+    <message>
+        <source>Friend</source>
+        <translation>Kaibigan</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Access</translation>
+    </message>
+    <message>
+        <source>Share world</source>
+        <translation>I-share ang world</translation>
+    </message>
+    <message>
+        <source>Add friends in the Friends panel first</source>
+        <translation>Magdagdag muna ng mga kaibigan sa panel na Mga kaibigan</translation>
+    </message>
+</context>
+<context>
     <name>SharedPackCard</name>
     <message>
         <source>Shared by you</source>
@@ -55881,6 +58010,573 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>Delete anyway</source>
         <translation>I-delete pa rin</translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldsDialog</name>
+    <message>
+        <source>Open on your other PC</source>
+        <translation>Bukas sa isa mo pang PC</translation>
+    </message>
+    <message>
+        <source>You&apos;re playing it</source>
+        <translation>Nilalaro mo ito</translation>
+    </message>
+    <message>
+        <source>Getting it ready</source>
+        <translation>Inihahanda</translation>
+    </message>
+    <message>
+        <source>Saving your world</source>
+        <translation>Sine-save ang world mo</translation>
+    </message>
+    <message>
+        <source>Saved on this PC</source>
+        <translation>Naka-save sa PC na ito</translation>
+    </message>
+    <message>
+        <source>Minecraft closed unexpectedly</source>
+        <translation>Biglang nagsara ang Minecraft</translation>
+    </message>
+    <message>
+        <source>Nobody has it open</source>
+        <translation>Hindi ito nakabukas kaninuman</translation>
+    </message>
+    <message>
+        <source>Portal is offline</source>
+        <translation>Offline ang Portal</translation>
+    </message>
+    <message>
+        <source>No longer shared</source>
+        <translation>Hindi na shared</translation>
+    </message>
+    <message>
+        <source>Shared Worlds</source>
+        <translation>Mga shared world</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>World</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Status</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <translation>Mga miyembro</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Pangalan</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopyahin</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Access</translation>
+    </message>
+    <message>
+        <source>Earlier saves</source>
+        <translation>Mga mas lumang save</translation>
+    </message>
+    <message>
+        <source>&amp;Restore...</source>
+        <translation>&amp;Ibalik…</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>Na-save</translation>
+    </message>
+    <message>
+        <source>By</source>
+        <translation>Gawa ni</translation>
+    </message>
+    <message>
+        <source>&amp;Share a world...</source>
+        <translation>&amp;Mag-share ng world…</translation>
+    </message>
+    <message>
+        <source>&amp;Google Drive...</source>
+        <translation>&amp;Google Drive…</translation>
+    </message>
+    <message>
+        <source>No shared worlds yet</source>
+        <translation>Wala pang shared world</translation>
+    </message>
+    <message>
+        <source>Sign in to Portal first</source>
+        <translation>Mag-sign in muna sa Portal</translation>
+    </message>
+    <message>
+        <source>Play a world together</source>
+        <translation>Maglaro nang magkasama sa isang world</translation>
+    </message>
+    <message>
+        <source>Played in %1. %2</source>
+        <translation>Nilalaro sa %1. %2</translation>
+    </message>
+    <message>
+        <source>You and your friends take turns hosting the world. The others join whoever has it open, and everyone gets the changes. Only one person can have it open at a time.</source>
+        <translation>Salitan kayo ng mga kaibigan mo sa pag-host ng world. Sumasali ang iba sa kung kanino ito nakabukas, at nakukuha ng lahat ang mga pagbabago. Isang tao lang ang puwedeng magbukas nito sa isang pagkakataon.</translation>
+    </message>
+    <message>
+        <source>Only join</source>
+        <translation>Sumali lang</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>Huwag na lang</translation>
+    </message>
+    <message>
+        <source>Stop sharing...</source>
+        <translation>Ihinto ang pag-share…</translation>
+    </message>
+    <message>
+        <source>Leave...</source>
+        <translation>Umalis…</translation>
+    </message>
+    <message>
+        <source>%1 (you)</source>
+        <translation>%1 (ikaw)</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>May-ari</translation>
+    </message>
+    <message>
+        <source>Can host</source>
+        <translation>Puwedeng mag-host</translation>
+    </message>
+    <message>
+        <source>Can join</source>
+        <translation>Puwedeng sumali</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n save(s) left out</source>
+        <translation>
+            <numerusform>%n save ang hindi isinama</numerusform>
+            <numerusform>%n save ang hindi isinama</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Someone has %1 open, or their PC disconnected while they were playing.</source>
+        <translation>Nakabukas sa iba ang %1, o na-disconnect ang PC niya habang naglalaro.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC disconnected while they had %2 open. Anything built since then is only on their PC.</source>
+        <translation>Na-disconnect ang PC ni %1 habang bukas sa kanya ang %2. Nasa PC lang niya ang anumang ginawa mula noon.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %n save(s) older.</source>
+        <translation>
+            <numerusform>Nasa PC lang ni %2 ang pinakabagong save ng %1. Huli ng %n save ang nasa PC na ito.</numerusform>
+            <numerusform>Nasa PC lang ni %2 ang pinakabagong save ng %1. Huli ng %n save ang nasa PC na ito.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Continue without the latest save?</source>
+        <translation>Magpatuloy nang wala ang pinakabagong save?</translation>
+    </message>
+    <message>
+        <source>Continue without %1&apos;s latest save?</source>
+        <translation>Magpatuloy nang wala ang pinakabagong save ni %1?</translation>
+    </message>
+    <message>
+        <source>If you continue now, everyone continues from the save on this PC. Theirs isn&apos;t lost. It becomes a separate world.</source>
+        <translation>Kung magpapatuloy ka ngayon, magpapatuloy ang lahat mula sa save na nasa PC na ito. Hindi mawawala ang sa kanila. Magiging hiwalay na world iyon.</translation>
+    </message>
+    <message>
+        <source>You can undo this for 30 days.</source>
+        <translation>Puwede mo itong i-undo sa loob ng 30 araw.</translation>
+    </message>
+    <message>
+        <source>Continue without it</source>
+        <translation>Magpatuloy nang wala ito</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>%1 invited you to this world</source>
+        <translation>Inimbitahan ka ni %1 sa world na ito</translation>
+    </message>
+    <message>
+        <source>Finish setup to host it</source>
+        <translation>Tapusin ang setup para ma-host ito</translation>
+    </message>
+    <message>
+        <source>Its instance is missing</source>
+        <translation>Nawawala ang instance nito</translation>
+    </message>
+    <message>
+        <source>Not in an instance yet</source>
+        <translation>Hindi pa nakalagay sa instance</translation>
+    </message>
+    <message>
+        <source>It&apos;s free</source>
+        <translation>Walang gumagamit</translation>
+    </message>
+    <message>
+        <source>Downloading, %1%</source>
+        <translation>Dina-download, %1%</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Dina-download</translation>
+    </message>
+    <message>
+        <source>The latest save is in Google Drive</source>
+        <translation>Nasa Google Drive ang pinakabagong save</translation>
+    </message>
+    <message>
+        <source>The latest save is on %1&apos;s PC</source>
+        <translation>Nasa PC ni %1 ang pinakabagong save</translation>
+    </message>
+    <message>
+        <source>The latest save isn&apos;t here yet</source>
+        <translation>Wala pa rito ang pinakabagong save</translation>
+    </message>
+    <message>
+        <source>Someone is playing it</source>
+        <translation>May naglalaro nito</translation>
+    </message>
+    <message>
+        <source>%1 is playing it</source>
+        <translation>Nilalaro ito ni %1</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC disconnected while playing</source>
+        <translation>Na-disconnect ang PC ni %1 habang naglalaro</translation>
+    </message>
+    <message>
+        <source>The folder with your latest save is missing</source>
+        <translation>Nawawala ang folder ng pinakabago mong save</translation>
+    </message>
+    <message>
+        <source>Something is wrong with its folder</source>
+        <translation>May problema sa folder nito</translation>
+    </message>
+    <message>
+        <source>Sending to %1</source>
+        <translation>Ipinapadala kay %1</translation>
+    </message>
+    <message>
+        <source>Sending to %1, %2</source>
+        <translation>Ipinapadala kay %1, %2</translation>
+    </message>
+    <message>
+        <source>Your Google Drive is full, so friends can only host while your PC is on.</source>
+        <translation>Puno na ang Google Drive mo, kaya makakapag-host lang ang mga kaibigan habang bukas ang PC mo.</translation>
+    </message>
+    <message>
+        <source>Your Google account isn&apos;t allowed to share files, so friends can only host while your PC is on.</source>
+        <translation>Hindi puwedeng mag-share ng mga file ang Google account mo, kaya makakapag-host lang ang mga kaibigan habang bukas ang PC mo.</translation>
+    </message>
+    <message>
+        <source>Uploading to your Google Drive</source>
+        <translation>Ina-upload sa Google Drive mo</translation>
+    </message>
+    <message>
+        <source>Uploading to your Google Drive, %1</source>
+        <translation>Ina-upload sa Google Drive mo, %1</translation>
+    </message>
+    <message>
+        <source>You can host it when no one else is playing, or only join when someone has it open. If you host, a copy is saved on this PC.</source>
+        <translation>Puwede kang mag-host kapag walang ibang naglalaro, o sumali lang kapag may nakabukas nito. Kapag nag-host ka, may kopyang itatabi sa PC na ito.</translation>
+    </message>
+    <message>
+        <source>You can join whenever someone has it open. No copy is saved on this PC.</source>
+        <translation>Puwede kang sumali tuwing may nakabukas nito. Walang kopyang itatabi sa PC na ito.</translation>
+    </message>
+    <message>
+        <source>It was deleted or moved. Your earlier saves are safe.</source>
+        <translation>Nabura o nailipat ito. Ligtas ang mga nauna mong save.</translation>
+    </message>
+    <message>
+        <source>With Google Drive you can play when everyone else is offline.</source>
+        <translation>Sa Google Drive, makakapaglaro ka kahit offline ang lahat ng iba.</translation>
+    </message>
+    <message>
+        <source>The others get it when Portal is back online.</source>
+        <translation>Matatanggap ito ng iba kapag online na ulit ang Portal.</translation>
+    </message>
+    <message>
+        <source>You can join when someone opens it.</source>
+        <translation>Puwede kang sumali kapag may nagbukas nito.</translation>
+    </message>
+    <message>
+        <source>You and %1 aren&apos;t friends on Portal yet.</source>
+        <translation>Hindi pa kayo magkaibigan ni %1 sa Portal.</translation>
+    </message>
+    <message>
+        <source>You can continue without it from %1.</source>
+        <translation>Puwede kang magpatuloy nang wala ito simula %1.</translation>
+    </message>
+    <message>
+        <source>You can open it once a friend who has the key is online with you.</source>
+        <translation>Mabubuksan mo ito kapag sabay kayong online ng kaibigang may key.</translation>
+    </message>
+    <message>
+        <source>You appear offline, so Portal can&apos;t get it from your friends.</source>
+        <translation>Offline ang tingin sa iyo ng iba, kaya hindi ito makuha ng Portal sa mga kaibigan mo.</translation>
+    </message>
+    <message>
+        <source>You and %1 aren&apos;t friends on Portal, so it can&apos;t come from their PC.</source>
+        <translation>Hindi kayo magkaibigan ni %1 sa Portal, kaya hindi ito makukuha sa PC niya.</translation>
+    </message>
+    <message>
+        <source>It downloads when you&apos;re both online.</source>
+        <translation>Mada-download ito kapag pareho kayong online.</translation>
+    </message>
+    <message>
+        <source>Nobody has played it yet.</source>
+        <translation>Wala pang naglaro dito.</translation>
+    </message>
+    <message>
+        <source>You played last, on %1.</source>
+        <translation>Ikaw ang huling naglaro, noong %1.</translation>
+    </message>
+    <message>
+        <source>%1 played last, on %2.</source>
+        <translation>Si %1 ang huling naglaro, noong %2.</translation>
+    </message>
+    <message>
+        <source>Add %1 as a friend</source>
+        <translation>Idagdag si %1 bilang kaibigan</translation>
+    </message>
+    <message>
+        <source>Continue without it...</source>
+        <translation>Magpatuloy nang wala ito…</translation>
+    </message>
+    <message>
+        <source>Join and host</source>
+        <translation>Sumali at mag-host</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>Tanggapin</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive...</source>
+        <translation>Ikonekta ang Google Drive…</translation>
+    </message>
+    <message>
+        <source>Choose an instance...</source>
+        <translation>Pumili ng instance…</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Maglaro</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Sumali</translation>
+    </message>
+    <message>
+        <source>Play anyway...</source>
+        <translation>Maglaro pa rin…</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Pumili…</translation>
+    </message>
+    <message>
+        <source>Check again</source>
+        <translation>Mag-check ulit</translation>
+    </message>
+    <message>
+        <source>Invited to host, no answer yet</source>
+        <translation>Inimbitahang mag-host, wala pang sagot</translation>
+    </message>
+    <message>
+        <source>Invited to join, no answer yet</source>
+        <translation>Inimbitahang sumali, wala pang sagot</translation>
+    </message>
+    <message>
+        <source>Has it open now</source>
+        <translation>Bukas ito sa kanya ngayon</translation>
+    </message>
+    <message>
+        <source>Has no copy yet</source>
+        <translation>Wala pang kopya</translation>
+    </message>
+    <message>
+        <source>Has the latest save</source>
+        <translation>Nasa kanya ang pinakabagong save</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n save(s) behind</source>
+        <translation>
+            <numerusform>Huli ng %n save</numerusform>
+            <numerusform>Huli ng %n save</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No access</source>
+        <translation>Walang access</translation>
+    </message>
+    <message>
+        <source>Play %1 without Portal?</source>
+        <translation>Laruin ang %1 nang walang Portal?</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t check if someone else is playing it. If no one is, your progress syncs when Portal is back online. If someone is, yours becomes a separate world.</source>
+        <translation>Hindi ma-check ng Portal kung may ibang naglalaro nito. Kung wala, isi-sync ang progress mo kapag online na ulit ang Portal. Kung mayroon, magiging hiwalay na world ang sa iyo.</translation>
+    </message>
+    <message>
+        <source>Play anyway</source>
+        <translation>Maglaro pa rin</translation>
+    </message>
+    <message>
+        <source>Use this save, or go back to the one before it? If you use it, everyone continues from it. If you go back, it stays on this PC as a separate world.</source>
+        <translation>Gagamitin mo ba ang save na ito, o babalik ka sa sinundan nito? Kung gagamitin mo ito, dito magpapatuloy ang lahat. Kung babalik ka, mananatili ito sa PC na ito bilang hiwalay na world.</translation>
+    </message>
+    <message>
+        <source>Portal checked this save and found:</source>
+        <translation>Tiningnan ng Portal ang save na ito, at ito ang nakita:</translation>
+    </message>
+    <message>
+        <source>Minecraft closed unexpectedly in %1</source>
+        <translation>Biglang nagsara ang Minecraft sa %1</translation>
+    </message>
+    <message>
+        <source>Use this save</source>
+        <translation>Gamitin ang save na ito</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>Bumalik</translation>
+    </message>
+    <message>
+        <source>Restore an earlier save?</source>
+        <translation>Mag-restore ng mas lumang save?</translation>
+    </message>
+    <message>
+        <source>%1 goes back to how it was on %2, for everyone. The newer saves stay on this PC for now, so you can undo this.</source>
+        <translation>Babalik ang %1 sa dati nitong ayos noong %2, para sa lahat. Mananatili muna sa PC na ito ang mga mas bagong save, kaya puwede mo itong bawiin.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>I-restore</translation>
+    </message>
+    <message numerus="yes">
+        <source>Restore %n save(s)?</source>
+        <translation>
+            <numerusform>Ibalik nang %n save?</numerusform>
+            <numerusform>Ibalik nang %n save?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 goes back to where it was before someone continued without it, for everyone. What was played since is kept too, so you can undo this.</source>
+        <translation>Babalik ang %1 sa lagay nito bago may nagpatuloy nang wala ito, para sa lahat. Itatabi rin ang mga nilaro mula noon, kaya puwede mo itong i-undo.</translation>
+    </message>
+    <message>
+        <source>It stays on your PC as your own world. Friends who can host keep their copy, and Portal can&apos;t delete it from their PCs.</source>
+        <translation>Mananatili ito sa PC mo bilang sarili mong world. Nasa mga kaibigang puwedeng mag-host pa rin ang kopya nila, at hindi iyon made-delete ng Portal sa mga PC nila.</translation>
+    </message>
+    <message>
+        <source>There is no copy of it on this PC.</source>
+        <translation>Walang kopya nito sa PC na ito.</translation>
+    </message>
+    <message>
+        <source>Your copy in Google Drive stays for 30 days.</source>
+        <translation>Mananatili nang 30 araw ang kopya mo sa Google Drive.</translation>
+    </message>
+    <message>
+        <source>Stop sharing %1?</source>
+        <translation>Itigil ang pag-share ng %1?</translation>
+    </message>
+    <message>
+        <source>Stop sharing</source>
+        <translation>Itigil ang pag-share</translation>
+    </message>
+    <message>
+        <source>Leave %1?</source>
+        <translation>Umalis sa %1?</translation>
+    </message>
+    <message>
+        <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
+        <translation>Tuloy ang laro ng iba kahit wala ka. Puwede mong i-save ang kopya mo bilang sarili mong world, o i-delete ito.</translation>
+    </message>
+    <message>
+        <source>The others keep playing without you. %1 can add you again.</source>
+        <translation>Tuloy ang laro ng iba kahit wala ka. Puwede kang idagdag ulit ni %1.</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Umalis</translation>
+    </message>
+    <message>
+        <source>%1 is no longer shared with you</source>
+        <translation>Hindi na naka-share sa iyo ang %1</translation>
+    </message>
+    <message>
+        <source>You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can&apos;t be undone.</source>
+        <translation>Puwede mong i-save ang kopya sa PC na ito bilang sarili mong world sa Singleplayer, o i-delete ito. Hindi maa-undo ang pag-delete.</translation>
+    </message>
+    <message>
+        <source>Keep as my own world</source>
+        <translation>I-save bilang sarili kong world</translation>
+    </message>
+    <message>
+        <source>Delete it</source>
+        <translation>I-delete ito</translation>
+    </message>
+    <message>
+        <source>%1 is no longer shared with you. There is no copy of it on this PC.</source>
+        <translation>Hindi na naka-share sa iyo ang %1. Walang kopya nito sa PC na ito.</translation>
+    </message>
+    <message>
+        <source>%1 needs the same pack</source>
+        <translation>Kailangan ng %1 ang parehong pack</translation>
+    </message>
+    <message>
+        <source>You have the same mods, but different pack scripts and default settings, and those change the rules of the world. Portal can&apos;t copy them from another PC, so get the same version of the pack as the others.</source>
+        <translation>Pareho kayo ng mga mod, pero magkaiba ang mga script ng pack at mga default na setting, at binabago ng mga iyon ang mga patakaran ng world. Hindi makokopya ng Portal ang mga iyon mula sa ibang PC, kaya kunin ang parehong bersyon ng pack na gamit ng iba.</translation>
+    </message>
+    <message>
+        <source>If you changed them on purpose, you can still play, but the others need the same changes to open it.</source>
+        <translation>Kung sinadya mong baguhin ang mga iyon, puwede ka pa ring maglaro, pero kailangan ding gawin ng iba ang parehong mga pagbabago para mabuksan ito.</translation>
+    </message>
+    <message>
+        <source>Create an instance for it</source>
+        <translation>Gumawa ng instance para dito</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>the same pack</source>
+        <translation>parehong pack</translation>
+    </message>
+    <message>
+        <source>same version and mod loader</source>
+        <translation>parehong bersyon at mod loader</translation>
+    </message>
+    <message>
+        <source>same version, another mod loader</source>
+        <translation>parehong bersyon, ibang mod loader</translation>
+    </message>
+    <message>
+        <source>It&apos;s added to your own worlds in the instance you choose, and nothing that&apos;s there is replaced.</source>
+        <translation>Idadagdag ito sa sarili mong mga world sa instance na pipiliin mo, at walang mapapalitan doon.</translation>
+    </message>
+    <message>
+        <source>The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
+        <translation>Idadagdag ang world sa instance na pipiliin mo. Kung hindi tugma ang mga mod, maghahanda ang Portal ng hiwalay na instance na may mga tamang mod.</translation>
+    </message>
+    <message>
+        <source>Choose an instance for %1</source>
+        <translation>Pumili ng instance para sa %1</translation>
+    </message>
+    <message>
+        <source>It runs %1.</source>
+        <translation>Gumagamit ito ng %1.</translation>
     </message>
 </context>
 <context>
@@ -56631,6 +59327,29 @@ Sigurado ka ba?</numerusform>
     </message>
 </context>
 <context>
+    <name>SkinHistoryDialog</name>
+    <message>
+        <source>Skin History</source>
+        <translation>History ng skin</translation>
+    </message>
+    <message>
+        <source>Add to my skins</source>
+        <translation>Idagdag sa mga skin ko</translation>
+    </message>
+    <message>
+        <source>Nothing here yet. Portal remembers every skin you wear from now on.</source>
+        <translation>Wala pa rito. Mula ngayon, tatandaan ng Portal ang bawat skin na isusuot mo.</translation>
+    </message>
+    <message>
+        <source>Skins this account has worn.</source>
+        <translation>Mga skin na isinuot ng account na ito.</translation>
+    </message>
+    <message>
+        <source>Skins %1 has worn.</source>
+        <translation>Mga skin na isinuot ni %1.</translation>
+    </message>
+</context>
+<context>
     <name>SkinHistoryList</name>
     <message>
         <source>this account</source>
@@ -56821,6 +59540,14 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>F2</source>
         <translation>F2</translation>
+    </message>
+    <message>
+        <source>History...</source>
+        <translation>History…</translation>
+    </message>
+    <message>
+        <source>Every skin you have worn, to use one again</source>
+        <translation>Lahat ng skin na isinuot mo, para magamit ulit</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -57519,6 +60246,17 @@ Sigurado ka ba?</translation>
     <message>
         <source>Done</source>
         <translation>Tapos na</translation>
+    </message>
+</context>
+<context>
+    <name>StatsDialog</name>
+    <message>
+        <source>Statistics</source>
+        <translation>Stats</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Isara</translation>
     </message>
 </context>
 <context>
@@ -58349,6 +61087,240 @@ Sigurado ka ba?</translation>
     </message>
 </context>
 <context>
+    <name>StatsView</name>
+    <message>
+        <source>Deleted instance</source>
+        <translation>Binurang instance</translation>
+    </message>
+    <message>
+        <source>&amp;Show:</source>
+        <translation>&amp;Ipakita:</translation>
+    </message>
+    <message>
+        <source>All instances</source>
+        <translation>Lahat ng instance</translation>
+    </message>
+    <message>
+        <source>Total play time:</source>
+        <translation>Kabuuang oras ng paglalaro:</translation>
+    </message>
+    <message>
+        <source>Last played:</source>
+        <translation>Huling nilaro:</translation>
+    </message>
+    <message>
+        <source>Today:</source>
+        <translation>Ngayong araw:</translation>
+    </message>
+    <message>
+        <source>Last session:</source>
+        <translation>Huling session:</translation>
+    </message>
+    <message>
+        <source>Last 30 days:</source>
+        <translation>Huling 30 araw:</translation>
+    </message>
+    <message>
+        <source>Longest session:</source>
+        <translation>Pinakamahabang session:</translation>
+    </message>
+    <message>
+        <source>Sessions:</source>
+        <translation>Mga session:</translation>
+    </message>
+    <message>
+        <source>Days in a row:</source>
+        <translation>Sunod-sunod na araw:</translation>
+    </message>
+    <message>
+        <source>Days played:</source>
+        <translation>Mga araw na naglaro:</translation>
+    </message>
+    <message>
+        <source>Crashes:</source>
+        <translation>Mga crash:</translation>
+    </message>
+    <message>
+        <source>Last 30 days</source>
+        <translation>Huling 30 araw</translation>
+    </message>
+    <message>
+        <source>Last 12 weeks</source>
+        <translation>Huling 12 linggo</translation>
+    </message>
+    <message>
+        <source>Last 12 months</source>
+        <translation>Huling 12 buwan</translation>
+    </message>
+    <message>
+        <source>Time the chart shows</source>
+        <translation>Panahon sa chart</translation>
+    </message>
+    <message>
+        <source>Play Time</source>
+        <translation>Oras ng paglalaro</translation>
+    </message>
+    <message>
+        <source>Instance</source>
+        <translation>Instance</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Oras</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>Mga session</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Huling nilaro</translation>
+    </message>
+    <message>
+        <source>Double-click an instance to see its own statistics.</source>
+        <translation>I-double click ang isang instance para makita ang sarili nitong statistics.</translation>
+    </message>
+    <message>
+        <source>Instances</source>
+        <translation>Mga instance</translation>
+    </message>
+    <message>
+        <source>World or server</source>
+        <translation>World o server</translation>
+    </message>
+    <message>
+        <source>Mined</source>
+        <translation>Namina</translation>
+    </message>
+    <message>
+        <source>Placed</source>
+        <translation>Nailagay</translation>
+    </message>
+    <message>
+        <source>Mobs killed</source>
+        <translation>Mga napatay na mob</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>Pagkamatay</translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation>Layo</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Mga advancement</translation>
+    </message>
+    <message>
+        <source>Most mined</source>
+        <translation>Pinakamaraming hinukay</translation>
+    </message>
+    <message>
+        <source>Most placed</source>
+        <translation>Pinakamaraming inilagay</translation>
+    </message>
+    <message>
+        <source>Most crafted</source>
+        <translation>Pinakamaraming ginawa</translation>
+    </message>
+    <message>
+        <source>Most used</source>
+        <translation>Pinakamaraming ginamit</translation>
+    </message>
+    <message>
+        <source>Most worn out</source>
+        <translation>Pinakamaraming nasira</translation>
+    </message>
+    <message>
+        <source>Most picked up</source>
+        <translation>Pinakamaraming pinulot</translation>
+    </message>
+    <message>
+        <source>Most dropped</source>
+        <translation>Pinakamaraming ibinagsak</translation>
+    </message>
+    <message>
+        <source>Most killed</source>
+        <translation>Pinakamaraming napatay</translation>
+    </message>
+    <message>
+        <source>Killed by</source>
+        <translation>Nakapatay sa iyo</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Pangalan</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Bilang</translation>
+    </message>
+    <message>
+        <source>Worlds and Servers</source>
+        <translation>Mga world at server</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>Wala pa</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Hindi pa</translation>
+    </message>
+    <message>
+        <source>%1, on %2</source>
+        <translation>%1, noong %2</translation>
+    </message>
+    <message>
+        <source>%1 (most: %2)</source>
+        <translation>%1 (pinakamarami: %2)</translation>
+    </message>
+    <message>
+        <source>Nothing has been played yet. How long and when you play shows up here.</source>
+        <translation>Wala pang nalalaro. Lalabas dito kung gaano katagal at kailan ka naglalaro.</translation>
+    </message>
+    <message>
+        <source>This instance has not been played yet.</source>
+        <translation>Hindi pa nalalaro ang instance na ito.</translation>
+    </message>
+    <message>
+        <source>Play time is not being recorded. You can turn it on in the settings, under Minecraft.</source>
+        <translation>Hindi itinatala ang oras ng paglalaro. Puwede mo itong i-on sa mga setting, sa Minecraft.</translation>
+    </message>
+    <message>
+        <source>The play history file could not be read, so earlier sessions are missing.</source>
+        <translation>Hindi mabasa ang file ng history ng paglalaro, kaya kulang ang mga naunang session.</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Reading your worlds...</source>
+        <translation>Binabasa ang mga world mo…</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own counts for each world show up here once you have played in one.</source>
+        <translation>Lalabas dito ang sariling bilang ng Minecraft para sa bawat world kapag nakapaglaro ka na sa isa.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n world(s) could not be read.</source>
+        <translation>
+            <numerusform>%n world ang hindi nabasa.</numerusform>
+            <numerusform>%n world ang hindi nabasa.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>in %1</source>
+        <translation>sa %1</translation>
+    </message>
+    <message>
+        <source>in all of them together</source>
+        <translation>sa lahat ng ito</translation>
+    </message>
+</context>
+<context>
     <name>StatsWords</name>
     <message>
         <source>Under a minute</source>
@@ -58813,6 +61785,221 @@ Sigurado ka ba?</translation>
     <message>
         <source>Servers are not counted: this instance starts without the Portal agent.</source>
         <translation>Hindi binibilang ang mga server: nagbubukas ang instance na ito nang walang Portal agent.</translation>
+    </message>
+</context>
+<context>
+    <name>StoragePage</name>
+    <message>
+        <source>&amp;Measure again</source>
+        <translation>Sukatin ulit</translation>
+    </message>
+    <message>
+        <source>&amp;Clear caches...</source>
+        <translation>I-clear ang mga &amp;cache…</translation>
+    </message>
+    <message>
+        <source>Kept on this PC</source>
+        <translation>Nakatabi sa PC na ito</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Laki</translation>
+    </message>
+    <message>
+        <source>Instances</source>
+        <translation>Mga instance</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Pangalan</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Huling nilaro</translation>
+    </message>
+    <message>
+        <source>&amp;Archive</source>
+        <translation>Archive</translation>
+    </message>
+    <message>
+        <source>Pack the instance into one file and take it out of your library. You can restore it at any time.</source>
+        <translation>Ilalagay ang instance sa isang file at aalisin sa library mo. Puwede mo itong ibalik kahit kailan.</translation>
+    </message>
+    <message>
+        <source>&amp;Restore</source>
+        <translation>I-restore</translation>
+    </message>
+    <message>
+        <source>Put an archived instance back into your library.</source>
+        <translation>Ibinabalik sa library mo ang naka-archive na instance.</translation>
+    </message>
+    <message>
+        <source>Move to &amp;trash...</source>
+        <translation>Ilipat sa &amp;Trash…</translation>
+    </message>
+    <message>
+        <source>Shared files</source>
+        <translation>Mga pinaghahatiang file</translation>
+    </message>
+    <message>
+        <source>Look for &amp;duplicates</source>
+        <translation>Maghanap ng mga &amp;doble</translation>
+    </message>
+    <message>
+        <source>Check &amp;files</source>
+        <translation>I-check ang mga file</translation>
+    </message>
+    <message>
+        <source>Checks every stored file for damage and downloads damaged ones again.</source>
+        <translation>Sinusuri kung may sira ang bawat nakatabing file at dina-download ulit ang mga sira.</translation>
+    </message>
+    <message>
+        <source>Clean up a&amp;utomatically</source>
+        <translation>Awtomatikong maglinis</translation>
+    </message>
+    <message>
+        <source>Deletes old downloads, and Minecraft and Java versions none of your instances has needed for two weeks.
+They are downloaded again if needed.</source>
+        <translation>Binubura ang mga lumang download, at ang mga bersyon ng Minecraft at Java na dalawang linggo nang hindi kailangan ng kahit anong instance.
+Mada-download ulit ang mga ito kung kailangan.</translation>
+    </message>
+    <message>
+        <source>Move to trash?</source>
+        <translation>Ilipat sa Trash?</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; goes to the trash with its worlds, mods and settings.</source>
+        <translation>Mapupunta sa Trash ang “%1” kasama ang mga world, mod at setting nito.</translation>
+    </message>
+    <message>
+        <source>Move to trash</source>
+        <translation>Ilipat sa Trash</translation>
+    </message>
+    <message>
+        <source>Archived %1. %2 freed.</source>
+        <translation>Na-archive ang %1. %2 ang nabakante.</translation>
+    </message>
+    <message>
+        <source>%1 is in your library again.</source>
+        <translation>Nasa library mo na ulit ang %1.</translation>
+    </message>
+    <message>
+        <source>%1 is in the trash.</source>
+        <translation>Nasa Trash ang %1.</translation>
+    </message>
+    <message>
+        <source>Measuring...</source>
+        <translation>Sinusukat…</translation>
+    </message>
+    <message>
+        <source>Portal uses %1 on this PC.</source>
+        <translation>Gumagamit ang Portal ng %1 sa PC na ito.</translation>
+    </message>
+    <message>
+        <source>Instances: worlds, mods, resource packs and settings</source>
+        <translation>Mga instance: mga world, mod, resource pack at setting</translation>
+    </message>
+    <message>
+        <source>Shared files: mods several instances use, and the game&apos;s own files</source>
+        <translation>Mga shared file: mga mod na ginagamit ng ilang instance at mga file ng laro mismo</translation>
+    </message>
+    <message>
+        <source>Caches: can be downloaded again</source>
+        <translation>Mga cache: puwedeng i-download ulit</translation>
+    </message>
+    <message>
+        <source>Java versions</source>
+        <translation>Mga bersyon ng Java</translation>
+    </message>
+    <message>
+        <source>World backups</source>
+        <translation>Mga backup ng world</translation>
+    </message>
+    <message>
+        <source>Archived instances</source>
+        <translation>Mga naka-archive na instance</translation>
+    </message>
+    <message>
+        <source>%1 (archived)</source>
+        <translation>%1 (naka-archive)</translation>
+    </message>
+    <message>
+        <source>archived %1</source>
+        <translation>na-archive noong %1</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Hindi pa</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Looking through your instances...</source>
+        <translation>Tinitingnan ang mga instance mo…</translation>
+    </message>
+    <message>
+        <source>Checking the stored files, %1%...</source>
+        <translation>Sinusuri ang mga nakatabing file, %1%…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) used by more than one instance are stored once. That saves %1.</source>
+        <translation>
+            <numerusform>%n file na ginagamit ng ilang instance ang isang beses lang itinatabi. %1 ang natitipid nito.</numerusform>
+            <numerusform>%n file na ginagamit ng ilang instance ang isang beses lang itinatabi. %1 ang natitipid nito.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Mods that several instances use are stored once. Portal looks for them shortly after it starts.</source>
+        <translation>Isang beses lang itinatabi ang mga mod na ginagamit ng ilang instance. Hinahanap ito ng Portal ilang sandali pagkatapos magsimula.</translation>
+    </message>
+    <message>
+        <source>Damaged and not found online: %1.</source>
+        <translation>Sira at hindi nahanap online: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) were damaged. Portal gets good copies.</source>
+        <translation>
+            <numerusform>%n file ang sira. Kukuha ang Portal ng maayos na kopya.</numerusform>
+            <numerusform>%n file ang sira. Kukuha ang Portal ng mga maayos na kopya.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The last check found no damage.</source>
+        <translation>Walang nakitang sira ang huling pagsusuri.</translation>
+    </message>
+    <message>
+        <source>Clear caches</source>
+        <translation>I-clear ang mga cache</translation>
+    </message>
+    <message>
+        <source>What should be cleared? Portal downloads what it needs again, so you have to be online the next time you start a game.</source>
+        <translation>Ano ang dapat i-clear? Dina-download ulit ng Portal ang kailangan nito, kaya dapat online ka sa susunod na simulan mo ang isang laro.</translation>
+    </message>
+    <message>
+        <source>Downloaded packs and pictures</source>
+        <translation>Mga na-download na pack at larawan</translation>
+    </message>
+    <message>
+        <source>Version lists</source>
+        <translation>Mga listahan ng bersyon</translation>
+    </message>
+    <message>
+        <source>Logs and crash reports older than 30 days</source>
+        <translation>Mga log at crash report na mahigit 30 araw na</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>I-clear</translation>
+    </message>
+    <message>
+        <source>Storage</source>
+        <translation>Storage</translation>
     </message>
 </context>
 <context>

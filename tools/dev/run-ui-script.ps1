@@ -33,7 +33,9 @@ param(
     [string]$QmlDir,
     # A staged install can be checked without borrowing Qt from the developer kit.
     [string]$Exe,
-    [switch]$Bundled
+    [switch]$Bundled,
+    # The classic window, with the scripted one behind it.
+    [switch]$Classic
 )
 
 $ErrorActionPreference = 'Stop'
@@ -99,7 +101,9 @@ New-Item -ItemType Directory -Force $local | Out-Null
 $realLocal = $env:LOCALAPPDATA
 $env:LOCALAPPDATA = $local
 try {
-    $p = Start-Process -FilePath $exe -ArgumentList @('-d', "`"$Fixture`"") -WindowStyle Hidden -PassThru -RedirectStandardError $errFile -RedirectStandardOutput (Join-Path $Out 'stdout.txt')
+    $starts = @('-d', "`"$Fixture`"")
+    if ($Classic) { $starts += '--classic' }
+    $p = Start-Process -FilePath $exe -ArgumentList $starts -WindowStyle Hidden -PassThru -RedirectStandardError $errFile -RedirectStandardOutput (Join-Path $Out 'stdout.txt')
 } finally {
     $env:LOCALAPPDATA = $realLocal
 }

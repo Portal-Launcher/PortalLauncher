@@ -54,7 +54,11 @@ void deliver(QList<QUrl>& urls)
         const QString scheme = url.scheme().toLower();
         const bool signInReply = !PlayFlow::readUrl(url).valid() &&
                                  (scheme == QLatin1String("prismlauncher") || scheme == QString(BuildConfig.LAUNCHER_APP_BINARY_NAME).toLower());
-        if (!way || signInReply) {
+        // The classic window brings packs and files in by its own dialogs; pages of mods it has none for.
+        using Kind = PlayFlow::Pasted::Kind;
+        const Kind kind = PlayFlow::readUrl(url).kind;
+        const bool forClassic = window->behindClassic() && kind != Kind::Project && kind != Kind::Version && kind != Kind::CurseForge;
+        if (!way || signInReply || forClassic) {
             rest.append(url);
             continue;
         }

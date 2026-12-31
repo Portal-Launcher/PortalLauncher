@@ -106,6 +106,7 @@
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ExportInstanceDialog.h"
 #include "ui/dialogs/ModrinthInviteFriendDialog.h"
+#include "ui/classic/ClassicPages.h"
 #include "ui/dialogs/ModrinthJoinDialog.h"
 #include <QClipboard>
 #include <QDragEnterEvent>
@@ -115,11 +116,19 @@
 #include <QTimer>
 #include <QToolTip>
 #include "modplatform/PackUpdateChecker.h"
-#include "modplatform/modrinth/shared/ModrinthFriends.h"
 #include "modplatform/modrinth/shared/ModrinthJoinFlow.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
+#include "ui/shell/ActivityLedger.h"
+#include "ui/shell/FriendsLinks.h"
+#include "ui/shell/NoticesBackend.h"
+#include "ui/shell/ChatBackend.h"
+#include "ui/shell/PortalUpdate.h"
+#include "ui/shell/ShellApp.h"
+#include "ui/shell/ShellWindow.h"
 #include "ui/widgets/FriendsPanel.h"
+#include "ui/widgets/MessageBar.h"
+#include "ui/widgets/NoticeList.h"
 #include "updater/ForkUpdater.h"
 #include "ui/dialogs/ExportPackDialog.h"
 #include "ui/dialogs/IconPickerDialog.h"
@@ -395,7 +404,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         view->setSourceOfGroupCollapseStatus(
             [](const QString& groupName) -> bool { return APPLICATION->instances()->isGroupCollapsed(groupName); });
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
-        ui->horizontalLayout->addWidget(view);
+        auto* column = new QVBoxLayout;
+        column->setSpacing(0);
+        column->addWidget(view, 1);
+        m_messages = new MessageBar(ui->centralWidget);
+        column->addWidget(m_messages);
+        ui->horizontalLayout->addLayout(column);
+        connect(m_messages, &MessageBar::pressed, this, &MainWindow::messagePressed);
     }
 
     // Instance search: filters the list as you type. Ctrl+F focuses, Esc clears.
@@ -565,30 +580,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     // Refresh instance quick actions (share, pack update) when the File menu opens.
     connect(ui->fileMenu, &QMenu::aboutToShow, this, [this] { updateShareQuickActions(); });
 
-    // Modrinth friends panel (who is online, what they are playing).
-    {
-        m_friendsPanel = new FriendsPanel(this);
-        addDockWidget(Qt::RightDockWidgetArea, m_friendsPanel);
-        m_friendsPanel->hide();  // restored by MainWindowState if it was open
-        auto* friendsAction = m_friendsPanel->viewAction();
-        ui->mainToolBar->addAction(friendsAction);
-        // Keep the panel reachable when the main toolbar is hidden
-        // (menu-bar-instead-of-toolbar mode).
-        ui->viewMenu->addAction(friendsAction);
-        // A closed panel should not mean missing everything: surface friend
-        // and invite activity in the status bar (the panel badge shows counts).
-        connect(ModrinthFriends::get(), &ModrinthFriends::friendOnline, this, [this](const QString& username) {
-            statusBar()->showMessage(tr("%1 is online").arg(username), 5000);
-        });
-        connect(ModrinthFriends::get(), &ModrinthFriends::inviteNotification, this, [this]() {
-            statusBar()->showMessage(tr("You received a modpack invite - open Friends to join it."), 8000);
-        });
-        if (ModrinthShared::isSignedIn()) {
-            ModrinthFriends::get()->ensureConnected();
-            ModrinthFriends::get()->refresh();
-        }
-    }
-
     connect(ui->actionUndoTrashInstance, &QAction::triggered, this, &MainWindow::undoTrashInstance);
 
     setSelectedInstanceById(APPLICATION->settings()->get("SelectedInstance").toString());
@@ -599,6 +590,132 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     view->setFocus();
 
     retranslateUi();
+}
+
+void MainWindow::useBackend(Portal::Window* backend)
+{
+    if (m_backend)
+        return;
+    m_backend = backend;
+    auto* app = backend->app();
+
+    // Friends: who is online, what they are playing, whose world can be joined.
+    m_friendsPanel = new FriendsPanel(backend, this);
+    addDockWidget(Qt::RightDockWidgetArea, m_friendsPanel);
+    m_friendsPanel->hide();  // restored by MainWindowState if it was open
+    connect(m_friendsPanel, &FriendsPanel::said, m_messages, &MessageBar::say);
+
+    m_notices = new NoticeList(backend, this);
+    connect(m_notices->action(), &QAction::triggered, this, &MainWindow::showNotices);
+    connect(Portal::NoticeCentre::get(), &Portal::NoticeCentre::listWanted, this, &MainWindow::showNotices);
+    ui->mainToolBar->addAction(m_notices->action());
+    ui->mainToolBar->addAction(m_friendsPanel->viewAction());
+    // Keep the panel reachable when the main toolbar is hidden
+    // (menu-bar-instead-of-toolbar mode).
+    ui->viewMenu->addAction(m_friendsPanel->viewAction());
+
+    m_pages = new ClassicPages(backend, m_friendsPanel, this);
+    connect(m_pages, &ClassicPages::packWanted, this, &MainWindow::addInstance);
+    connect(m_pages, &ClassicPages::skinsWanted, this, &MainWindow::on_actionManageSkins_triggered);
+    makePortalMenu();
+
+    // What the new window says at its top is said here while this one is in front.
+    connect(app, &Portal::App::classicToast, m_messages, &MessageBar::say);
+    connect(app, &Portal::App::toastsWithdrawn, m_messages, &MessageBar::withdraw);
+    connect(m_messages, &MessageBar::left, app, [this, app](const QString& key) {
+        if (key.startsWith("classic."))
+            return;
+        m_pages->left(key);
+        emit app->toastLeft(key);
+    });
+
+    auto* update = Portal::PortalUpdate::of(backend);
+    connect(update, &Portal::PortalUpdate::changed, this, [this, update] {
+        // Once an update has moved on, a message about it would offer what no longer fits.
+        if (update->state() != "ready" || update->restartArmed() || update->handedOver())
+            m_messages->withdraw("portal.update.restart");
+        if (update->state() != "out")
+            m_messages->withdraw("portal.update.get");
+        updateChecked();
+    });
+    if (update->offered() && !APPLICATION->updaterEnabled()) {
+        ui->actionCheckUpdate->setVisible(true);
+        connect(ui->actionCheckUpdate, &QAction::triggered, this, &MainWindow::checkForUpdates, Qt::UniqueConnection);
+    }
+    repopulateAccountsMenu();
+}
+
+// The pages of the new window that this one has nothing like.
+void MainWindow::makePortalMenu()
+{
+    auto* menu = new QMenu(tr("&Portal"), this);
+    menu->addAction(QIcon::fromTheme("notes"), tr("&Messages"), this, [this] { Portal::ChatBackend::of(m_backend)->open(); });
+    menu->addAction(QIcon::fromTheme("worlds"), tr("Shared &Worlds..."), this, [this] { m_pages->showSharedWorlds(); });
+    menu->addAction(QIcon::fromTheme("accounts"), tr("Your &Profile"), this, [this] { m_pages->open("person", { { "id", "me" } }); });
+    menu->addAction(tr("Find a P&layer..."), this, [this] { m_pages->findPlayer(); });
+    menu->addAction(m_notices->action());
+    menu->addSeparator();
+    menu->addAction(QIcon::fromTheme("status-good"), tr("&Statistics"), this, [this] { m_pages->showStats(); });
+    menu->addAction(QIcon::fromTheme("viewfolder"), tr("Stora&ge..."), this, [this] { m_pages->open("settings", { { "section", "storage" } }); });
+    menu->addSeparator();
+    menu->addAction(QIcon::fromTheme("settings"), tr("Portal &Account..."), this, [this] { m_pages->open("settings", { { "section", "portal" } }); });
+
+    ui->menuBar->insertMenu(ui->foldersMenu->menuAction(), menu);
+    auto* button = new QAction(QIcon::fromTheme("launcher"), tr("Portal"), this);
+    button->setToolTip(tr("Messages, shared worlds, statistics and your Portal account."));
+    button->setMenu(menu);
+    ui->mainToolBar->insertAction(ui->actionFoldersButton, button);
+    if (auto* tool = qobject_cast<QToolButton*>(ui->mainToolBar->widgetForAction(button)))
+        tool->setPopupMode(QToolButton::InstantPopup);
+}
+
+void MainWindow::showNotices()
+{
+    if (!m_notices || !isVisible())
+        return;
+    // Under its button; with the toolbar hidden, in the corner under the menus.
+    QRect button;
+    const auto* tool = ui->mainToolBar->isVisible() ? ui->mainToolBar->widgetForAction(m_notices->action()) : nullptr;
+    if (tool && tool->isVisible())
+        button = QRect(tool->mapToGlobal(QPoint(0, 0)), tool->size());
+    else
+        button = QRect(ui->centralWidget->mapToGlobal(QPoint(0, 0)), QSize(1, 1));
+    m_notices->popUp(button);
+}
+
+void MainWindow::messagePressed(const QString& key)
+{
+    static const QString join = "classic.join:";
+    if (key.startsWith(join)) {
+        m_friendsPanel->joinFriend(key.mid(join.size()));
+    } else if (key == "classic.friends") {
+        m_friendsPanel->show();
+        m_friendsPanel->raise();
+    } else if (key == "classic.update") {
+        showNotices();
+    } else if (m_backend) {
+        if (!m_pages->pressed(key))
+            emit m_backend->app()->toastActionTriggered(key);
+    }
+}
+
+// The answer to Check for Updates.
+void MainWindow::updateChecked()
+{
+    if (!m_checkingForUpdates)
+        return;
+    auto* update = Portal::PortalUpdate::of(m_backend);
+    const QString state = update->state();
+    if (state == "idle" || state == "checking")
+        return;
+    m_checkingForUpdates = false;
+    if (state == "current")
+        m_messages->say("success", tr("You have the newest Portal"), tr("Version %1.").arg(update->running()));
+    else if (state == "failed" && update->version().isEmpty())
+        m_messages->say("error", tr("Couldn't look for updates"), update->error());
+    else
+        m_messages->say("info", state == "pinned" ? tr("Portal stays on %1").arg(update->running()) : tr("Portal %1 is out").arg(update->version()), {}, tr("Show"),
+                        "classic.update");
 }
 
 // macOS always has a native menu bar, so these fixes are not applicable
@@ -1151,6 +1268,9 @@ void MainWindow::dropEvent(QDropEvent* event)
 
 void MainWindow::processURLs(QList<QUrl> urls)
 {
+    // Friends, their worlds and pages of mods have their own ways in.
+    if (m_backend)
+        Portal::FriendsLinks::deliver(urls);
     // NOTE: This loop only processes one dropped file!
     for (auto& url : urls) {
         if (url.isEmpty() || url.toString().trimmed().isEmpty())
@@ -1635,6 +1755,16 @@ void MainWindow::refreshInstances()
 
 void MainWindow::checkForUpdates()
 {
+    if (m_backend) {
+        auto* update = Portal::PortalUpdate::of(m_backend);
+        if (update->offered()) {
+            m_checkingForUpdates = true;
+            m_messages->say("info", tr("Looking for a newer Portal"), {});
+            update->check();
+            updateChecked();
+            return;
+        }
+    }
     if (APPLICATION->updaterEnabled()) {
         APPLICATION->triggerUpdateCheck();
 #ifdef PORTAL_SOURCE_UPDATES
@@ -2120,8 +2250,41 @@ void MainWindow::on_actionViewInstanceScreenshotsFolder_triggered()
     }
 }
 
+// Closing the last window ends the launcher, and with it whatever it is still doing.
+bool MainWindow::leaveJobs()
+{
+    // A running game keeps the launcher going without a window.
+    if (!m_backend || APPLICATION->openWindows() > 1 || !APPLICATION->updatesAreAllowed())
+        return true;
+    auto* activity = m_backend->activity();
+    if (activity->busy() == 0 || activity->leaving())
+        return true;
+    QMessageBox box(QMessageBox::Question, tr("Still working"), tr("Closing now stops what is not finished:"), QMessageBox::NoButton, this);
+    box.setInformativeText(activity->busyTitles().join('\n'));
+    box.setTextFormat(Qt::PlainText);
+    auto* stay = box.addButton(tr("Keep open"), QMessageBox::RejectRole);
+    auto* stop = box.addButton(tr("Stop and close"), QMessageBox::DestructiveRole);
+    box.setDefaultButton(stay);
+    box.setEscapeButton(stay);
+    // It may be done before anybody answers.
+    connect(activity, &Portal::Activity::countsChanged, &box, [activity, stop] {
+        if (activity->busy() == 0)
+            stop->click();
+    });
+    box.exec();
+    if (box.clickedButton() != stop)
+        return false;
+    activity->setLeaving(true);
+    activity->stopAll();
+    return true;
+}
+
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    if (!leaveJobs()) {
+        event->ignore();
+        return;
+    }
     // Save the window state and geometry.
     APPLICATION->settings()->set("MainWindowState", QString::fromUtf8(saveState().toBase64()));
     APPLICATION->settings()->set("MainWindowGeometry", QString::fromUtf8(saveGeometry().toBase64()));

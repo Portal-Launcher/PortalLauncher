@@ -67,6 +67,9 @@ QString App::discordUrl() const
 
 QStringList App::pages() const
 {
+    // The classic window has the library, and a first run of its own.
+    if (m_classic)
+        return { QStringLiteral("home"), QStringLiteral("wardrobe"), QStringLiteral("instance"), QStringLiteral("settings"), QStringLiteral("friends"), QStringLiteral("discover"), QStringLiteral("stats") };
     return { QStringLiteral("home"), QStringLiteral("library"), QStringLiteral("wardrobe"), QStringLiteral("instance"), QStringLiteral("settings"), QStringLiteral("friends"), QStringLiteral("discover"), QStringLiteral("onboarding"), QStringLiteral("stats") };
 }
 
@@ -74,14 +77,20 @@ void App::toast(const QString& kind, const QString& title, const QString& detail
 {
     if (m_headless)
         m_toastLog.append(QVariantMap{ { "kind", kind }, { "title", title }, { "detail", detail } });
-    emit toastRequested(kind, title, detail);
+    if (m_classic)
+        emit classicToast(kind, title, detail, QString(), QString());
+    else
+        emit toastRequested(kind, title, detail);
 }
 
 void App::toastAction(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel, const QString& actionKey)
 {
     if (m_headless)
         m_toastLog.append(QVariantMap{ { "kind", kind }, { "title", title }, { "detail", detail }, { "action", actionLabel }, { "key", actionKey } });
-    emit toastActionRequested(kind, title, detail, actionLabel, actionKey);
+    if (m_classic)
+        emit classicToast(kind, title, detail, actionLabel, actionKey);
+    else
+        emit toastActionRequested(kind, title, detail, actionLabel, actionKey);
 }
 
 void App::openExternal(const QString& url)

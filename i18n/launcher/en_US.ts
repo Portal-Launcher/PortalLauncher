@@ -282,6 +282,23 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>DriveDialog</name>
+    <message numerus="yes">
+        <source>%n world(s) aren&apos;t fully on this PC</source>
+        <translation>
+            <numerusform>%n world aren&apos;t fully on this PC</numerusform>
+            <numerusform>%n worlds aren&apos;t fully on this PC</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Connected as %1. %n world(s) from this PC are stored there, %2.</source>
+        <translation>
+            <numerusform>Connected as %1. %n world from this PC are stored there, %2.</numerusform>
+            <numerusform>Connected as %1. %n worlds from this PC are stored there, %2.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>DriveLeaveDialog</name>
     <message numerus="yes">
         <source>%Ln worlds aren&apos;t fully on this PC</source>
@@ -502,6 +519,23 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>Show %Ln more</numerusform>
             <numerusform>Show %Ln more</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FriendsPanel</name>
+    <message numerus="yes">
+        <source>%n more pack invite(s)</source>
+        <translation>
+            <numerusform>%n more pack invite</numerusform>
+            <numerusform>%n more pack invites</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source> (%n new message(s))</source>
+        <translation>
+            <numerusform> (%n new message)</numerusform>
+            <numerusform> (%n new messages)</numerusform>
         </translation>
     </message>
 </context>
@@ -1325,6 +1359,20 @@ Are you sure?</numerusform>
             <numerusform>Also the %Ln optional mods</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Also get the %n optional mod(s)</source>
+        <translation>
+            <numerusform>Also get the %n optional mod</numerusform>
+            <numerusform>Also get the %n optional mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them aren&apos;t on Modrinth or CurseForge, so Portal can&apos;t download them. You may not get in without them.</source>
+        <translation>
+            <numerusform>%n of them isn&apos;t on Modrinth or CurseForge, so Portal can&apos;t download it. You may not get in without it.</numerusform>
+            <numerusform>%n of them aren&apos;t on Modrinth or CurseForge, so Portal can&apos;t download them. You may not get in without them.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>LauncherImport::ImportLaunchersPage</name>
@@ -1391,6 +1439,23 @@ Are you sure?</numerusform>
         <translation>
             <numerusform> and its %n registered shortcut</numerusform>
             <numerusform> and its %n registered shortcuts</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>MessagesDialog</name>
+    <message numerus="yes">
+        <source>Nothing written yet. Messages are kept on both of your PCs, and for %n day(s) on Portal until they are delivered.</source>
+        <translation>
+            <numerusform>Nothing written yet. Messages are kept on both of your PCs, and for %n day on Portal until they are delivered.</numerusform>
+            <numerusform>Nothing written yet. Messages are kept on both of your PCs, and for %n days on Portal until they are delivered.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) too long.</source>
+        <translation>
+            <numerusform>%n character too long.</numerusform>
+            <numerusform>%n characters too long.</numerusform>
         </translation>
     </message>
 </context>
@@ -2313,6 +2378,16 @@ This may be permanent.</numerusform>
     </message>
 </context>
 <context>
+    <name>ProfileDialog</name>
+    <message numerus="yes">
+        <source>%n year(s) on Portal</source>
+        <translation>
+            <numerusform>%n year on Portal</numerusform>
+            <numerusform>%n years on Portal</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>ProfileGuests</name>
     <message numerus="yes">
         <source>Show all %Ln replies</source>
@@ -3026,6 +3101,37 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>SharedWorldsDialog</name>
+    <message numerus="yes">
+        <source>%n save(s) behind</source>
+        <translation>
+            <numerusform>%n save behind</numerusform>
+            <numerusform>%n saves behind</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n save(s) left out</source>
+        <translation>
+            <numerusform>%n save left out</numerusform>
+            <numerusform>%n saves left out</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %n save(s) older.</source>
+        <translation>
+            <numerusform>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %n save older.</numerusform>
+            <numerusform>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %n saves older.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Restore %n save(s)?</source>
+        <translation>
+            <numerusform>Restore %n save?</numerusform>
+            <numerusform>Restore %n saves?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>SkinEditor</name>
     <message numerus="yes">
         <source>%Ln parts hidden</source>
@@ -3229,6 +3335,16 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>StatsView</name>
+    <message numerus="yes">
+        <source>%n world(s) could not be read.</source>
+        <translation>
+            <numerusform>%n world could not be read.</numerusform>
+            <numerusform>%n worlds could not be read.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>StatsWords</name>
     <message numerus="yes">
         <source>days ago</source>
@@ -3291,6 +3407,23 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln time</numerusform>
             <numerusform>%Ln times</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>StoragePage</name>
+    <message numerus="yes">
+        <source>%n file(s) used by more than one instance are stored once. That saves %1.</source>
+        <translation>
+            <numerusform>%n file used by more than one instance are stored once. That saves %1.</numerusform>
+            <numerusform>%n files used by more than one instance are stored once. That saves %1.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) were damaged. Portal gets good copies.</source>
+        <translation>
+            <numerusform>%n file were damaged. Portal gets good copies.</numerusform>
+            <numerusform>%n files were damaged. Portal gets good copies.</numerusform>
         </translation>
     </message>
 </context>

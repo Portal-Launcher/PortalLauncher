@@ -2514,6 +2514,30 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
         <source>Make an instance</source>
         <translation>Buat instance</translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Sertai %1</translation>
+    </message>
+    <message>
+        <source>the same pack</source>
+        <translation>pack yang sama</translation>
+    </message>
+    <message>
+        <source>same version and loader</source>
+        <translation>versi dan loader yang sama</translation>
+    </message>
+    <message>
+        <source>same version, but another loader, so mods may not match</source>
+        <translation>versi sama tetapi loader lain, jadi mod mungkin tidak sepadan</translation>
+    </message>
+    <message>
+        <source>%1 is playing on %2, and none of your instances has that game version. Make one with the same version and loader, then join again.</source>
+        <translation>%1 sedang bermain di %2, dan tiada instance anda yang ada versi permainan itu. Cipta satu dengan versi dan loader yang sama, kemudian sertai semula.</translation>
+    </message>
+    <message>
+        <source>Get the pack...</source>
+        <translation>Dapatkan pack…</translation>
+    </message>
 </context>
 <context>
     <name>ChooseOfflineNameDialog</name>
@@ -2571,6 +2595,172 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     <message>
         <source>Try to automatically use other providers if the chosen one fails</source>
         <translation>Cuba sumber lain secara automatik jika sumber yang dipilih gagal</translation>
+    </message>
+</context>
+<context>
+    <name>Classic</name>
+    <message>
+        <source>under a minute</source>
+        <translation>kurang daripada seminit</translation>
+    </message>
+    <message>
+        <source>0 min</source>
+        <translation>0 min</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 jam</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 jam %2 min</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 km</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+</context>
+<context>
+    <name>ClassicPages</name>
+    <message>
+        <source>That instance is not in your library</source>
+        <translation>Instance itu tiada dalam pustaka anda</translation>
+    </message>
+    <message>
+        <source>Make an instance first</source>
+        <translation>Cipta instance dahulu</translation>
+    </message>
+    <message>
+        <source>Then open the link again to add it there.</source>
+        <translation>Kemudian buka pautan itu sekali lagi untuk menambahnya di sana.</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Add to an instance</source>
+        <translation>Tambah ke instance</translation>
+    </message>
+    <message>
+        <source>Which instance should it go into?</source>
+        <translation>Masukkan ke instance mana?</translation>
+    </message>
+    <message>
+        <source>No mod loader</source>
+        <translation>Tiada mod loader</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; has no mod loader, so it can&apos;t use mods. Install one on its Version page first.</source>
+        <translation>“%1” tiada mod loader, jadi mod tidak boleh digunakan. Pasang satu dahulu di halaman Versinya.</translation>
+    </message>
+    <message>
+        <source>Download</source>
+        <translation>&amp;Muat turun</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Ralat</translation>
+    </message>
+    <message>
+        <source>Playing together</source>
+        <translation>Main bersama</translation>
+    </message>
+    <message>
+        <source>Playing together connects your two PCs</source>
+        <translation>Bermain bersama menyambungkan PC anda berdua</translation>
+    </message>
+    <message>
+        <source>When you play in a friend&apos;s world, or a friend plays in yours, the game goes straight from one PC to the other. It is encrypted and does not pass through Portal.
+
+On a direct connection each of you can see the other&apos;s internet address, the way it is on any game server you join. Play this way with people you know. Nobody gets into a world unless its owner lets them in, and Minecraft still checks that they own the game.</source>
+        <translation>Apabila anda bermain di dunia rakan, atau rakan bermain di dunia anda, permainan disambung terus dari satu PC ke PC yang lain. Sambungan disulitkan dan tidak melalui Portal.
+
+Dalam sambungan terus, anda berdua boleh melihat alamat internet masing-masing, sama seperti di mana-mana server permainan. Main begini dengan orang yang anda kenal. Tiada sesiapa boleh masuk ke dunia tanpa izin pemiliknya, dan Minecraft masih memeriksa sama ada mereka memiliki permainan ini.</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Teruskan</translation>
+    </message>
+    <message>
+        <source>Helping a friend with a crash</source>
+        <translation>Bantu rakan yang permainannya ranap</translation>
+    </message>
+    <message>
+        <source>Looking after a pack together</source>
+        <translation>Menjaga pack bersama-sama</translation>
+    </message>
+    <message>
+        <source>%1 is only in the Portal style so far. You can switch with View &gt; UI Style, and back again in its settings.</source>
+        <translation>%1 hanya ada dalam gaya Portal buat masa ini. Anda boleh bertukar di Lihat &gt; Gaya antara muka, dan kembali dari tetapannya.</translation>
+    </message>
+    <message>
+        <source>Sign in to add %1</source>
+        <translation>Log masuk untuk menambah %1</translation>
+    </message>
+    <message>
+        <source>The name is ready as soon as you are signed in.</source>
+        <translation>Nama ini sedia digunakan sebaik sahaja anda log masuk.</translation>
+    </message>
+    <message>
+        <source>Friends, without a second account</source>
+        <translation>Rakan, tanpa akaun kedua</translation>
+    </message>
+    <message>
+        <source>Portal can show your Minecraft friends and let you play in each other&apos;s worlds. It is off, and nothing is sent, until you switch it on.</source>
+        <translation>Portal boleh memaparkan rakan Minecraft anda dan membolehkan anda bermain di dunia masing-masing. Ciri ini dimatikan, dan tiada apa-apa dihantar selagi anda tidak menghidupkannya.</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Lihat dahulu</translation>
+    </message>
+    <message>
+        <source>You&apos;re on Portal as %1</source>
+        <translation>Anda di Portal sebagai %1</translation>
+    </message>
+    <message>
+        <source>Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Portal Account.</source>
+        <translation>Akaun Portal anda ialah akaun Minecraft anda. Rakan menambah anda dengan nama Minecraft anda, dan anda menambah mereka dengan nama mereka. Anda boleh mematikannya di Tetapan, di bawah Akaun Portal.</translation>
+    </message>
+    <message>
+        <source>Find friends</source>
+        <translation>Cari rakan</translation>
+    </message>
+    <message>
+        <source>Share the names of your processor and graphics card?</source>
+        <translation>Kongsi nama pemproses dan kad grafik anda?</translation>
+    </message>
+    <message>
+        <source>You help make Portal better. It can now also send the names of your processor and graphics card. This is off until you switch it on.</source>
+        <translation>Anda membantu menambah baik Portal. Kini Portal juga boleh menghantar nama pemproses dan kad grafik anda. Nama ini tidak dihantar selagi anda tidak menghidupkannya.</translation>
+    </message>
+    <message>
+        <source>Open settings</source>
+        <translation>Buka tetapan</translation>
+    </message>
+    <message>
+        <source>You help make Portal better</source>
+        <translation>Anda membantu menambah baik Portal</translation>
+    </message>
+    <message>
+        <source>Portal now also sends frame rates, kinds of crashes, what failed and where you install from. See it all or turn it off in Settings.</source>
+        <translation>Portal kini juga menghantar kadar bingkai, jenis ranap, apa yang gagal dan dari mana anda memasang. Lihat semuanya atau matikan dalam Tetapan.</translation>
+    </message>
+    <message>
+        <source>Portal sends which features you use, how games run and the names of your processor and graphics card. You can turn it off in Settings.</source>
+        <translation>Portal menghantar ciri yang anda gunakan, prestasi permainan serta nama pemproses dan kad grafik anda. Anda boleh mematikannya dalam Tetapan.</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>Tidak berjaya</translation>
     </message>
 </context>
 <context>
@@ -9690,6 +9880,190 @@ Anda pasti?</numerusform>
         <source>Connect</source>
         <translation>Sambung</translation>
     </message>
+    <message>
+        <source>Google Drive</source>
+        <translation>Google Drive</translation>
+    </message>
+    <message>
+        <source>Friends can play your shared worlds while your PC is off. The latest save of each world is kept in your Google Drive, and Portal gets it from there.
+
+Portal sees only its own folder. A world takes up its full size once, then only what changes, and 2 GB always stay free. The worlds are encrypted: only friends who can host can open them. Google could too, because the key is in your Drive. Friends may see the name, the picture and perhaps the address of your Google account.</source>
+        <translation>Rakan boleh bermain di dunia kongsi anda semasa PC anda dimatikan. Simpanan terkini setiap dunia ada dalam Google Drive anda, dan Portal mengambilnya dari sana.
+
+Portal hanya nampak foldernya sendiri. Satu dunia mengambil saiz penuhnya sekali, kemudian hanya bahagian yang berubah, dan 2 GB sentiasa dibiarkan kosong. Dunia disulitkan: hanya rakan yang boleh menjadi hos dapat membukanya. Google juga boleh, kerana kuncinya ada dalam Drive anda. Rakan mungkin nampak nama, gambar dan mungkin alamat akaun Google anda.</translation>
+    </message>
+    <message>
+        <source>Worlds that ended</source>
+        <translation>Dunia yang sudah tamat</translation>
+    </message>
+    <message>
+        <source>When a shared world ends, your copy stays in Google Drive for 30 days.</source>
+        <translation>Apabila dunia yang dikongsi tamat, salinan anda kekal dalam Google Drive selama 30 hari.</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>Dunia</translation>
+    </message>
+    <message>
+        <source>Until</source>
+        <translation>Hingga</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Saiz</translation>
+    </message>
+    <message>
+        <source>Get the save before it</source>
+        <translation>Dapatkan simpanan sebelumnya</translation>
+    </message>
+    <message>
+        <source>Delete now...</source>
+        <translation>Padam sekarang…</translation>
+    </message>
+    <message>
+        <source>Google didn&apos;t answer, so not everything there is deleted yet. Try again in a moment.</source>
+        <translation>Google tidak menjawab, jadi belum semuanya di sana dipadam. Cuba lagi sebentar nanti.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n world(s) aren&apos;t fully on this PC</source>
+        <translation>
+            <numerusform>%n dunia tidak lengkap pada PC ini</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Portal hasn&apos;t deleted anything in Google Drive. Get these worlds first, or leave them there.</source>
+        <translation>Portal belum memadam apa-apa dalam Google Drive. Dapatkan dunia ini dahulu, atau biarkan di situ.</translation>
+    </message>
+    <message>
+        <source>Get them first</source>
+        <translation>Dapatkan dahulu</translation>
+    </message>
+    <message>
+        <source>Leave them there and disconnect</source>
+        <translation>Biarkan di situ dan putuskan sambungan</translation>
+    </message>
+    <message>
+        <source>Google disconnected %1. Friends can only keep playing while your PC is on.</source>
+        <translation>Google memutuskan sambungan %1. Rakan hanya boleh terus bermain semasa PC anda hidup.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Connected as %1. %n world(s) from this PC are stored there, %2.</source>
+        <translation>
+            <numerusform>Disambungkan sebagai %1. %n dunia dari PC ini disimpan di sana, %2.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Connected as %1.</source>
+        <translation>Disambungkan sebagai %1.</translation>
+    </message>
+    <message>
+        <source>Not connected.</source>
+        <translation>Tidak disambungkan.</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <translation>Sambung semula</translation>
+    </message>
+    <message>
+        <source>Disconnect...</source>
+        <translation>Putuskan sambungan…</translation>
+    </message>
+    <message>
+        <source>%1 (getting it back)</source>
+        <translation>%1 (sedang dipulihkan)</translation>
+    </message>
+    <message>
+        <source>%1 (getting it back, %2 left)</source>
+        <translation>%1 (sedang dipulihkan, tinggal %2)</translation>
+    </message>
+    <message>
+        <source>%1 (nothing left of it)</source>
+        <translation>%1 (tiada apa-apa yang tinggal)</translation>
+    </message>
+    <message>
+        <source>Remove from this list</source>
+        <translation>Buang daripada senarai ini</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Hentikan</translation>
+    </message>
+    <message>
+        <source>Get it back</source>
+        <translation>Dapatkan semula</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive for now.</source>
+        <translation>Simpanan terbaharu %1 hanya ada pada PC ini, dan Portal tidak boleh memulihkannya selepas ini. Simpanan yang lebih lama kekal dalam Google Drive buat masa ini.</translation>
+    </message>
+    <message>
+        <source>This is the only complete copy of %1, and it&apos;s on this PC. Once it&apos;s deleted, Portal can&apos;t get the world back.</source>
+        <translation>Ini satu-satunya salinan lengkap %1, dan salinan ini ada pada PC ini. Selepas dipadam, Portal tidak boleh mendapatkan dunia ini semula.</translation>
+    </message>
+    <message>
+        <source>Delete the newest save?</source>
+        <translation>Padam simpanan terbaharu?</translation>
+    </message>
+    <message>
+        <source>Delete the only copy?</source>
+        <translation>Padam satu-satunya salinan?</translation>
+    </message>
+    <message>
+        <source>Stop and delete</source>
+        <translation>Hentikan dan padam</translation>
+    </message>
+    <message>
+        <source>Stop getting %1 back?</source>
+        <translation>Berhenti mendapatkan %1 semula?</translation>
+    </message>
+    <message>
+        <source>Google Drive also has an older save. Both stay there until %1, and you can get them back until then.</source>
+        <translation>Google Drive juga ada simpanan yang lebih lama. Kedua-duanya kekal di sana hingga %1, dan anda boleh memulihkannya sehingga waktu itu.</translation>
+    </message>
+    <message>
+        <source>Disconnect Google Drive?</source>
+        <translation>Putuskan sambungan Google Drive?</translation>
+    </message>
+    <message>
+        <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on.</source>
+        <translation>Dunia anda kekal pada PC ini. Rakan hanya boleh mendapatkannya semasa PC ini hidup.</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Putuskan sambungan</translation>
+    </message>
+    <message>
+        <source>Your worlds stay on this PC. Friends can only get them while it&apos;s on. Portal can also delete the copies in Google Drive, and checks first that every world is on this PC.</source>
+        <translation>Dunia anda kekal pada PC ini. Rakan hanya boleh mendapatkannya semasa PC ini hidup. Portal juga boleh memadam salinan dalam Google Drive, dan memeriksa dahulu bahawa setiap dunia ada pada PC ini.</translation>
+    </message>
+    <message>
+        <source>Delete them and disconnect</source>
+        <translation>Padam dan putuskan sambungan</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC, and Portal can&apos;t get it back after this. An older save stays in Google Drive until %2.</source>
+        <translation>Simpanan terbaharu %1 hanya ada pada PC ini, dan Portal tidak boleh memulihkannya selepas ini. Simpanan yang lebih lama kekal dalam Google Drive hingga %2.</translation>
+    </message>
+    <message>
+        <source>The newest save of %1 is only on this PC. It&apos;s deleted together with the older save in Google Drive, and Portal can&apos;t get the world back after this.</source>
+        <translation>Simpanan terbaharu %1 hanya ada pada PC ini. Simpanan itu dipadam bersama simpanan yang lebih lama dalam Google Drive, dan Portal tidak boleh mendapatkan dunia ini semula selepas itu.</translation>
+    </message>
+    <message>
+        <source>The newest saves of %1 are already gone. If you delete this one too, the save from %2 is left only on this PC.</source>
+        <translation>Simpanan terbaharu %1 sudah tiada. Jika anda memadam yang ini juga, hanya simpanan dari %2 yang tinggal pada PC ini.</translation>
+    </message>
+    <message>
+        <source>After that, Portal can&apos;t get %1 back. Worlds on this PC stay as they are.</source>
+        <translation>Selepas itu, Portal tidak boleh mendapatkan %1 semula. Dunia pada PC ini tidak berubah.</translation>
+    </message>
+    <message>
+        <source>Delete %1 for good?</source>
+        <translation>Padam %1 selama-lamanya?</translation>
+    </message>
+    <message>
+        <source>Delete now</source>
+        <translation>Padam sekarang</translation>
+    </message>
 </context>
 <context>
     <name>DriveLeaveDialog</name>
@@ -11426,6 +11800,41 @@ Teruskan juga?</translation>
     <message>
         <source>Find</source>
         <translation>Cari</translation>
+    </message>
+</context>
+<context>
+    <name>FindPlayerDialog</name>
+    <message>
+        <source>Find a Player</source>
+        <translation>Cari pemain</translation>
+    </message>
+    <message>
+        <source>&amp;Minecraft name. They don&apos;t have to use Portal.</source>
+        <translation>Nama &amp;Minecraft. Mereka tidak perlu menggunakan Portal.</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Cari</translation>
+    </message>
+    <message>
+        <source>Minecraft names have up to 16 letters, numbers and underscores.</source>
+        <translation>Nama Minecraft ada paling banyak 16 huruf, nombor dan garis bawah.</translation>
+    </message>
+    <message>
+        <source>Looking...</source>
+        <translation>Mencari…</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. They may have changed their name.</source>
+        <translation>Minecraft tiada pemain bernama “%1”. Mungkin namanya sudah ditukar.</translation>
+    </message>
+    <message>
+        <source>Mojang&apos;s servers are busy. Try again in a minute.</source>
+        <translation>Server Mojang sedang sibuk. Cuba lagi dalam seminit.</translation>
+    </message>
+    <message>
+        <source>Mojang could not be reached. Try again in a moment.</source>
+        <translation>Mojang tidak dapat dihubungi. Cuba lagi sebentar nanti.</translation>
     </message>
 </context>
 <context>
@@ -13646,28 +14055,12 @@ Teruskan juga?</translation>
         <translation>Rakan</translation>
     </message>
     <message>
-        <source>Show your Modrinth friends, who is online, and what they are playing.</source>
-        <translation>Tunjukkan rakan Modrinth anda, siapa yang dalam talian dan apa yang mereka mainkan.</translation>
-    </message>
-    <message>
         <source>Refresh the friend list and invites</source>
         <translation>Muat semula senarai rakan dan jemputan</translation>
     </message>
     <message>
         <source>Friends options</source>
         <translation>Pilihan rakan</translation>
-    </message>
-    <message>
-        <source>Sign in…</source>
-        <translation>Log masuk…</translation>
-    </message>
-    <message>
-        <source>Share what I&apos;m playing</source>
-        <translation>Kongsi apa yang saya mainkan</translation>
-    </message>
-    <message>
-        <source>When off, friends see you online but not which pack you are playing.</source>
-        <translation>Apabila dimatikan, rakan nampak anda dalam talian tetapi tidak nampak pack yang anda mainkan.</translation>
     </message>
     <message>
         <source>Sign out</source>
@@ -13678,40 +14071,48 @@ Teruskan juga?</translation>
         <translation>Nama pengguna Modrinth</translation>
     </message>
     <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Show your friends, who is online, and what they are playing.</source>
+        <translation>Menunjukkan rakan anda, siapa dalam talian dan apa yang mereka main.</translation>
+    </message>
+    <message>
+        <source>Set up friends...</source>
+        <translation>Sediakan rakan…</translation>
+    </message>
+    <message>
         <source>Add friend</source>
         <translation>Tambah rakan</translation>
+    </message>
+    <message>
+        <source>You can join %1&apos;s world</source>
+        <translation>Anda boleh sertai dunia %1</translation>
+    </message>
+    <message>
+        <source>%1 is playing %2</source>
+        <translation>%1 sedang bermain %2</translation>
+    </message>
+    <message>
+        <source>You&apos;re invited to a pack</source>
+        <translation>Anda dijemput ke satu pack</translation>
+    </message>
+    <message>
+        <source>%1 invites you to a pack</source>
+        <translation>%1 menjemput anda menyertai pack</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Tunjukkan</translation>
     </message>
     <message>
         <source>Friends (%1)</source>
         <translation>Rakan (%1)</translation>
     </message>
     <message>
-        <source>Sign out of Modrinth? Shared packs stop syncing and your friends list goes away until you sign in again.</source>
-        <translation>Log keluar daripada Modrinth? Pack dikongsi berhenti disegerakkan dan senarai rakan anda hilang sehingga anda log masuk semula.</translation>
-    </message>
-    <message>
-        <source>Your Modrinth session expired - sign in again.</source>
-        <translation>Sesi Modrinth anda sudah tamat tempoh. Log masuk semula.</translation>
-    </message>
-    <message>
-        <source>Sign in to see your Modrinth friends.</source>
-        <translation>Log masuk untuk melihat rakan Modrinth anda.</translation>
-    </message>
-    <message>
-        <source>Modpack invites</source>
-        <translation>Jemputan modpack</translation>
-    </message>
-    <message>
-        <source>%1 (double-click to join)</source>
-        <translation>%1 (dwiklik untuk sertai)</translation>
-    </message>
-    <message>
         <source>Friend requests</source>
         <translation>Permintaan rakan</translation>
-    </message>
-    <message>
-        <source>%1 (double-click to accept)</source>
-        <translation>%1 (dwiklik untuk terima)</translation>
     </message>
     <message>
         <source>Sent requests</source>
@@ -13726,76 +14127,530 @@ Teruskan juga?</translation>
         <translation>Dalam talian</translation>
     </message>
     <message>
+        <source>Minecraft name</source>
+        <translation>Nama Minecraft</translation>
+    </message>
+    <message>
+        <source>Messages (%1 new)</source>
+        <translation>Mesej (%1 baharu)</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mesej</translation>
+    </message>
+    <message>
+        <source>Connecting to Portal...</source>
+        <translation>Menyambung ke Portal…</translation>
+    </message>
+    <message>
+        <source>See who is online, join their worlds and share packs.</source>
+        <translation>Lihat siapa dalam talian, sertai dunia mereka dan kongsi pack.</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - can&apos;t reach your friends right now, trying again</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - rakan anda tidak dapat dihubungi sekarang, sedang mencuba lagi</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - loading...</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - memuatkan…</translation>
+    </message>
+    <message>
+        <source>&lt;b&gt;%1&lt;/b&gt; - reconnecting...</source>
+        <translation>&lt;b&gt;%1&lt;/b&gt; - menyambung semula…</translation>
+    </message>
+    <message>
+        <source>%1 wants to join your world</source>
+        <translation>%1 mahu menyertai dunia anda</translation>
+    </message>
+    <message>
+        <source>You haven&apos;t added them on this PC, so Portal asks you once. If you let them in, they can join without asking from then on.</source>
+        <translation>Anda belum menambah dia pada PC ini, jadi Portal bertanya sekali. Jika anda membenarkannya masuk, dia boleh menyertai tanpa bertanya selepas ini.</translation>
+    </message>
+    <message>
+        <source>They&apos;ll join the world you&apos;re playing now. You can remove them at any time.</source>
+        <translation>Dia akan menyertai dunia yang anda mainkan sekarang. Anda boleh mengeluarkannya bila-bila masa.</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>Terima</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Bukan sekarang</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>Asking %1</source>
+        <translation>Meminta izin %1</translation>
+    </message>
+    <message>
+        <source>Waiting for %1</source>
+        <translation>Menunggu %1</translation>
+    </message>
+    <message>
+        <source>Connecting to %1</source>
+        <translation>Menyambung kepada %1</translation>
+    </message>
+    <message>
+        <source>Matching mods with %1</source>
+        <translation>Memadankan mod dengan %1</translation>
+    </message>
+    <message>
+        <source>Ready to join %1</source>
+        <translation>Sedia untuk menyertai %1</translation>
+    </message>
+    <message>
+        <source>Starting %1</source>
+        <translation>Melancarkan %1</translation>
+    </message>
+    <message>
+        <source>You left %1&apos;s world</source>
+        <translation>Anda keluar dari dunia %1</translation>
+    </message>
+    <message>
+        <source>You are in %1&apos;s world</source>
+        <translation>Anda berada dalam dunia %1</translation>
+    </message>
+    <message>
+        <source>Could not join %1</source>
+        <translation>Tidak dapat menyertai %1</translation>
+    </message>
+    <message>
+        <source>Looking for their world.</source>
+        <translation>Mencari dunianya.</translation>
+    </message>
+    <message>
+        <source>They need to accept your request.</source>
+        <translation>Dia perlu menerima permintaan anda.</translation>
+    </message>
+    <message>
+        <source>Connecting your two PCs directly. Each of you can see the other&apos;s internet address.</source>
+        <translation>Menyambungkan kedua-dua PC secara terus. Anda berdua boleh melihat alamat internet masing-masing.</translation>
+    </message>
+    <message>
+        <source>You need the same mods to join, so Portal checks them first. You have half an hour to join.</source>
+        <translation>Anda memerlukan mod yang sama untuk menyertai, jadi Portal menyemaknya dahulu. Anda ada setengah jam untuk menyertai.</translation>
+    </message>
+    <message>
+        <source>%1 is already running. In Multiplayer, choose Direct Connection and paste this address:
+%2</source>
+        <translation>%1 sudah dibuka. Dalam Berbilang Pemain, pilih Sambungan Terus dan tampal alamat ini:
+%2</translation>
+    </message>
+    <message>
+        <source>The game opens and joins by itself. Nothing to type.</source>
+        <translation>Permainan dibuka dan menyertai dunia itu secara automatik. Tiada apa-apa yang perlu ditaip.</translation>
+    </message>
+    <message>
+        <source>Your game is still open. To go back, choose Direct Connection in Multiplayer and paste this address:
+%1</source>
+        <translation>Permainan anda masih dibuka. Untuk kembali, pilih Sambungan Terus dalam Berbilang Pemain dan tampal alamat ini:
+%1</translation>
+    </message>
+    <message>
+        <source>If you lose the connection, use this address to join again:
+%1</source>
+        <translation>Jika sambungan terputus, gunakan alamat ini untuk sertai semula:
+%1</translation>
+    </message>
+    <message>
+        <source>Something went wrong.</source>
+        <translation>Ada sesuatu yang tidak kena.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
+    </message>
+    <message>
+        <source>Copy address</source>
+        <translation>Salin alamat</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Ketepikan</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Putuskan sambungan</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>A pack they share</source>
+        <translation>Pack yang dikongsinya</translation>
+    </message>
+    <message>
+        <source>They are playing now</source>
+        <translation>Dia sedang bermain</translation>
+    </message>
+    <message>
+        <source>It is added to your library as a new instance.</source>
+        <translation>Ia ditambah ke pustaka anda sebagai instance baharu.</translation>
+    </message>
+    <message>
+        <source>Shared packs use Modrinth, so you need to sign in there to get it.</source>
+        <translation>Pack yang dikongsi menggunakan Modrinth, jadi anda perlu log masuk di sana untuk mendapatkannya.</translation>
+    </message>
+    <message>
+        <source>%1 invites you to their world</source>
+        <translation>%1 menjemput anda ke dunianya</translation>
+    </message>
+    <message>
+        <source>Get the pack</source>
+        <translation>Dapatkan pack</translation>
+    </message>
+    <message>
+        <source>Getting the pack</source>
+        <translation>Mendapatkan pack</translation>
+    </message>
+    <message>
+        <source>It&apos;s in your library now.</source>
+        <translation>Ia sudah ada dalam pustaka anda.</translation>
+    </message>
+    <message>
+        <source>The pack could not be installed.</source>
+        <translation>Pack tidak dapat dipasang.</translation>
+    </message>
+    <message>
+        <source>You&apos;re invited to this pack.</source>
+        <translation>Anda dijemput ke pack ini.</translation>
+    </message>
+    <message>
+        <source>%1 invited you to this pack.</source>
+        <translation>%1 menjemput anda ke pack ini.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not review shared packs, so only join people you trust.</source>
+        <translation>Modrinth tidak menyemak pack yang dikongsi, jadi sertai hanya orang yang anda percaya.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more pack invite(s)</source>
+        <translation>
+            <numerusform>%n lagi jemputan ke pack</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Your world</source>
+        <translation>Dunia anda</translation>
+    </message>
+    <message>
+        <source>Your world in %1</source>
+        <translation>Dunia anda dalam %1</translation>
+    </message>
+    <message>
+        <source>Nobody has joined yet.</source>
+        <translation>Belum ada sesiapa yang sertai.</translation>
+    </message>
+    <message>
+        <source>With you: %1</source>
+        <translation>Bersama anda: %1</translation>
+    </message>
+    <message>
+        <source>Who can join...</source>
+        <translation>Siapa boleh sertai…</translation>
+    </message>
+    <message>
+        <source>Nobody</source>
+        <translation>Tiada sesiapa</translation>
+    </message>
+    <message>
+        <source>Friends, once I accept</source>
+        <translation>Rakan, apabila saya terima</translation>
+    </message>
+    <message>
+        <source>Friends, without asking</source>
+        <translation>Rakan, tanpa bertanya</translation>
+    </message>
+    <message>
+        <source>Send %1 away</source>
+        <translation>Keluarkan %1</translation>
+    </message>
+    <message>
+        <source>Double-click to accept, or right-click for more.</source>
+        <translation>Klik dua kali untuk menerima, atau klik kanan untuk pilihan lain.</translation>
+    </message>
+    <message numerus="yes">
+        <source> (%n new message(s))</source>
+        <translation>
+            <numerusform> (%n mesej baharu)</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>%1 - playing %2</source>
         <translation>%1 - bermain %2</translation>
     </message>
     <message>
-        <source>%1 - playing %2 (double-click to play too)</source>
-        <translation>%1 - bermain %2 (dwiklik untuk main juga)</translation>
+        <source>Decline request</source>
+        <translation>Tolak permintaan</translation>
     </message>
     <message>
-        <source>%1 - playing %2 (double-click to join)</source>
-        <translation>%1 - bermain %2 (dwiklik untuk sertai)</translation>
+        <source>Join their world</source>
+        <translation>Sertai dunianya</translation>
+    </message>
+    <message>
+        <source>Ask to join their world</source>
+        <translation>Minta sertai dunia mereka</translation>
+    </message>
+    <message>
+        <source>Play &quot;%1&quot; with them</source>
+        <translation>Main “%1” bersama</translation>
+    </message>
+    <message>
+        <source>Get &quot;%1&quot; and play along</source>
+        <translation>Dapatkan “%1” dan main bersama</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Lihat profil</translation>
+    </message>
+    <message>
+        <source>Modrinth profile</source>
+        <translation>Profil Modrinth</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Hantar mesej</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Buang daripada kegemaran</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Tambah ke kegemaran</translation>
+    </message>
+    <message>
+        <source>Name and labels...</source>
+        <translation>Nama dan label…</translation>
+    </message>
+    <message>
+        <source>Stop telling me about their world</source>
+        <translation>Jangan beritahu saya lagi tentang dunianya</translation>
+    </message>
+    <message>
+        <source>Tell me when I can join their world</source>
+        <translation>Beritahu saya apabila saya boleh menyertai dunianya</translation>
+    </message>
+    <message>
+        <source>You&apos;ll be told when you can join %1&apos;s world</source>
+        <translation>Anda akan diberitahu apabila anda boleh menyertai dunia %1</translation>
+    </message>
+    <message>
+        <source>Not while you&apos;re in a game yourself.</source>
+        <translation>Kecuali semasa anda sendiri dalam permainan.</translation>
+    </message>
+    <message>
+        <source>Invite to your world</source>
+        <translation>Jemput ke dunia anda</translation>
+    </message>
+    <message>
+        <source>Block...</source>
+        <translation>Sekat…</translation>
+    </message>
+    <message>
+        <source>Block %1?</source>
+        <translation>Sekat %1?</translation>
+    </message>
+    <message>
+        <source>They&apos;re removed from your friends list and can&apos;t send you requests, see when you&apos;re online or ask to join your world. They aren&apos;t told. You can undo it in Settings, under Portal Account.</source>
+        <translation>Mereka hilang daripada senarai rakan anda dan tidak boleh menghantar permintaan, melihat bila anda dalam talian atau minta sertai dunia anda. Mereka tidak diberitahu. Anda boleh membatalkannya di Tetapan, di bawah Akaun Portal.</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Sekat</translation>
+    </message>
+    <message>
+        <source>Remove friend...</source>
+        <translation>Buang rakan…</translation>
+    </message>
+    <message>
+        <source>You stop seeing each other online. Packs you share with them stay shared. You can undo this in the message that appears.</source>
+        <translation>Anda berdua tidak lagi nampak satu sama lain dalam talian. Pack yang dikongsi bersama tetap dikongsi. Anda boleh membatalkannya dalam mesej yang muncul.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>&amp;Buang</translation>
+    </message>
+    <message>
+        <source>Invite to a pack</source>
+        <translation>Jemput ke pack</translation>
+    </message>
+    <message>
+        <source>%1 (joined)</source>
+        <translation>%1 (sudah sertai)</translation>
+    </message>
+    <message>
+        <source>%1 (invited)</source>
+        <translation>%1 (dijemput)</translation>
+    </message>
+    <message>
+        <source>Share &quot;%1&quot; too?</source>
+        <translation>Kongsi “%1” juga?</translation>
+    </message>
+    <message>
+        <source>You keep that server private, but the pack as it was last sent still has it in its server list. Send an update first to leave it out.</source>
+        <translation>Anda merahsiakan server itu, tetapi pack yang dihantar kali terakhir masih ada server itu dalam senarainya. Hantar kemas kini dahulu untuk mengeluarkannya.</translation>
+    </message>
+    <message>
+        <source>Invite anyway</source>
+        <translation>Jemput juga</translation>
+    </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation>%1 dijemput ke %2</translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>Dia akan melihatnya di Portal apabila dalam talian nanti.</translation>
+    </message>
+    <message>
+        <source>They get a notification on Modrinth.</source>
+        <translation>Dia mendapat pemberitahuan di Modrinth.</translation>
+    </message>
+    <message>
+        <source>You are not sharing a pack yet</source>
+        <translation>Anda belum berkongsi pack</translation>
+    </message>
+    <message>
+        <source>Name and labels for %1</source>
+        <translation>Nama dan label untuk %1</translation>
+    </message>
+    <message>
+        <source>Only you see these.</source>
+        <translation>Hanya anda yang nampak.</translation>
+    </message>
+    <message>
+        <source>school, skyblock</source>
+        <translation>sekolah, skyblock</translation>
+    </message>
+    <message>
+        <source>&amp;Name:</source>
+        <translation>Nama:</translation>
+    </message>
+    <message>
+        <source>&amp;Labels:</source>
+        <translation>&amp;Label:</translation>
     </message>
     <message>
         <source>Offline</source>
         <translation>Luar talian</translation>
     </message>
     <message>
-        <source>You have a pending invite for &quot;%1&quot; - double-click to join and play along.</source>
-        <translation>Anda ada jemputan ke “%1” yang belum dijawab. Dwiklik untuk sertai dan main bersama.</translation>
-    </message>
-    <message>
-        <source>You have &quot;%1&quot; installed - double-click to launch it and play along.</source>
-        <translation>Anda sudah memasang “%1”. Dwiklik untuk melancarkannya dan main bersama.</translation>
-    </message>
-    <message>
         <source>No friends yet - add one below.</source>
         <translation>Belum ada rakan. Tambah di bawah.</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;%1&lt;/b&gt; - reconnecting…</source>
-        <translation>&lt;b&gt;%1&lt;/b&gt; - menyambung semula…</translation>
     </message>
     <message>
         <source>&lt;b&gt;%1&lt;/b&gt; - %2 online</source>
         <translation>&lt;b&gt;%1&lt;/b&gt; - %2 dalam talian</translation>
     </message>
     <message>
+        <source>Double-click to join their world.</source>
+        <translation>Klik dua kali untuk sertai dunia mereka.</translation>
+    </message>
+    <message>
+        <source>Double-click to ask to join their world.</source>
+        <translation>Klik dua kali untuk minta sertai dunia mereka.</translation>
+    </message>
+    <message>
+        <source>Double-click to play along.</source>
+        <translation>Klik dua kali untuk main bersama.</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Memuatkan…</translation>
+    </message>
+    <message>
+        <source>Request sent to %1. If they do not use Portal yet, it waits for them.</source>
+        <translation>Permintaan dihantar kepada %1. Jika dia belum menggunakan Portal, permintaan itu disimpan untuknya.</translation>
+    </message>
+    <message>
+        <source>Request sent to %1. They show up in your list once they accept.</source>
+        <translation>Permintaan dihantar kepada %1. Dia muncul dalam senarai anda selepas menerimanya.</translation>
+    </message>
+    <message>
+        <source>You and %1 are already friends.</source>
+        <translation>Anda dan %1 sudah berkawan.</translation>
+    </message>
+    <message>
+        <source>You already asked %1. Waiting for them to accept.</source>
+        <translation>Anda sudah menghantar permintaan kepada %1. Tunggu dia menerimanya.</translation>
+    </message>
+    <message>
+        <source>%1 already sent you a request. Double-click it above to accept.</source>
+        <translation>%1 sudah menghantar permintaan kepada anda. Klik dua kali padanya di atas untuk menerima.</translation>
+    </message>
+    <message>
+        <source>That is your own account.</source>
+        <translation>Itu akaun anda sendiri.</translation>
+    </message>
+    <message>
+        <source>That was a lot of requests in a short time. Try %1 again later.</source>
+        <translation>Terlalu banyak permintaan dalam masa yang singkat. Cuba %1 lagi nanti.</translation>
+    </message>
+    <message>
+        <source>Minecraft has no player called &quot;%1&quot;. Check the spelling.</source>
+        <translation>Tiada pemain Minecraft bernama “%1”. Semak ejaannya.</translation>
+    </message>
+    <message>
+        <source>Nobody on Modrinth is called &quot;%1&quot;. Check the spelling.</source>
+        <translation>Tiada sesiapa bernama “%1” di Modrinth. Semak ejaannya.</translation>
+    </message>
+    <message>
+        <source>That is not a Minecraft name. They have up to 16 letters, numbers and underscores.</source>
+        <translation>Itu bukan nama Minecraft. Nama ada paling banyak 16 huruf, nombor dan garis bawah.</translation>
+    </message>
+    <message>
+        <source>That is not a Modrinth username.</source>
+        <translation>Itu bukan nama pengguna Modrinth.</translation>
+    </message>
+    <message>
+        <source>Could not reach Portal. Try again in a moment.</source>
+        <translation>Portal tidak dapat dihubungi. Cuba lagi sebentar nanti.</translation>
+    </message>
+    <message>
+        <source>Could not reach Modrinth. Try again in a moment.</source>
+        <translation>Modrinth tidak dapat dihubungi. Cuba lagi sebentar nanti.</translation>
+    </message>
+    <message>
+        <source>Find a player...</source>
+        <translation>Cari pemain…</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>Profil anda</translation>
+    </message>
+    <message>
+        <source>Portal account settings...</source>
+        <translation>Tetapan akaun Portal…</translation>
+    </message>
+    <message>
+        <source>Sign in to Modrinth...</source>
+        <translation>Log masuk ke Modrinth…</translation>
+    </message>
+    <message>
+        <source>Show my Modrinth friends what I&apos;m playing</source>
+        <translation>Tunjukkan permainan saya kepada rakan Modrinth</translation>
+    </message>
+    <message>
+        <source>Sign out of Modrinth</source>
+        <translation>Log keluar daripada Modrinth</translation>
+    </message>
+    <message>
+        <source>Sign out of Modrinth?</source>
+        <translation>Log keluar daripada Modrinth?</translation>
+    </message>
+    <message>
+        <source>Shared packs stop syncing and your Modrinth friends go away until you sign in again.</source>
+        <translation>Pack yang dikongsi berhenti disegerakkan dan rakan Modrinth anda tidak kelihatan sehingga anda log masuk semula.</translation>
+    </message>
+    <message>
         <source>Accept request</source>
         <translation>Terima permintaan</translation>
-    </message>
-    <message>
-        <source>Already running</source>
-        <translation>Sudah berjalan</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is already running.</source>
-        <translation>“%1” sudah berjalan.</translation>
-    </message>
-    <message>
-        <source>Join &quot;%1&quot;?</source>
-        <translation>Sertai “%1”?</translation>
-    </message>
-    <message>
-        <source>You are about to install &quot;%1&quot; from a shared instance.
-
-Shared instances are not reviewed by Modrinth - only accept invites from people you trust.</source>
-        <translation>Anda akan memasang “%1” daripada instance dikongsi.
-
-Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang yang anda percayai sahaja.</translation>
-    </message>
-    <message>
-        <source>Join failed</source>
-        <translation>Tidak dapat menyertai</translation>
-    </message>
-    <message>
-        <source>Joined!</source>
-        <translation>Sudah menyertai</translation>
-    </message>
-    <message>
-        <source>&quot;%1&quot; is now in your instance list. It checks for the owner&apos;s updates every time you press Play.</source>
-        <translation>“%1” kini ada dalam senarai instance anda. Kemas kini daripada pemiliknya disemak setiap kali anda menekan “Main”.</translation>
     </message>
     <message>
         <source>Join</source>
@@ -13804,54 +14659,6 @@ Instance dikongsi tidak disemak oleh Modrinth. Terima jemputan daripada orang ya
     <message>
         <source>Decline</source>
         <translation>Tolak</translation>
-    </message>
-    <message>
-        <source>Decline invite</source>
-        <translation>Tolak jemputan</translation>
-    </message>
-    <message>
-        <source>Ignore request</source>
-        <translation>Abaikan permintaan</translation>
-    </message>
-    <message>
-        <source>Launch &quot;%1&quot; and join %2</source>
-        <translation>Lancarkan “%1” dan sertai %2</translation>
-    </message>
-    <message>
-        <source>Launch &quot;%1&quot; only</source>
-        <translation>Lancarkan “%1” sahaja</translation>
-    </message>
-    <message>
-        <source>Launch &quot;%1&quot; and play along</source>
-        <translation>Lancarkan “%1” dan main bersama</translation>
-    </message>
-    <message>
-        <source>Join their pack &quot;%1&quot;</source>
-        <translation>Sertai pack “%1” miliknya</translation>
-    </message>
-    <message>
-        <source>Invite to</source>
-        <translation>Jemput ke</translation>
-    </message>
-    <message>
-        <source>Invite</source>
-        <translation>Jemput</translation>
-    </message>
-    <message>
-        <source>Could not invite %1: %2</source>
-        <translation>Tidak dapat menjemput %1: %2</translation>
-    </message>
-    <message>
-        <source>Invite sent</source>
-        <translation>Jemputan dihantar</translation>
-    </message>
-    <message>
-        <source>%1 was invited to &quot;%2&quot; - they&apos;ll get a Modrinth notification and can accept it from their launcher.</source>
-        <translation>%1 dijemput ke “%2”. Dia akan mendapat pemberitahuan Modrinth dan boleh menerimanya dari launchernya.</translation>
-    </message>
-    <message>
-        <source>Remove friend</source>
-        <translation>Buang rakan</translation>
     </message>
     <message>
         <source>Remove %1 from your friends?</source>
@@ -23157,6 +23964,90 @@ Anda boleh menukar versi Java dalam tetapan kemudian.
         <source>Get %1, %2</source>
         <translation>Dapatkan %1, %2</translation>
     </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>Daripada</translation>
+    </message>
+    <message>
+        <source>Version</source>
+        <translation>Versi</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Saiz</translation>
+    </message>
+    <message>
+        <source>Get them and join</source>
+        <translation>Dapatkan dan sertai</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Sertai %1</translation>
+    </message>
+    <message>
+        <source>Some mods have to be downloaded by you</source>
+        <translation>Ada mod yang perlu anda muat turun sendiri</translation>
+    </message>
+    <message>
+        <source>Their authors only allow downloads from CurseForge itself. Open each page and download the file. Portal finds it in your Downloads folder and goes on by itself.</source>
+        <translation>Pembuatnya hanya membenarkan muat turun dari CurseForge. Buka setiap halaman dan muat turun failnya. Portal menjumpainya dalam folder muat turun anda dan meneruskan sendiri.</translation>
+    </message>
+    <message>
+        <source>It runs %1. Portal can put the same mods into an instance of their own, &quot;%2&quot;. Your other instances stay as they are.</source>
+        <translation>Ia menggunakan %1. Portal boleh meletakkan mod yang sama dalam instance berasingan, “%2”. Instance anda yang lain tidak berubah.</translation>
+    </message>
+    <message>
+        <source>Portal brings &quot;%1&quot; up to date.</source>
+        <translation>Portal mengemas kini “%1”.</translation>
+    </message>
+    <message>
+        <source>Found</source>
+        <translation>Dijumpai</translation>
+    </message>
+    <message>
+        <source>Needed</source>
+        <translation>Diperlukan</translation>
+    </message>
+    <message>
+        <source>CurseForge&apos;s page</source>
+        <translation>Halaman CurseForge</translation>
+    </message>
+    <message>
+        <source>%1 (optional)</source>
+        <translation>%1 (pilihan)</translation>
+    </message>
+    <message>
+        <source>%1, you have %2</source>
+        <translation>%1, anda ada %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>Also get the %n optional mod(s)</source>
+        <translation>
+            <numerusform>Dapatkan juga %n mod pilihan</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them aren&apos;t on Modrinth or CurseForge, so Portal can&apos;t download them. You may not get in without them.</source>
+        <translation>
+            <numerusform>%n daripadanya tiada di Modrinth atau CurseForge, jadi Portal tidak boleh memuat turunnya. Anda mungkin tidak dapat masuk tanpanya.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Get them and join (%1)</source>
+        <translation>Dapatkan dan sertai (%1)</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Main</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Sertai</translation>
+    </message>
 </context>
 <context>
     <name>KeptFile</name>
@@ -25915,12 +26806,68 @@ Sebab:
         <translation>Jumlah masa bermain: 0s</translation>
     </message>
     <message>
-        <source>%1 is online</source>
-        <translation>%1 dalam talian</translation>
+        <source>&amp;Portal</source>
+        <translation>Portal</translation>
     </message>
     <message>
-        <source>You received a modpack invite - open Friends to join it.</source>
-        <translation>Anda menerima jemputan modpack. Buka halaman Rakan untuk menyertainya.</translation>
+        <source>&amp;Messages</source>
+        <translation>Mesej</translation>
+    </message>
+    <message>
+        <source>Shared &amp;Worlds...</source>
+        <translation>&amp;Dunia kongsi…</translation>
+    </message>
+    <message>
+        <source>Your &amp;Profile</source>
+        <translation>&amp;Profil anda</translation>
+    </message>
+    <message>
+        <source>Find a P&amp;layer...</source>
+        <translation>Cari &amp;pemain…</translation>
+    </message>
+    <message>
+        <source>&amp;Statistics</source>
+        <translation>Statistik</translation>
+    </message>
+    <message>
+        <source>Stora&amp;ge...</source>
+        <translation>&amp;Storan…</translation>
+    </message>
+    <message>
+        <source>Portal &amp;Account...</source>
+        <translation>&amp;Akaun Portal…</translation>
+    </message>
+    <message>
+        <source>Portal</source>
+        <translation>Portal</translation>
+    </message>
+    <message>
+        <source>Messages, shared worlds, statistics and your Portal account.</source>
+        <translation>Mesej, dunia kongsi, statistik dan akaun Portal anda.</translation>
+    </message>
+    <message>
+        <source>You have the newest Portal</source>
+        <translation>Anda ada Portal yang terbaharu</translation>
+    </message>
+    <message>
+        <source>Version %1.</source>
+        <translation>Versi %1.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t look for updates</source>
+        <translation>Kemas kini tidak dapat disemak</translation>
+    </message>
+    <message>
+        <source>Portal stays on %1</source>
+        <translation>Portal kekal pada %1</translation>
+    </message>
+    <message>
+        <source>Portal %1 is out</source>
+        <translation>Portal %1 sudah keluar</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Tunjukkan</translation>
     </message>
     <message>
         <source>&amp;Create instance</source>
@@ -26065,6 +27012,10 @@ Buat instance baharu sebelum cuba memasangnya semula.</translation>
 Please check your trashbin to manually restore them.</source>
         <translation>Sesetengah instance dan pintasan tidak dapat dipulihkan.
 Semak Tong Sampah anda untuk memulihkannya secara manual.</translation>
+    </message>
+    <message>
+        <source>Looking for a newer Portal</source>
+        <translation>Menyemak Portal yang lebih baharu</translation>
     </message>
     <message>
         <source>Close the game first</source>
@@ -26229,6 +27180,22 @@ Jika anda pilih Tidak, rakan anda kekal dengan versi terakhir yang diterbitkan, 
     <message>
         <source>Snapshots are currently not supported by CurseForge modpacks.</source>
         <translation>Snapshot belum disokong oleh modpack CurseForge.</translation>
+    </message>
+    <message>
+        <source>Still working</source>
+        <translation>Masih berjalan</translation>
+    </message>
+    <message>
+        <source>Closing now stops what is not finished:</source>
+        <translation>Menutup sekarang menghentikan apa yang belum selesai:</translation>
+    </message>
+    <message>
+        <source>Keep open</source>
+        <translation>Biarkan terbuka</translation>
+    </message>
+    <message>
+        <source>Stop and close</source>
+        <translation>Hentikan dan tutup</translation>
     </message>
     <message>
         <source>Your instance folder contains &apos;!&apos; and this is known to cause Java problems!</source>
@@ -26475,6 +27442,224 @@ Anda pasti?</translation>
     <message>
         <source>Updating the pack to %1…</source>
         <translation>Mengemas kini pack kepada %1…</translation>
+    </message>
+</context>
+<context>
+    <name>MessageBar</name>
+    <message>
+        <source>Dismiss</source>
+        <translation>Ketepikan</translation>
+    </message>
+    <message>
+        <source>%1 (%2 times)</source>
+        <translation>%1 (%2 kali)</translation>
+    </message>
+</context>
+<context>
+    <name>MessagesDialog</name>
+    <message>
+        <source>Messages</source>
+        <translation>Mesej</translation>
+    </message>
+    <message>
+        <source>Conversations</source>
+        <translation>Perbualan</translation>
+    </message>
+    <message>
+        <source>Choose a conversation, or right-click a friend in the Friends panel and choose Message.</source>
+        <translation>Pilih perbualan, atau klik kanan pada rakan dalam panel Rakan dan pilih Mesej.</translation>
+    </message>
+    <message>
+        <source>More for this conversation</source>
+        <translation>Pilihan lain untuk perbualan ini</translation>
+    </message>
+    <message>
+        <source>Write a message</source>
+        <translation>Tulis mesej</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Hantar</translation>
+    </message>
+    <message>
+        <source>%1. %2</source>
+        <translation>%1. %2</translation>
+    </message>
+    <message>
+        <source>Draft: %1</source>
+        <translation>Draf: %1</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Anda: %1</translation>
+    </message>
+    <message>
+        <source>%1 (%2 new)</source>
+        <translation>%1 (%2 baharu)</translation>
+    </message>
+    <message>
+        <source>No messages yet</source>
+        <translation>Belum ada mesej</translation>
+    </message>
+    <message>
+        <source>Show earlier messages</source>
+        <translation>Tunjukkan mesej terdahulu</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Baharu</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Anda</translation>
+    </message>
+    <message>
+        <source>Not sent.</source>
+        <translation>Tidak dihantar.</translation>
+    </message>
+    <message>
+        <source>Not sent. %1</source>
+        <translation>Tidak dihantar. %1</translation>
+    </message>
+    <message>
+        <source>Send again</source>
+        <translation>Hantar semula</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>&amp;Buang</translation>
+    </message>
+    <message>
+        <source>Sending...</source>
+        <translation>Menghantar…</translation>
+    </message>
+    <message>
+        <source>Delivered</source>
+        <translation>Sudah sampai</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Dihantar</translation>
+    </message>
+    <message numerus="yes">
+        <source>Nothing written yet. Messages are kept on both of your PCs, and for %n day(s) on Portal until they are delivered.</source>
+        <translation>
+            <numerusform>Belum ada apa-apa yang ditulis. Mesej disimpan pada PC anda berdua, dan selama %n hari di Portal sehingga dihantar.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>You switched messages off. You can turn them on in the settings, under Portal Account.</source>
+        <translation>Anda mematikan mesej. Anda boleh menghidupkannya dalam tetapan, di bawah Akaun Portal.</translation>
+    </message>
+    <message>
+        <source>Portal staff turned off posting for this account.</source>
+        <translation>Pasukan Portal sudah menyekat akaun ini daripada menulis.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n character(s) too long.</source>
+        <translation>
+            <numerusform>Terlebih %n aksara.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This looks like a password or a sign-in. Whoever has it can use your account.</source>
+        <translation>Ini nampak seperti kata laluan atau maklumat log masuk. Sesiapa yang memilikinya boleh menggunakan akaun anda.</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now. What you write goes out when it can.</source>
+        <translation>Portal tidak dapat dihubungi sekarang. Apa yang anda tulis akan dihantar apabila boleh.</translation>
+    </message>
+    <message>
+        <source>Send this?</source>
+        <translation>Hantar ini?</translation>
+    </message>
+    <message>
+        <source>The message could not be kept, so it was not sent. Try again.</source>
+        <translation>Mesej tidak dapat disimpan, jadi ia tidak dihantar. Cuba lagi.</translation>
+    </message>
+    <message>
+        <source>Open this link?</source>
+        <translation>Buka pautan ini?</translation>
+    </message>
+    <message>
+        <source>It leads to %1:
+
+%2</source>
+        <translation>Ia menuju ke %1:
+
+%2</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
+    </message>
+    <message>
+        <source>View profile</source>
+        <translation>Lihat profil</translation>
+    </message>
+    <message>
+        <source>Join them</source>
+        <translation>Sertai</translation>
+    </message>
+    <message>
+        <source>Unmute</source>
+        <translation>Hidupkan pemberitahuan</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Senyapkan</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>Laporkan…</translation>
+    </message>
+    <message>
+        <source>Delete conversation...</source>
+        <translation>Padam perbualan…</translation>
+    </message>
+    <message>
+        <source>Delete conversation?</source>
+        <translation>Padam perbualan?</translation>
+    </message>
+    <message>
+        <source>All messages with %1 are deleted from this PC. This can&apos;t be undone. They keep their copy.</source>
+        <translation>Semua mesej dengan %1 dipadam dari PC ini. Ini tidak boleh dibatalkan. Salinan mereka kekal.</translation>
+    </message>
+    <message>
+        <source>Report %1</source>
+        <translation>Laporkan %1</translation>
+    </message>
+    <message>
+        <source>Choose the messages Portal&apos;s staff should see. Only those are sent. %1 isn&apos;t told.</source>
+        <translation>Pilih mesej yang patut dilihat oleh pasukan Portal. Hanya itu yang dihantar. %1 tidak diberitahu.</translation>
+    </message>
+    <message>
+        <source>%1, %2: %3</source>
+        <translation>%1, %2: %3</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Menghina atau berbaur kebencian</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Berunsur seksual</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Mendedahkan perkara peribadi</translation>
+    </message>
+    <message>
+        <source>It pretends to be someone else</source>
+        <translation>Menyamar sebagai orang lain</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Sebab lain</translation>
+    </message>
+    <message>
+        <source>Report</source>
+        <translation>Laporkan</translation>
     </message>
 </context>
 <context>
@@ -29373,6 +30558,217 @@ Fail anda sendiri tidak akan diubah.</translation>
     </message>
 </context>
 <context>
+    <name>NoticeList</name>
+    <message>
+        <source>Just now</source>
+        <translation>Sebentar tadi</translation>
+    </message>
+    <message>
+        <source>%1 min ago</source>
+        <translation>%1 min lalu</translation>
+    </message>
+    <message>
+        <source>%1 h ago</source>
+        <translation>%1 jam lalu</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Semalam</translation>
+    </message>
+    <message>
+        <source>%1 days ago</source>
+        <translation>%1 hari lalu</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Pemberitahuan</translation>
+    </message>
+    <message>
+        <source>What waits for you: requests, invites, updates and problems.</source>
+        <translation>Apa yang menunggu anda: permintaan, jemputan, kemas kini dan masalah.</translation>
+    </message>
+    <message>
+        <source>What&apos;s new</source>
+        <translation>Apa yang baharu</translation>
+    </message>
+    <message>
+        <source>Notifications (%1)</source>
+        <translation>Pemberitahuan (%1)</translation>
+    </message>
+    <message>
+        <source>Portal %1 had trouble opening after the update</source>
+        <translation>Portal %1 bermasalah semasa dibuka selepas kemas kini</translation>
+    </message>
+    <message>
+        <source>Portal %1 couldn&apos;t be installed</source>
+        <translation>Portal %1 tidak dapat dipasang</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t go back to %1</source>
+        <translation>Tidak dapat kembali kepada %1</translation>
+    </message>
+    <message>
+        <source>Ready to go back to %1</source>
+        <translation>Sedia untuk kembali kepada %1</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1 to go back</source>
+        <translation>Memuat turun Portal %1 untuk kembali</translation>
+    </message>
+    <message>
+        <source>Portal %1 is ready</source>
+        <translation>Portal %1 sudah sedia</translation>
+    </message>
+    <message>
+        <source>Staying on %1</source>
+        <translation>Kekal pada %1</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t download Portal %1</source>
+        <translation>Portal %1 tidak dapat dimuat turun</translation>
+    </message>
+    <message>
+        <source>Downloading Portal %1</source>
+        <translation>Memuat turun Portal %1</translation>
+    </message>
+    <message>
+        <source>Portal %1 is out</source>
+        <translation>Portal %1 sudah keluar</translation>
+    </message>
+    <message>
+        <source>Portal closed while it was opening after the update. If it happens again, go back to %1 until a fixed version is out.</source>
+        <translation>Portal tertutup semasa dibuka selepas kemas kini. Jika ini berlaku lagi, kembali kepada %1 sehingga versi yang dibaiki diterbitkan.</translation>
+    </message>
+    <message>
+        <source>The update failed partway, so the installer repaired Portal. You&apos;re on %1.</source>
+        <translation>Kemas kini gagal separuh jalan, jadi pemasang membaiki Portal. Anda menggunakan %1.</translation>
+    </message>
+    <message>
+        <source>The update was undone. You&apos;re still on %1.</source>
+        <translation>Kemas kini dibuat asal. Anda masih menggunakan %1.</translation>
+    </message>
+    <message>
+        <source>Nothing on this PC was changed. %1</source>
+        <translation>Tiada apa-apa pada PC ini yang diubah. %1</translation>
+    </message>
+    <message>
+        <source>You stay on it until you choose to go back to updates.</source>
+        <translation>Anda kekal pada versi itu sehingga anda memilih untuk menerima kemas kini semula.</translation>
+    </message>
+    <message>
+        <source>You chose to stay on this version, so Portal does not update.</source>
+        <translation>Anda memilih untuk kekal pada versi ini, jadi Portal tidak dikemas kini.</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal.</source>
+        <translation>Versi Portal yang lebih baharu.</translation>
+    </message>
+    <message>
+        <source>Paused while you play. It continues when the game closes.</source>
+        <translation>Dijeda semasa anda bermain. Akan disambung selepas permainan ditutup.</translation>
+    </message>
+    <message>
+        <source>Preparing the download</source>
+        <translation>Menyediakan muat turun</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 daripada %2</translation>
+    </message>
+    <message>
+        <source>The installer is using Portal right now, so this waits until it&apos;s done.</source>
+        <translation>Pemasang sedang menggunakan Portal sekarang, jadi ini menunggu sehingga ia selesai.</translation>
+    </message>
+    <message>
+        <source>Portal restarts as soon as it has finished opening.</source>
+        <translation>Portal akan dimulakan semula sebaik sahaja selesai dibuka.</translation>
+    </message>
+    <message>
+        <source>Portal restarts once you close Minecraft.</source>
+        <translation>Portal akan dimulakan semula selepas anda menutup Minecraft.</translation>
+    </message>
+    <message>
+        <source>Portal updates once you close Minecraft.</source>
+        <translation>Portal akan dikemas kini selepas anda menutup Minecraft.</translation>
+    </message>
+    <message>
+        <source>Minecraft is running. A restart waits until it closes.</source>
+        <translation>Minecraft sedang berjalan. Portal hanya akan dimulakan semula selepas ia ditutup.</translation>
+    </message>
+    <message>
+        <source>It only installs when you try again.</source>
+        <translation>Ia hanya dipasang apabila anda mencuba lagi.</translation>
+    </message>
+    <message>
+        <source>It installs when you close Portal, or now if you restart.</source>
+        <translation>Dipasang apabila anda menutup Portal, atau sekarang jika anda memulakannya semula.</translation>
+    </message>
+    <message>
+        <source>It installs when you restart Portal.</source>
+        <translation>Dipasang apabila anda memulakan semula Portal.</translation>
+    </message>
+    <message>
+        <source>Restart now</source>
+        <translation>Mulakan semula</translation>
+    </message>
+    <message>
+        <source>Go back to %1</source>
+        <translation>Kembali kepada %1</translation>
+    </message>
+    <message>
+        <source>Go back to updates</source>
+        <translation>Terima kemas kini semula</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Kemas kini</translation>
+    </message>
+    <message>
+        <source>Don&apos;t restart</source>
+        <translation>Jangan mulakan semula</translation>
+    </message>
+    <message>
+        <source>Don&apos;t update</source>
+        <translation>Jangan kemas kini</translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation>Kekalkan %1</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Hentikan</translation>
+    </message>
+    <message>
+        <source>Nothing is waiting for you.</source>
+        <translation>Tiada apa-apa yang menunggu anda.</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Tunjukkan</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Tunjukkan kurang</translation>
+    </message>
+    <message>
+        <source>Show all of them</source>
+        <translation>Tunjukkan semua</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Ketepikan</translation>
+    </message>
+</context>
+<context>
     <name>NoticeSources</name>
     <message>
         <source>%1 invites you to a pack</source>
@@ -31763,6 +33159,25 @@ Teruskan?</translation>
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1. Batalkan pelancaran</translation>
+    </message>
+</context>
+<context>
+    <name>PlayChart</name>
+    <message>
+        <source>Play time, %1 in all</source>
+        <translation>Masa bermain, %1 semuanya</translation>
+    </message>
+    <message>
+        <source>Week of %1</source>
+        <translation>Minggu %1</translation>
+    </message>
+    <message>
+        <source>Not played</source>
+        <translation>Belum dimainkan</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -40293,6 +41708,331 @@ Teruskan?</translation>
     </message>
 </context>
 <context>
+    <name>PortalPage</name>
+    <message>
+        <source>Description:</source>
+        <translation>Perihal:</translation>
+    </message>
+    <message>
+        <source>Nickname and pronouns:</source>
+        <translation>Nama panggilan dan kata ganti nama:</translation>
+    </message>
+    <message>
+        <source>Location:</source>
+        <translation>&amp;Lokasi:</translation>
+    </message>
+    <message>
+        <source>Links:</source>
+        <translation>Pautan:</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft:</source>
+        <translation>Jam dalam Minecraft:</translation>
+    </message>
+    <message>
+        <source>Statistics:</source>
+        <translation>Statistik:</translation>
+    </message>
+    <message>
+        <source>Packs you play:</source>
+        <translation>Pack yang anda main:</translation>
+    </message>
+    <message>
+        <source>Comments:</source>
+        <translation>Komen:</translation>
+    </message>
+    <message>
+        <source>Friends:</source>
+        <translation>Rakan:</translation>
+    </message>
+    <message>
+        <source>Followers:</source>
+        <translation>Pengikut:</translation>
+    </message>
+    <message>
+        <source>You in lists of followers:</source>
+        <translation>Anda dalam senarai pengikut:</translation>
+    </message>
+    <message>
+        <source>When you joined:</source>
+        <translation>Bila anda sertai:</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Akaun</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>Rakan</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <translation>Privasi</translation>
+    </message>
+    <message>
+        <source>Portal account</source>
+        <translation>Akaun Portal</translation>
+    </message>
+    <message>
+        <source>&amp;Use a Portal account</source>
+        <translation>Guna akaun Portal</translation>
+    </message>
+    <message>
+        <source>Friends can find you by your Minecraft name, and your settings and saved instances are available on your other PCs. Portal stores your name, your ID and, unless you turn them off under Privacy, your play statistics, which Portal&apos;s admin can see. Your Microsoft sign-in never leaves this PC. When this is off, nothing about you is sent and friends see you as offline.</source>
+        <translation>Rakan mencari anda dengan nama Minecraft anda, dan tetapan serta instance yang disimpan boleh digunakan pada PC anda yang lain. Portal menyimpan nama anda, ID anda dan, melainkan anda mematikannya di bawah Privasi, statistik permainan anda, yang boleh dilihat oleh pentadbir Portal. Maklumat log masuk Microsoft anda tidak pernah meninggalkan PC ini. Apabila ini dimatikan, tiada apa-apa tentang anda dihantar dan rakan nampak anda luar talian.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
+    </message>
+    <message>
+        <source>Open on the &amp;website</source>
+        <translation>Buka di laman &amp;web</translation>
+    </message>
+    <message>
+        <source>Sign out on &amp;other PCs</source>
+        <translation>Log keluar pada PC &amp;lain</translation>
+    </message>
+    <message>
+        <source>&amp;Delete account...</source>
+        <translation>&amp;Padam akaun…</translation>
+    </message>
+    <message>
+        <source>Modrinth</source>
+        <translation>Mod&amp;rinth</translation>
+    </message>
+    <message>
+        <source>Sharing packs with friends uses Modrinth.</source>
+        <translation>Berkongsi pack dengan rakan menggunakan Modrinth.</translation>
+    </message>
+    <message>
+        <source>Sign out of Modrinth?</source>
+        <translation>Log keluar daripada Modrinth?</translation>
+    </message>
+    <message>
+        <source>Shared packs stop syncing until you sign in again.</source>
+        <translation>Pack yang dikongsi berhenti disegerakkan sehingga anda log masuk semula.</translation>
+    </message>
+    <message>
+        <source>Sign out</source>
+        <translation>Log keluar</translation>
+    </message>
+    <message>
+        <source>Show my profile</source>
+        <translation>Tunjukkan profil saya</translation>
+    </message>
+    <message>
+        <source>Nobody can see your profile yet, only your names, badges, skins and capes. Choose who can, then select Show my profile.</source>
+        <translation>Belum ada sesiapa boleh melihat profil anda, hanya nama, lencana, skin dan cape. Pilih siapa yang boleh, kemudian Tunjukkan profil saya.</translation>
+    </message>
+    <message>
+        <source>Who sees your profile</source>
+        <translation>Siapa yang boleh melihat profil anda</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>Semua orang</translation>
+    </message>
+    <message>
+        <source>Friends only</source>
+        <translation>Rakan sahaja</translation>
+    </message>
+    <message>
+        <source>Only you</source>
+        <translation>Anda sahaja</translation>
+    </message>
+    <message>
+        <source>Your Minecraft name, badges, skins and capes always show.</source>
+        <translation>Nama Minecraft, lencana, skin dan cape anda sentiasa kelihatan.</translation>
+    </message>
+    <message>
+        <source>Others can send me friend &amp;requests</source>
+        <translation>Orang lain boleh menghantar permintaan &amp;rakan kepada saya</translation>
+    </message>
+    <message>
+        <source>Let friends see when I&apos;m &amp;online and what I play</source>
+        <translation>Tunjukkan kepada rakan bila saya dalam &amp;talian dan apa yang saya main</translation>
+    </message>
+    <message>
+        <source>Friends can write me &amp;messages</source>
+        <translation>Rakan boleh menulis &amp;mesej kepada saya</translation>
+    </message>
+    <message>
+        <source>Your world</source>
+        <translation>Dunia anda</translation>
+    </message>
+    <message>
+        <source>&amp;Who can join the world you play:</source>
+        <translation>&amp;Siapa boleh sertai dunia yang anda main:</translation>
+    </message>
+    <message>
+        <source>Nobody</source>
+        <translation>Tiada sesiapa</translation>
+    </message>
+    <message>
+        <source>Friends, once I accept</source>
+        <translation>Rakan, apabila saya terima</translation>
+    </message>
+    <message>
+        <source>Friends, without asking</source>
+        <translation>Rakan, tanpa bertanya</translation>
+    </message>
+    <message>
+        <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game.</source>
+        <translation>Rakan yang sertai disambungkan terus ke PC ini, jadi anda berdua boleh melihat alamat internet masing-masing. Minecraft masih memeriksa sama ada mereka memiliki permainan ini.</translation>
+    </message>
+    <message>
+        <source>Blocked players</source>
+        <translation>Pemain yang disekat</translation>
+    </message>
+    <message>
+        <source>U&amp;nblock</source>
+        <translation>Nyahsekat</translation>
+    </message>
+    <message>
+        <source>Your other PCs</source>
+        <translation>PC anda yang lain</translation>
+    </message>
+    <message>
+        <source>&amp;Sync my launcher settings</source>
+        <translation>Segerakkan tetapan launcher saya</translation>
+    </message>
+    <message>
+        <source>Play statistics</source>
+        <translation>Statistik permainan</translation>
+    </message>
+    <message>
+        <source>&amp;Keep my play statistics with my account</source>
+        <translation>&amp;Simpan statistik permainan saya bersama akaun</translation>
+    </message>
+    <message>
+        <source>&amp;Remove my statistics...</source>
+        <translation>&amp;Buang statistik saya…</translation>
+    </message>
+    <message>
+        <source>On by default with a Portal account. Saves each session to your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. The hours and numbers on your profile come from this, and Portal&apos;s admin can see it. Turning it off stops the recording, and Remove deletes what was saved.</source>
+        <translation>Dihidupkan secara lalai dengan akaun Portal. Menyimpan setiap sesi dalam akaun anda: bila dan berapa lama, pack dan modnya, tempoh untuk memulakan permainan, server awam yang anda sertai dan rakan yang bermain bersama anda, serta kiraan Minecraft sendiri seperti blok dilombong dan kemajuan dicapai. Nama dunia, seed, koordinat dan chat tidak pernah disimpan. Jam dan angka pada profil anda datang daripada data ini, dan pentadbir Portal boleh melihatnya. Jika dimatikan, sesi tidak lagi direkodkan, dan “Buang” memadam apa yang sudah disimpan.</translation>
+    </message>
+    <message>
+        <source>Making Portal better</source>
+        <translation>Menambah baik Portal</translation>
+    </message>
+    <message>
+        <source>&amp;Help make Portal better</source>
+        <translation>Bantu menambah baik Portal</translation>
+    </message>
+    <message>
+        <source>&amp;Name my processor and graphics card</source>
+        <translation>Kongsi nama pemproses dan kad grafik saya</translation>
+    </message>
+    <message>
+        <source>On unless you turn it off. Sends how often you use Portal&apos;s features, where in Discover you installed something, how often a search found nothing (never what you searched for), what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), when you first had an instance, pressed Play and got into a game, how each start of the game went, how long it took and what stopped it, the frame rate, how many mods there were, which pack it was while you keep play statistics, installs, updates, imports, sign-ins and joining friends that failed and why, whether the PC or Portal shut down while you played, whether a server&apos;s statistics were counted, how each session ended, and when a game crashes, when it was, what kind of crash it was, the Minecraft version and loader, the exit code, the mod that caused it and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. This is separate from your play statistics. Turning it off stops the sending and deletes what was sent before.</source>
+        <translation>Dihidupkan melainkan anda mematikannya. Menghantar berapa kerap anda menggunakan ciri Portal, di bahagian mana dalam Terokai anda memasang sesuatu, berapa kerap carian tidak menemui apa-apa (tidak pernah apa yang anda cari), jenis PC anda (sistem, memori dan berapa banyak yang diberikan kepada permainan, teras pemproses, jenama grafik, skrin, Java, versi Portal dan negara anda), bila anda mula-mula ada instance, menekan “Main” dan masuk ke dalam permainan, bagaimana setiap permulaan permainan berjalan, berapa lama masa diambil dan apa yang menghentikannya, FPS, bilangan mod, pack yang dimainkan selagi anda menyimpan statistik permainan, pemasangan, kemas kini, import, log masuk dan percubaan menyertai rakan yang gagal serta sebabnya, sama ada PC atau Portal ditutup semasa anda bermain, sama ada statistik server dikira, bagaimana setiap sesi berakhir, dan apabila permainan ranap: bila ia berlaku, jenis ranap, versi Minecraft dan loader, kod keluar, mod yang menyebabkannya dan sama ada “Baiki” berjaya. Pentadbir Portal boleh melihatnya. Fail, log dan chat tidak pernah dihantar. Ini berasingan daripada statistik permainan anda. Mematikannya menghentikan penghantaran dan memadam apa yang sudah dihantar.</translation>
+    </message>
+    <message>
+        <source>Adds the names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on, so trouble with one kind of hardware can be found. Never a serial number, or the name of your PC or of you. Turning it off removes the names that were sent.</source>
+        <translation>Menambah nama pemproses dan kad grafik anda, seperti AMD Ryzen 7 5800X, dan kad yang digunakan permainan, supaya masalah pada jenis perkakasan tertentu dapat dikesan. Nombor siri, nama PC anda dan nama anda tidak pernah dihantar. Mematikannya membuang nama yang sudah dihantar.</translation>
+    </message>
+    <message>
+        <source>Remove your play statistics?</source>
+        <translation>Buang statistik permainan anda?</translation>
+    </message>
+    <message>
+        <source>This deletes every session, all world and server counts, and what Help make Portal better sent from your account. This can&apos;t be undone. Your worlds and the play time shown on this PC stay.</source>
+        <translation>Semua sesi, semua kiraan dunia dan server, dan apa yang dihantar oleh “Bantu menambah baik Portal” daripada akaun anda akan dipadam. Tindakan ini tidak boleh dibuat asal. Dunia anda dan masa bermain yang ditunjukkan pada PC ini kekal.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>&amp;Buang</translation>
+    </message>
+    <message>
+        <source>This version of Portal has no accounts.</source>
+        <translation>Versi Portal ini tiada akaun.</translation>
+    </message>
+    <message>
+        <source>Add a Minecraft account first, under Accounts.</source>
+        <translation>Tambah akaun Minecraft dahulu, di bawah Akaun.</translation>
+    </message>
+    <message>
+        <source>Connecting...</source>
+        <translation>Menyambung…</translation>
+    </message>
+    <message>
+        <source>Your Minecraft sign-in expired. Sign in again under Accounts and Portal reconnects.</source>
+        <translation>Log masuk Minecraft anda sudah tamat tempoh. Log masuk semula di bawah Akaun dan Portal akan menyambung semula.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached.</source>
+        <translation>Portal tidak dapat dihubungi.</translation>
+    </message>
+    <message>
+        <source>Signed in as %1.</source>
+        <translation>Dilog masuk sebagai %1.</translation>
+    </message>
+    <message>
+        <source>Signed in as %1. Reconnecting, so friends see you as offline for now.</source>
+        <translation>Sudah log masuk sebagai %1. Sedang bersambung semula, jadi buat masa ini rakan melihat anda sebagai luar talian.</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser.</source>
+        <translation>Selesaikan log masuk dalam pelayar anda.</translation>
+    </message>
+    <message>
+        <source>Not signed in.</source>
+        <translation>Belum log masuk.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>Sign in...</source>
+        <translation>Log masuk…</translation>
+    </message>
+    <message>
+        <source>Show it to everyone?</source>
+        <translation>Tunjukkan kepada semua orang?</translation>
+    </message>
+    <message>
+        <source>%1: everyone with a Portal account will be able to see it, including people you don&apos;t know. You can change this back at any time, but people may already have seen it.</source>
+        <translation>%1: semua orang yang ada akaun Portal akan boleh melihatnya, termasuk orang yang anda tidak kenali. Anda boleh menukarnya kembali bila-bila masa, tetapi mungkin sudah ada orang yang melihatnya.</translation>
+    </message>
+    <message>
+        <source>Show to everyone</source>
+        <translation>Tunjukkan kepada semua</translation>
+    </message>
+    <message>
+        <source>Delete your Portal account?</source>
+        <translation>Padam akaun Portal anda?</translation>
+    </message>
+    <message>
+        <source>Your friends list, what you saved to the account and your statistics are deleted from Portal. This can&apos;t be undone.
+Nothing is deleted from this PC, and your Minecraft account isn&apos;t affected.
+
+Type %1 to delete it:</source>
+        <translation>Senarai rakan, apa yang anda simpan dalam akaun dan statistik anda dipadam dari Portal. Ini tidak boleh dibatalkan.
+Tiada apa-apa dipadam dari PC ini, dan akaun Minecraft anda tidak terjejas.
+
+Taip %1 untuk memadamnya:</translation>
+    </message>
+    <message>
+        <source>Nothing was deleted</source>
+        <translation>Tiada apa-apa yang dipadam</translation>
+    </message>
+    <message>
+        <source>That is not the name of this account.</source>
+        <translation>Itu bukan nama akaun ini.</translation>
+    </message>
+    <message>
+        <source>Portal Account</source>
+        <translation>Akaun Portal</translation>
+    </message>
+</context>
+<context>
     <name>PortalReportDialog</name>
     <message>
         <source>while it was starting</source>
@@ -41514,6 +43254,351 @@ Untuk menimpa kunci ini dan tetap meneruskan kemas kini, pilih “Abaikan” di 
     <message>
         <source>Worn %1 times</source>
         <translation>Dipakai %1 kali</translation>
+    </message>
+</context>
+<context>
+    <name>ProfileDialog</name>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Blok dilombong</translation>
+    </message>
+    <message>
+        <source>Blocks placed</source>
+        <translation>Blok diletakkan</translation>
+    </message>
+    <message>
+        <source>Items crafted</source>
+        <translation>Item dihasilkan</translation>
+    </message>
+    <message>
+        <source>Items enchanted</source>
+        <translation>Item disihir</translation>
+    </message>
+    <message>
+        <source>Walked</source>
+        <translation>Berjalan kaki</translation>
+    </message>
+    <message>
+        <source>Flown with elytra</source>
+        <translation>Terbang dengan elytra</translation>
+    </message>
+    <message>
+        <source>Traveled by boat</source>
+        <translation>Naik bot</translation>
+    </message>
+    <message>
+        <source>Ridden</source>
+        <translation>Menunggang</translation>
+    </message>
+    <message>
+        <source>Swum</source>
+        <translation>Berenang</translation>
+    </message>
+    <message>
+        <source>Jumps</source>
+        <translation>Lompatan</translation>
+    </message>
+    <message>
+        <source>Monsters killed</source>
+        <translation>Raksasa dibunuh</translation>
+    </message>
+    <message>
+        <source>Raids won</source>
+        <translation>Serangan dimenangi</translation>
+    </message>
+    <message>
+        <source>Fish caught</source>
+        <translation>Ikan ditangkap</translation>
+    </message>
+    <message>
+        <source>Animals bred</source>
+        <translation>Haiwan dibiakkan</translation>
+    </message>
+    <message>
+        <source>Villager trades</source>
+        <translation>Jual beli dengan penduduk kampung</translation>
+    </message>
+    <message>
+        <source>Nights slept</source>
+        <translation>Kali tidur malam</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Kemajuan</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>Kematian</translation>
+    </message>
+    <message>
+        <source>Portal staff</source>
+        <translation>Pasukan Portal</translation>
+    </message>
+    <message>
+        <source>Early supporter</source>
+        <translation>Penyokong awal</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n year(s) on Portal</source>
+        <translation>
+            <numerusform>%n tahun di Portal</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Creator</source>
+        <translation>Pencipta</translation>
+    </message>
+    <message>
+        <source>Christmas</source>
+        <translation>Krismas</translation>
+    </message>
+    <message>
+        <source>Contributor</source>
+        <translation>Penyumbang</translation>
+    </message>
+    <message>
+        <source>Curator</source>
+        <translation>Kurator</translation>
+    </message>
+    <message>
+        <source>Bug hunter</source>
+        <translation>Pemburu pepijat</translation>
+    </message>
+    <message>
+        <source>Translator</source>
+        <translation>Penterjemah</translation>
+    </message>
+    <message>
+        <source>Tester</source>
+        <translation>Penguji</translation>
+    </message>
+    <message>
+        <source>Locksmith</source>
+        <translation>Tukang kunci</translation>
+    </message>
+    <message>
+        <source>A badge</source>
+        <translation>Lencana</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>Perihal</translation>
+    </message>
+    <message>
+        <source>In Minecraft</source>
+        <translation>Dalam Minecraft</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Jumlah</translation>
+    </message>
+    <message>
+        <source>Statistics</source>
+        <translation>Statistik</translation>
+    </message>
+    <message>
+        <source>Pack</source>
+        <translation>Pack</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Masa</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>Dimainkan</translation>
+    </message>
+    <message>
+        <source>Write a comment</source>
+        <translation>Tulis komen</translation>
+    </message>
+    <message>
+        <source>Post</source>
+        <translation>Hantar</translation>
+    </message>
+    <message>
+        <source>Comments</source>
+        <translation>Komen</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>Edit description...</source>
+        <translation>Edit perihal…</translation>
+    </message>
+    <message>
+        <source>Add friend</source>
+        <translation>Tambah rakan</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Hantar mesej</translation>
+    </message>
+    <message>
+        <source>Follow</source>
+        <translation>Ikuti</translation>
+    </message>
+    <message>
+        <source>Report...</source>
+        <translation>Laporkan…</translation>
+    </message>
+    <message>
+        <source>Who sees this...</source>
+        <translation>Siapa nampak ini…</translation>
+    </message>
+    <message>
+        <source>Delete this comment?</source>
+        <translation>Padam komen ini?</translation>
+    </message>
+    <message>
+        <source>This can&apos;t be undone.</source>
+        <translation>Ini tidak boleh dibatalkan.</translation>
+    </message>
+    <message>
+        <source>Not posted</source>
+        <translation>Tidak disiarkan</translation>
+    </message>
+    <message>
+        <source>Minecraft player</source>
+        <translation>Pemain Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Your profile</source>
+        <translation>Profil anda</translation>
+    </message>
+    <message>
+        <source>Profile of %1</source>
+        <translation>Profil %1</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Luar talian</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Bermain %1</translation>
+    </message>
+    <message>
+        <source>In a game</source>
+        <translation>Dalam permainan</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Dalam talian</translation>
+    </message>
+    <message>
+        <source>You need a Portal account to see profiles. You can turn it on in the settings, under Portal Account.</source>
+        <translation>Anda perlu akaun Portal untuk melihat profil. Anda boleh menghidupkannya dalam tetapan, di bawah Akaun Portal.</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Memuatkan…</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>Portal tidak dapat dihubungi sekarang.</translation>
+    </message>
+    <message>
+        <source>The profile could not be opened.</source>
+        <translation>Profil tidak dapat dibuka.</translation>
+    </message>
+    <message>
+        <source>They either don&apos;t use Portal or keep their profile private.</source>
+        <translation>Mereka sama ada tidak menggunakan Portal atau merahsiakan profil mereka.</translation>
+    </message>
+    <message>
+        <source>You haven&apos;t written anything about yourself yet.</source>
+        <translation>Anda belum menulis apa-apa tentang diri anda.</translation>
+    </message>
+    <message>
+        <source>Played Minecraft for %1</source>
+        <translation>Bermain Minecraft selama %1</translation>
+    </message>
+    <message>
+        <source>In Minecraft since %1</source>
+        <translation>Dalam Minecraft sejak %1</translation>
+    </message>
+    <message>
+        <source>On Portal since %1</source>
+        <translation>Di Portal sejak %1</translation>
+    </message>
+    <message>
+        <source>Friends: %1</source>
+        <translation>Rakan: %1</translation>
+    </message>
+    <message>
+        <source>Followers: %1</source>
+        <translation>Pengikut: %1</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Lencana</translation>
+    </message>
+    <message>
+        <source>Links</source>
+        <translation>Pautan</translation>
+    </message>
+    <message>
+        <source>Earlier names</source>
+        <translation>Nama terdahulu</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Padam</translation>
+    </message>
+    <message>
+        <source>No comments yet.</source>
+        <translation>Belum ada komen.</translation>
+    </message>
+    <message>
+        <source>Accept request</source>
+        <translation>Terima permintaan</translation>
+    </message>
+    <message>
+        <source>Request sent</source>
+        <translation>Permintaan dihantar</translation>
+    </message>
+    <message>
+        <source>Unfollow</source>
+        <translation>Berhenti mengikuti</translation>
+    </message>
+    <message>
+        <source>Edit description</source>
+        <translation>Edit perihal</translation>
+    </message>
+    <message>
+        <source>What others read about you on your profile:</source>
+        <translation>Apa yang orang lain baca tentang anda dalam profil:</translation>
+    </message>
+    <message>
+        <source>It is mean or hateful</source>
+        <translation>Menghina atau berbaur kebencian</translation>
+    </message>
+    <message>
+        <source>It is sexual</source>
+        <translation>Berunsur seksual</translation>
+    </message>
+    <message>
+        <source>It gives away something private</source>
+        <translation>Mendedahkan perkara peribadi</translation>
+    </message>
+    <message>
+        <source>Something else</source>
+        <translation>Sebab lain</translation>
+    </message>
+    <message>
+        <source>Report this profile</source>
+        <translation>Laporkan profil ini</translation>
+    </message>
+    <message>
+        <source>What is wrong with what they wrote? Portal&apos;s staff look at it. They aren&apos;t told.</source>
+        <translation>Apa masalahnya dengan apa yang mereka tulis? Pasukan Portal akan menyemaknya. Mereka tidak diberitahu.</translation>
     </message>
 </context>
 <context>
@@ -54819,6 +56904,41 @@ Teruskan?</numerusform>
     </message>
 </context>
 <context>
+    <name>ShareWorldDialog</name>
+    <message>
+        <source>Share a World</source>
+        <translation>Kongsi dunia</translation>
+    </message>
+    <message>
+        <source>You and your friends take turns hosting the world. Everyone who can host gets a copy of it and can keep it. The others join whoever has it open.</source>
+        <translation>Anda dan rakan bergilir-gilir menjadi hos dunia ini. Setiap orang yang boleh menjadi hos mendapat salinan dan boleh menyimpannya. Yang lain menyertai sesiapa yang membukanya.</translation>
+    </message>
+    <message>
+        <source>&amp;Instance:</source>
+        <translation>&amp;Instance:</translation>
+    </message>
+    <message>
+        <source>&amp;World:</source>
+        <translation>Dunia:</translation>
+    </message>
+    <message>
+        <source>Friend</source>
+        <translation>Rakan</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Akses</translation>
+    </message>
+    <message>
+        <source>Share world</source>
+        <translation>Kongsi dunia</translation>
+    </message>
+    <message>
+        <source>Add friends in the Friends panel first</source>
+        <translation>Tambah rakan dahulu dalam panel Rakan</translation>
+    </message>
+</context>
+<context>
     <name>SharedPackCard</name>
     <message>
         <source>Shared by you</source>
@@ -55498,6 +57618,569 @@ Teruskan?</numerusform>
     <message>
         <source>Delete anyway</source>
         <translation>Padam juga</translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldsDialog</name>
+    <message>
+        <source>Open on your other PC</source>
+        <translation>Terbuka pada PC anda yang lain</translation>
+    </message>
+    <message>
+        <source>You&apos;re playing it</source>
+        <translation>Anda sedang memainkannya</translation>
+    </message>
+    <message>
+        <source>Getting it ready</source>
+        <translation>Menyediakannya</translation>
+    </message>
+    <message>
+        <source>Saving your world</source>
+        <translation>Menyimpan dunia anda</translation>
+    </message>
+    <message>
+        <source>Saved on this PC</source>
+        <translation>Disimpan pada PC ini</translation>
+    </message>
+    <message>
+        <source>Minecraft closed unexpectedly</source>
+        <translation>Minecraft tertutup tanpa dijangka</translation>
+    </message>
+    <message>
+        <source>Nobody has it open</source>
+        <translation>Tiada sesiapa membukanya</translation>
+    </message>
+    <message>
+        <source>Portal is offline</source>
+        <translation>Portal luar talian</translation>
+    </message>
+    <message>
+        <source>No longer shared</source>
+        <translation>Tidak lagi dikongsi</translation>
+    </message>
+    <message>
+        <source>Shared Worlds</source>
+        <translation>Dunia kongsi</translation>
+    </message>
+    <message>
+        <source>World</source>
+        <translation>Dunia</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Keadaan</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <translation>Ahli</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nama</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Salin</translation>
+    </message>
+    <message>
+        <source>Access</source>
+        <translation>Akses</translation>
+    </message>
+    <message>
+        <source>Earlier saves</source>
+        <translation>Simpanan terdahulu</translation>
+    </message>
+    <message>
+        <source>&amp;Restore...</source>
+        <translation>&amp;Pulihkan…</translation>
+    </message>
+    <message>
+        <source>Saved</source>
+        <translation>Disimpan</translation>
+    </message>
+    <message>
+        <source>By</source>
+        <translation>Oleh</translation>
+    </message>
+    <message>
+        <source>&amp;Share a world...</source>
+        <translation>&amp;Kongsi dunia…</translation>
+    </message>
+    <message>
+        <source>&amp;Google Drive...</source>
+        <translation>&amp;Google Drive…</translation>
+    </message>
+    <message>
+        <source>No shared worlds yet</source>
+        <translation>Belum ada dunia kongsi</translation>
+    </message>
+    <message>
+        <source>Sign in to Portal first</source>
+        <translation>Log masuk ke Portal dahulu</translation>
+    </message>
+    <message>
+        <source>Play a world together</source>
+        <translation>Main bersama dalam satu dunia</translation>
+    </message>
+    <message>
+        <source>Played in %1. %2</source>
+        <translation>Dimainkan dalam %1. %2</translation>
+    </message>
+    <message>
+        <source>You and your friends take turns hosting the world. The others join whoever has it open, and everyone gets the changes. Only one person can have it open at a time.</source>
+        <translation>Anda dan rakan bergilir-gilir menjadi hos dunia ini. Yang lain menyertai sesiapa yang membukanya, dan semua orang mendapat perubahannya. Hanya seorang boleh membukanya pada satu masa.</translation>
+    </message>
+    <message>
+        <source>Only join</source>
+        <translation>Sertai sahaja</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>Tidak, terima kasih</translation>
+    </message>
+    <message>
+        <source>Stop sharing...</source>
+        <translation>Berhenti berkongsi…</translation>
+    </message>
+    <message>
+        <source>Leave...</source>
+        <translation>Keluar…</translation>
+    </message>
+    <message>
+        <source>%1 (you)</source>
+        <translation>%1 (anda)</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>Pemilik</translation>
+    </message>
+    <message>
+        <source>Can host</source>
+        <translation>Boleh jadi hos</translation>
+    </message>
+    <message>
+        <source>Can join</source>
+        <translation>Boleh sertai</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n save(s) left out</source>
+        <translation>
+            <numerusform>%n simpanan ditinggalkan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Someone has %1 open, or their PC disconnected while they were playing.</source>
+        <translation>Seseorang sedang membuka %1, atau sambungan PC-nya terputus semasa bermain.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC disconnected while they had %2 open. Anything built since then is only on their PC.</source>
+        <translation>Sambungan PC %1 terputus semasa %2 terbuka di situ. Apa-apa yang dibina selepas itu hanya ada pada PC-nya.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The latest save of %1 is only on %2&apos;s PC. The one on this PC is %n save(s) older.</source>
+        <translation>
+            <numerusform>Simpanan terkini %1 hanya ada pada PC %2. Yang ada pada PC ini ketinggalan %n simpanan.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Continue without the latest save?</source>
+        <translation>Teruskan tanpa simpanan terkini?</translation>
+    </message>
+    <message>
+        <source>Continue without %1&apos;s latest save?</source>
+        <translation>Teruskan tanpa simpanan terkini %1?</translation>
+    </message>
+    <message>
+        <source>If you continue now, everyone continues from the save on this PC. Theirs isn&apos;t lost. It becomes a separate world.</source>
+        <translation>Jika anda teruskan sekarang, semua orang menyambung daripada simpanan pada PC ini. Simpanan pada PC yang satu lagi tidak hilang, tetapi menjadi dunia berasingan.</translation>
+    </message>
+    <message>
+        <source>You can undo this for 30 days.</source>
+        <translation>Ini boleh dibuat asal dalam masa 30 hari.</translation>
+    </message>
+    <message>
+        <source>Continue without it</source>
+        <translation>Teruskan tanpanya</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>%1 invited you to this world</source>
+        <translation>%1 menjemput anda ke dunia ini</translation>
+    </message>
+    <message>
+        <source>Finish setup to host it</source>
+        <translation>Selesaikan persediaan untuk menjadi hos</translation>
+    </message>
+    <message>
+        <source>Its instance is missing</source>
+        <translation>Instancenya tiada</translation>
+    </message>
+    <message>
+        <source>Not in an instance yet</source>
+        <translation>Belum ada dalam mana-mana instance</translation>
+    </message>
+    <message>
+        <source>It&apos;s free</source>
+        <translation>Boleh dimainkan</translation>
+    </message>
+    <message>
+        <source>Downloading, %1%</source>
+        <translation>Memuat turun, %1%</translation>
+    </message>
+    <message>
+        <source>Downloading</source>
+        <translation>Memuat turun</translation>
+    </message>
+    <message>
+        <source>The latest save is in Google Drive</source>
+        <translation>Simpanan terkini ada dalam Google Drive</translation>
+    </message>
+    <message>
+        <source>The latest save is on %1&apos;s PC</source>
+        <translation>Simpanan terkini ada pada PC %1</translation>
+    </message>
+    <message>
+        <source>The latest save isn&apos;t here yet</source>
+        <translation>Simpanan terkini belum sampai ke sini</translation>
+    </message>
+    <message>
+        <source>Someone is playing it</source>
+        <translation>Seseorang sedang memainkannya</translation>
+    </message>
+    <message>
+        <source>%1 is playing it</source>
+        <translation>%1 sedang memainkannya</translation>
+    </message>
+    <message>
+        <source>%1&apos;s PC disconnected while playing</source>
+        <translation>Sambungan PC %1 terputus semasa bermain</translation>
+    </message>
+    <message>
+        <source>The folder with your latest save is missing</source>
+        <translation>Folder yang mengandungi simpanan terkini anda sudah tiada</translation>
+    </message>
+    <message>
+        <source>Something is wrong with its folder</source>
+        <translation>Ada masalah dengan foldernya</translation>
+    </message>
+    <message>
+        <source>Sending to %1</source>
+        <translation>Menghantar kepada %1</translation>
+    </message>
+    <message>
+        <source>Sending to %1, %2</source>
+        <translation>Menghantar kepada %1, %2</translation>
+    </message>
+    <message>
+        <source>Your Google Drive is full, so friends can only host while your PC is on.</source>
+        <translation>Google Drive anda penuh, jadi rakan hanya boleh menjadi hos semasa PC anda hidup.</translation>
+    </message>
+    <message>
+        <source>Your Google account isn&apos;t allowed to share files, so friends can only host while your PC is on.</source>
+        <translation>Akaun Google anda tidak dibenarkan berkongsi fail, jadi rakan hanya boleh menjadi hos semasa PC anda hidup.</translation>
+    </message>
+    <message>
+        <source>Uploading to your Google Drive</source>
+        <translation>Memuat naik ke Google Drive anda</translation>
+    </message>
+    <message>
+        <source>Uploading to your Google Drive, %1</source>
+        <translation>Memuat naik ke Google Drive anda, %1</translation>
+    </message>
+    <message>
+        <source>You can host it when no one else is playing, or only join when someone has it open. If you host, a copy is saved on this PC.</source>
+        <translation>Anda boleh menjadi hos semasa tiada orang lain bermain, atau hanya sertai semasa ada yang membukanya. Jika anda menjadi hos, satu salinan disimpan pada PC ini.</translation>
+    </message>
+    <message>
+        <source>You can join whenever someone has it open. No copy is saved on this PC.</source>
+        <translation>Anda boleh sertai bila-bila masa ada yang membukanya. Tiada salinan disimpan pada PC ini.</translation>
+    </message>
+    <message>
+        <source>It was deleted or moved. Your earlier saves are safe.</source>
+        <translation>Ia sudah dipadam atau dipindahkan. Simpanan anda yang terdahulu masih selamat.</translation>
+    </message>
+    <message>
+        <source>With Google Drive you can play when everyone else is offline.</source>
+        <translation>Dengan Google Drive, anda boleh bermain semasa semua orang lain luar talian.</translation>
+    </message>
+    <message>
+        <source>The others get it when Portal is back online.</source>
+        <translation>Yang lain menerimanya apabila Portal kembali dalam talian.</translation>
+    </message>
+    <message>
+        <source>You can join when someone opens it.</source>
+        <translation>Anda boleh sertai apabila ada yang membukanya.</translation>
+    </message>
+    <message>
+        <source>You and %1 aren&apos;t friends on Portal yet.</source>
+        <translation>Anda dan %1 belum menjadi rakan di Portal.</translation>
+    </message>
+    <message>
+        <source>You can continue without it from %1.</source>
+        <translation>Anda boleh menyambung tanpanya mulai %1.</translation>
+    </message>
+    <message>
+        <source>You can open it once a friend who has the key is online with you.</source>
+        <translation>Anda boleh membukanya apabila rakan yang ada kunci berada dalam talian bersama anda.</translation>
+    </message>
+    <message>
+        <source>You appear offline, so Portal can&apos;t get it from your friends.</source>
+        <translation>Anda kelihatan luar talian, jadi Portal tidak boleh mendapatkannya daripada rakan anda.</translation>
+    </message>
+    <message>
+        <source>You and %1 aren&apos;t friends on Portal, so it can&apos;t come from their PC.</source>
+        <translation>Anda dan %1 bukan rakan di Portal, jadi ia tidak boleh diambil dari PC mereka.</translation>
+    </message>
+    <message>
+        <source>It downloads when you&apos;re both online.</source>
+        <translation>Ia dimuat turun apabila anda berdua dalam talian.</translation>
+    </message>
+    <message>
+        <source>Nobody has played it yet.</source>
+        <translation>Belum ada sesiapa bermain di dalamnya.</translation>
+    </message>
+    <message>
+        <source>You played last, on %1.</source>
+        <translation>Anda bermain paling akhir, pada %1.</translation>
+    </message>
+    <message>
+        <source>%1 played last, on %2.</source>
+        <translation>%1 bermain paling akhir, pada %2.</translation>
+    </message>
+    <message>
+        <source>Add %1 as a friend</source>
+        <translation>Tambah %1 sebagai rakan</translation>
+    </message>
+    <message>
+        <source>Continue without it...</source>
+        <translation>Teruskan tanpanya…</translation>
+    </message>
+    <message>
+        <source>Join and host</source>
+        <translation>Sertai dan jadi hos</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>Terima</translation>
+    </message>
+    <message>
+        <source>Connect Google Drive...</source>
+        <translation>Sambung Google Drive…</translation>
+    </message>
+    <message>
+        <source>Choose an instance...</source>
+        <translation>Pilih instance…</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Main</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Sertai</translation>
+    </message>
+    <message>
+        <source>Play anyway...</source>
+        <translation>Main juga…</translation>
+    </message>
+    <message>
+        <source>Choose...</source>
+        <translation>Pilih…</translation>
+    </message>
+    <message>
+        <source>Check again</source>
+        <translation>Semak lagi</translation>
+    </message>
+    <message>
+        <source>Invited to host, no answer yet</source>
+        <translation>Dijemput menjadi hos, belum menjawab</translation>
+    </message>
+    <message>
+        <source>Invited to join, no answer yet</source>
+        <translation>Dijemput menyertai, belum menjawab</translation>
+    </message>
+    <message>
+        <source>Has it open now</source>
+        <translation>Sedang membukanya</translation>
+    </message>
+    <message>
+        <source>Has no copy yet</source>
+        <translation>Belum ada salinan</translation>
+    </message>
+    <message>
+        <source>Has the latest save</source>
+        <translation>Ada simpanan terkini</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n save(s) behind</source>
+        <translation>
+            <numerusform>Ketinggalan %n simpanan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No access</source>
+        <translation>Tiada akses</translation>
+    </message>
+    <message>
+        <source>Play %1 without Portal?</source>
+        <translation>Main %1 tanpa Portal?</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t check if someone else is playing it. If no one is, your progress syncs when Portal is back online. If someone is, yours becomes a separate world.</source>
+        <translation>Portal tidak dapat menyemak sama ada orang lain sedang memainkannya. Jika tiada, kemajuan anda disegerakkan apabila Portal kembali dalam talian. Jika ada, dunia anda menjadi dunia berasingan.</translation>
+    </message>
+    <message>
+        <source>Play anyway</source>
+        <translation>Main juga</translation>
+    </message>
+    <message>
+        <source>Use this save, or go back to the one before it? If you use it, everyone continues from it. If you go back, it stays on this PC as a separate world.</source>
+        <translation>Guna simpanan ini, atau kembali kepada yang sebelumnya? Jika anda menggunakannya, semua orang menyambung daripadanya. Jika anda kembali, simpanan ini kekal pada PC ini sebagai dunia berasingan.</translation>
+    </message>
+    <message>
+        <source>Portal checked this save and found:</source>
+        <translation>Portal menyemak simpanan ini dan mendapati:</translation>
+    </message>
+    <message>
+        <source>Minecraft closed unexpectedly in %1</source>
+        <translation>Minecraft tertutup secara tiba-tiba dalam %1</translation>
+    </message>
+    <message>
+        <source>Use this save</source>
+        <translation>Guna simpanan ini</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>Kembali</translation>
+    </message>
+    <message>
+        <source>Restore an earlier save?</source>
+        <translation>Pulihkan simpanan terdahulu?</translation>
+    </message>
+    <message>
+        <source>%1 goes back to how it was on %2, for everyone. The newer saves stay on this PC for now, so you can undo this.</source>
+        <translation>%1 kembali seperti pada %2, untuk semua orang. Simpanan yang lebih baharu kekal pada PC ini buat masa ini, jadi anda boleh membatalkannya.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Pulihkan</translation>
+    </message>
+    <message numerus="yes">
+        <source>Restore %n save(s)?</source>
+        <translation>
+            <numerusform>Undurkan %n simpanan?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 goes back to where it was before someone continued without it, for everyone. What was played since is kept too, so you can undo this.</source>
+        <translation>%1 kembali kepada keadaan sebelum seseorang meneruskan tanpanya, untuk semua orang. Apa yang dimainkan selepas itu juga disimpan, jadi anda boleh membuat asal.</translation>
+    </message>
+    <message>
+        <source>It stays on your PC as your own world. Friends who can host keep their copy, and Portal can&apos;t delete it from their PCs.</source>
+        <translation>Dunia ini kekal pada PC anda sebagai dunia anda sendiri. Rakan yang boleh jadi hos mengekalkan salinan mereka, dan Portal tidak boleh memadamnya daripada PC mereka.</translation>
+    </message>
+    <message>
+        <source>There is no copy of it on this PC.</source>
+        <translation>Tiada salinannya pada PC ini.</translation>
+    </message>
+    <message>
+        <source>Your copy in Google Drive stays for 30 days.</source>
+        <translation>Salinan anda dalam Google Drive kekal selama 30 hari.</translation>
+    </message>
+    <message>
+        <source>Stop sharing %1?</source>
+        <translation>Berhenti berkongsi %1?</translation>
+    </message>
+    <message>
+        <source>Stop sharing</source>
+        <translation>Berhenti berkongsi</translation>
+    </message>
+    <message>
+        <source>Leave %1?</source>
+        <translation>Keluar daripada %1?</translation>
+    </message>
+    <message>
+        <source>The others keep playing without you. You can keep your copy as your own world or delete it.</source>
+        <translation>Yang lain terus bermain tanpa anda. Anda boleh menyimpan salinan anda sebagai dunia sendiri atau memadamnya.</translation>
+    </message>
+    <message>
+        <source>The others keep playing without you. %1 can add you again.</source>
+        <translation>Yang lain terus bermain tanpa anda. %1 boleh menambah anda semula.</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Keluar</translation>
+    </message>
+    <message>
+        <source>%1 is no longer shared with you</source>
+        <translation>%1 tidak lagi dikongsi dengan anda</translation>
+    </message>
+    <message>
+        <source>You can keep the copy on this PC as your own world in Singleplayer, or delete it. Deleting it can&apos;t be undone.</source>
+        <translation>Anda boleh menyimpan salinan pada PC ini sebagai dunia sendiri dalam Ekapemain, atau memadamnya. Pemadaman tidak boleh dibuat asal.</translation>
+    </message>
+    <message>
+        <source>Keep as my own world</source>
+        <translation>Simpan sebagai dunia saya sendiri</translation>
+    </message>
+    <message>
+        <source>Delete it</source>
+        <translation>Padam</translation>
+    </message>
+    <message>
+        <source>%1 is no longer shared with you. There is no copy of it on this PC.</source>
+        <translation>%1 tidak lagi dikongsi dengan anda. Tiada salinannya pada PC ini.</translation>
+    </message>
+    <message>
+        <source>%1 needs the same pack</source>
+        <translation>%1 memerlukan pack yang sama</translation>
+    </message>
+    <message>
+        <source>You have the same mods, but different pack scripts and default settings, and those change the rules of the world. Portal can&apos;t copy them from another PC, so get the same version of the pack as the others.</source>
+        <translation>Mod anda sama, tetapi skrip pack dan tetapan lalainya berbeza, dan itu mengubah peraturan dunia ini. Portal tidak boleh menyalinnya daripada PC lain, jadi dapatkan versi pack yang sama dengan yang lain.</translation>
+    </message>
+    <message>
+        <source>If you changed them on purpose, you can still play, but the others need the same changes to open it.</source>
+        <translation>Jika anda sengaja mengubahnya, anda masih boleh bermain, tetapi yang lain memerlukan perubahan yang sama untuk membukanya.</translation>
+    </message>
+    <message>
+        <source>Create an instance for it</source>
+        <translation>Cipta instance untuknya</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>the same pack</source>
+        <translation>pack yang sama</translation>
+    </message>
+    <message>
+        <source>same version and mod loader</source>
+        <translation>versi dan mod loader yang sama</translation>
+    </message>
+    <message>
+        <source>same version, another mod loader</source>
+        <translation>versi sama, mod loader lain</translation>
+    </message>
+    <message>
+        <source>It&apos;s added to your own worlds in the instance you choose, and nothing that&apos;s there is replaced.</source>
+        <translation>Ia ditambah ke dunia anda sendiri dalam instance yang anda pilih, dan tiada apa-apa di sana digantikan.</translation>
+    </message>
+    <message>
+        <source>The world is added to the instance you choose. If the mods don&apos;t match, Portal sets up a separate instance with the right ones.</source>
+        <translation>Dunia ditambah ke instance yang anda pilih. Jika mod tidak sepadan, Portal menyediakan instance berasingan dengan mod yang betul.</translation>
+    </message>
+    <message>
+        <source>Choose an instance for %1</source>
+        <translation>Pilih instance untuk %1</translation>
+    </message>
+    <message>
+        <source>It runs %1.</source>
+        <translation>Ia menggunakan %1.</translation>
     </message>
 </context>
 <context>
@@ -56247,6 +58930,29 @@ Teruskan?</numerusform>
     </message>
 </context>
 <context>
+    <name>SkinHistoryDialog</name>
+    <message>
+        <source>Skin History</source>
+        <translation>Sejarah skin</translation>
+    </message>
+    <message>
+        <source>Add to my skins</source>
+        <translation>Tambah ke skin saya</translation>
+    </message>
+    <message>
+        <source>Nothing here yet. Portal remembers every skin you wear from now on.</source>
+        <translation>Belum ada apa-apa di sini. Portal mengingati setiap skin yang anda pakai mulai sekarang.</translation>
+    </message>
+    <message>
+        <source>Skins this account has worn.</source>
+        <translation>Skin yang pernah dipakai akaun ini.</translation>
+    </message>
+    <message>
+        <source>Skins %1 has worn.</source>
+        <translation>Skin yang pernah dipakai %1.</translation>
+    </message>
+</context>
+<context>
     <name>SkinHistoryList</name>
     <message>
         <source>this account</source>
@@ -56437,6 +59143,14 @@ Teruskan?</numerusform>
     <message>
         <source>F2</source>
         <translation>F2</translation>
+    </message>
+    <message>
+        <source>History...</source>
+        <translation>Sejarah…</translation>
+    </message>
+    <message>
+        <source>Every skin you have worn, to use one again</source>
+        <translation>Semua skin yang pernah anda pakai, untuk dipakai semula</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -57122,6 +59836,17 @@ Teruskan?</translation>
     <message>
         <source>Done</source>
         <translation>Selesai</translation>
+    </message>
+</context>
+<context>
+    <name>StatsDialog</name>
+    <message>
+        <source>Statistics</source>
+        <translation>Statistik</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
     </message>
 </context>
 <context>
@@ -57940,6 +60665,239 @@ Teruskan?</translation>
     </message>
 </context>
 <context>
+    <name>StatsView</name>
+    <message>
+        <source>Deleted instance</source>
+        <translation>Instance yang dipadam</translation>
+    </message>
+    <message>
+        <source>&amp;Show:</source>
+        <translation>&amp;Tunjukkan:</translation>
+    </message>
+    <message>
+        <source>All instances</source>
+        <translation>Semua instance</translation>
+    </message>
+    <message>
+        <source>Total play time:</source>
+        <translation>Jumlah masa bermain:</translation>
+    </message>
+    <message>
+        <source>Last played:</source>
+        <translation>Terakhir dimainkan:</translation>
+    </message>
+    <message>
+        <source>Today:</source>
+        <translation>Hari ini:</translation>
+    </message>
+    <message>
+        <source>Last session:</source>
+        <translation>Sesi terakhir:</translation>
+    </message>
+    <message>
+        <source>Last 30 days:</source>
+        <translation>30 hari lepas:</translation>
+    </message>
+    <message>
+        <source>Longest session:</source>
+        <translation>Sesi paling lama:</translation>
+    </message>
+    <message>
+        <source>Sessions:</source>
+        <translation>Sesi:</translation>
+    </message>
+    <message>
+        <source>Days in a row:</source>
+        <translation>Hari berturut-turut:</translation>
+    </message>
+    <message>
+        <source>Days played:</source>
+        <translation>Hari bermain:</translation>
+    </message>
+    <message>
+        <source>Crashes:</source>
+        <translation>Ranap:</translation>
+    </message>
+    <message>
+        <source>Last 30 days</source>
+        <translation>30 hari lepas</translation>
+    </message>
+    <message>
+        <source>Last 12 weeks</source>
+        <translation>12 minggu lepas</translation>
+    </message>
+    <message>
+        <source>Last 12 months</source>
+        <translation>12 bulan lepas</translation>
+    </message>
+    <message>
+        <source>Time the chart shows</source>
+        <translation>Tempoh carta</translation>
+    </message>
+    <message>
+        <source>Play Time</source>
+        <translation>Masa bermain</translation>
+    </message>
+    <message>
+        <source>Instance</source>
+        <translation>Instance</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Masa</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>Sesi</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Kali terakhir dimainkan</translation>
+    </message>
+    <message>
+        <source>Double-click an instance to see its own statistics.</source>
+        <translation>Klik dua kali pada instance untuk melihat statistiknya sendiri.</translation>
+    </message>
+    <message>
+        <source>Instances</source>
+        <translation>Instance</translation>
+    </message>
+    <message>
+        <source>World or server</source>
+        <translation>Dunia atau server</translation>
+    </message>
+    <message>
+        <source>Mined</source>
+        <translation>Dilombong</translation>
+    </message>
+    <message>
+        <source>Placed</source>
+        <translation>Diletakkan</translation>
+    </message>
+    <message>
+        <source>Mobs killed</source>
+        <translation>Mob dibunuh</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>Kematian</translation>
+    </message>
+    <message>
+        <source>Distance</source>
+        <translation>Jarak</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Kemajuan</translation>
+    </message>
+    <message>
+        <source>Most mined</source>
+        <translation>Paling banyak digali</translation>
+    </message>
+    <message>
+        <source>Most placed</source>
+        <translation>Paling banyak diletakkan</translation>
+    </message>
+    <message>
+        <source>Most crafted</source>
+        <translation>Paling banyak dibuat</translation>
+    </message>
+    <message>
+        <source>Most used</source>
+        <translation>Paling banyak digunakan</translation>
+    </message>
+    <message>
+        <source>Most worn out</source>
+        <translation>Paling banyak dirosakkan</translation>
+    </message>
+    <message>
+        <source>Most picked up</source>
+        <translation>Paling banyak dikutip</translation>
+    </message>
+    <message>
+        <source>Most dropped</source>
+        <translation>Paling banyak dijatuhkan</translation>
+    </message>
+    <message>
+        <source>Most killed</source>
+        <translation>Paling banyak dibunuh</translation>
+    </message>
+    <message>
+        <source>Killed by</source>
+        <translation>Dibunuh oleh</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nama</translation>
+    </message>
+    <message>
+        <source>Count</source>
+        <translation>Jumlah</translation>
+    </message>
+    <message>
+        <source>Worlds and Servers</source>
+        <translation>Dunia dan server</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>Belum ada</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Belum pernah</translation>
+    </message>
+    <message>
+        <source>%1, on %2</source>
+        <translation>%1, pada %2</translation>
+    </message>
+    <message>
+        <source>%1 (most: %2)</source>
+        <translation>%1 (paling banyak: %2)</translation>
+    </message>
+    <message>
+        <source>Nothing has been played yet. How long and when you play shows up here.</source>
+        <translation>Belum ada yang dimainkan. Berapa lama dan bila anda bermain muncul di sini.</translation>
+    </message>
+    <message>
+        <source>This instance has not been played yet.</source>
+        <translation>Instance ini belum dimainkan.</translation>
+    </message>
+    <message>
+        <source>Play time is not being recorded. You can turn it on in the settings, under Minecraft.</source>
+        <translation>Masa bermain tidak direkodkan. Anda boleh menghidupkannya dalam tetapan, di bawah Minecraft.</translation>
+    </message>
+    <message>
+        <source>The play history file could not be read, so earlier sessions are missing.</source>
+        <translation>Fail sejarah permainan tidak dapat dibaca, jadi sesi terdahulu tiada.</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Reading your worlds...</source>
+        <translation>Membaca dunia anda…</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own counts for each world show up here once you have played in one.</source>
+        <translation>Kiraan Minecraft sendiri untuk setiap dunia muncul di sini selepas anda bermain dalam satu dunia.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n world(s) could not be read.</source>
+        <translation>
+            <numerusform>%n dunia tidak dapat dibaca.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>in %1</source>
+        <translation>dalam %1</translation>
+    </message>
+    <message>
+        <source>in all of them together</source>
+        <translation>dalam semuanya sekali</translation>
+    </message>
+</context>
+<context>
     <name>StatsWords</name>
     <message>
         <source>Under a minute</source>
@@ -58395,6 +61353,219 @@ Teruskan?</translation>
     <message>
         <source>Servers are not counted: this instance starts without the Portal agent.</source>
         <translation>Server tidak dikira: instance ini dilancarkan tanpa ejen Portal.</translation>
+    </message>
+</context>
+<context>
+    <name>StoragePage</name>
+    <message>
+        <source>&amp;Measure again</source>
+        <translation>Ukur lagi</translation>
+    </message>
+    <message>
+        <source>&amp;Clear caches...</source>
+        <translation>&amp;Kosongkan cache…</translation>
+    </message>
+    <message>
+        <source>Kept on this PC</source>
+        <translation>Disimpan pada PC ini</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Saiz</translation>
+    </message>
+    <message>
+        <source>Instances</source>
+        <translation>Instance</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nama</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Kali terakhir dimainkan</translation>
+    </message>
+    <message>
+        <source>&amp;Archive</source>
+        <translation>Arkib</translation>
+    </message>
+    <message>
+        <source>Pack the instance into one file and take it out of your library. You can restore it at any time.</source>
+        <translation>Memasukkan instance ke dalam satu fail dan mengeluarkannya daripada pustaka. Anda boleh memulihkannya bila-bila masa.</translation>
+    </message>
+    <message>
+        <source>&amp;Restore</source>
+        <translation>Pulihkan</translation>
+    </message>
+    <message>
+        <source>Put an archived instance back into your library.</source>
+        <translation>Mengembalikan instance yang diarkibkan ke pustaka anda.</translation>
+    </message>
+    <message>
+        <source>Move to &amp;trash...</source>
+        <translation>Alihkan ke &amp;Tong Sampah…</translation>
+    </message>
+    <message>
+        <source>Shared files</source>
+        <translation>Fail dikongsi</translation>
+    </message>
+    <message>
+        <source>Look for &amp;duplicates</source>
+        <translation>Cari &amp;pendua</translation>
+    </message>
+    <message>
+        <source>Check &amp;files</source>
+        <translation>Semak fail</translation>
+    </message>
+    <message>
+        <source>Checks every stored file for damage and downloads damaged ones again.</source>
+        <translation>Memeriksa kerosakan pada setiap fail yang disimpan dan memuat turun semula yang rosak.</translation>
+    </message>
+    <message>
+        <source>Clean up a&amp;utomatically</source>
+        <translation>Bersihkan secara automatik</translation>
+    </message>
+    <message>
+        <source>Deletes old downloads, and Minecraft and Java versions none of your instances has needed for two weeks.
+They are downloaded again if needed.</source>
+        <translation>Memadam muat turun lama, serta versi Minecraft dan Java yang tidak diperlukan mana-mana instance selama dua minggu.
+Semuanya dimuat turun semula jika perlu.</translation>
+    </message>
+    <message>
+        <source>Move to trash?</source>
+        <translation>Alihkan ke Tong Sampah?</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; goes to the trash with its worlds, mods and settings.</source>
+        <translation>“%1” dialihkan ke Tong Sampah bersama dunia, mod dan tetapannya.</translation>
+    </message>
+    <message>
+        <source>Move to trash</source>
+        <translation>Alihkan ke Tong Sampah</translation>
+    </message>
+    <message>
+        <source>Archived %1. %2 freed.</source>
+        <translation>%1 diarkibkan. %2 dikosongkan.</translation>
+    </message>
+    <message>
+        <source>%1 is in your library again.</source>
+        <translation>%1 kembali ke pustaka anda.</translation>
+    </message>
+    <message>
+        <source>%1 is in the trash.</source>
+        <translation>%1 ada dalam Tong Sampah.</translation>
+    </message>
+    <message>
+        <source>Measuring...</source>
+        <translation>Mengukur…</translation>
+    </message>
+    <message>
+        <source>Portal uses %1 on this PC.</source>
+        <translation>Portal menggunakan %1 pada PC ini.</translation>
+    </message>
+    <message>
+        <source>Instances: worlds, mods, resource packs and settings</source>
+        <translation>Instance: dunia, mod, resource pack dan tetapan</translation>
+    </message>
+    <message>
+        <source>Shared files: mods several instances use, and the game&apos;s own files</source>
+        <translation>Fail kongsi: mod yang digunakan beberapa instance dan fail permainan itu sendiri</translation>
+    </message>
+    <message>
+        <source>Caches: can be downloaded again</source>
+        <translation>Cache: boleh dimuat turun semula</translation>
+    </message>
+    <message>
+        <source>Java versions</source>
+        <translation>Versi Java</translation>
+    </message>
+    <message>
+        <source>World backups</source>
+        <translation>Sandaran dunia</translation>
+    </message>
+    <message>
+        <source>Archived instances</source>
+        <translation>Instance yang diarkibkan</translation>
+    </message>
+    <message>
+        <source>%1 (archived)</source>
+        <translation>%1 (diarkibkan)</translation>
+    </message>
+    <message>
+        <source>archived %1</source>
+        <translation>diarkibkan pada %1</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Belum pernah</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Looking through your instances...</source>
+        <translation>Melihat instance anda…</translation>
+    </message>
+    <message>
+        <source>Checking the stored files, %1%...</source>
+        <translation>Memeriksa fail yang disimpan, %1%…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) used by more than one instance are stored once. That saves %1.</source>
+        <translation>
+            <numerusform>%n fail yang digunakan beberapa instance disimpan sekali sahaja. Itu menjimatkan %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Mods that several instances use are stored once. Portal looks for them shortly after it starts.</source>
+        <translation>Mod yang digunakan beberapa instance disimpan sekali sahaja. Portal mencarinya sejurus selepas dimulakan.</translation>
+    </message>
+    <message>
+        <source>Damaged and not found online: %1.</source>
+        <translation>Rosak dan tidak dijumpai dalam talian: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) were damaged. Portal gets good copies.</source>
+        <translation>
+            <numerusform>%n fail rosak. Portal mendapatkan salinan yang elok.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The last check found no damage.</source>
+        <translation>Pemeriksaan terakhir tidak menemui kerosakan.</translation>
+    </message>
+    <message>
+        <source>Clear caches</source>
+        <translation>Kosongkan cache</translation>
+    </message>
+    <message>
+        <source>What should be cleared? Portal downloads what it needs again, so you have to be online the next time you start a game.</source>
+        <translation>Apa yang patut dikosongkan? Portal memuat turun semula apa yang diperlukan, jadi anda mesti dalam talian apabila memulakan permainan nanti.</translation>
+    </message>
+    <message>
+        <source>Downloaded packs and pictures</source>
+        <translation>Pack dan gambar yang dimuat turun</translation>
+    </message>
+    <message>
+        <source>Version lists</source>
+        <translation>Senarai versi</translation>
+    </message>
+    <message>
+        <source>Logs and crash reports older than 30 days</source>
+        <translation>Log dan laporan ranap yang lebih lama daripada 30 hari</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Kosongkan</translation>
+    </message>
+    <message>
+        <source>Storage</source>
+        <translation>Storan</translation>
     </message>
 </context>
 <context>

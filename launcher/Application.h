@@ -201,6 +201,10 @@ class Application : public QApplication {
     /// It still runs the dialogs and flows the new interface has not replaced.
     MainWindow* legacyMainWindow();
     bool usingShell() const { return m_shell != nullptr; }
+    /// What feeds the new window's pages, kept running beside the classic window so it has the same features.
+    /// Null while the new window is the main one.
+    Portal::Window* classicBackend() const { return m_classicBackend; }
+    size_t openWindows() const { return m_openWindows; }
     // The new window is the one this run shows, open or not. False once the classic one took its place.
     bool wantsShell() const { return !m_shellUnavailable; }
     /// Closes every window the launcher has, the new main window included. Used by
@@ -257,6 +261,7 @@ class Application : public QApplication {
     void on_windowClose();
     void shellClosed();
     void shellFailed(const QString& reason);
+    void startClassicBackend();
     void windowsKeepFailing();
     void messageReceived(const QByteArray& message);
     void controllerFinished();
@@ -357,6 +362,7 @@ class Application : public QApplication {
     // A window that was closed and is waiting to be deleted; opening the launcher
     // again before then deletes it first so there is only ever one.
     Portal::Window* m_closingShell = nullptr;
+    Portal::Window* m_classicBackend = nullptr;
     bool m_shellUnavailable = false;
     bool m_shellMinimized = false;
 
