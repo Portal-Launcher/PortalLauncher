@@ -8,6 +8,12 @@
 
         <!-- launcher settings page -->
         <file>scalable/launcher.svg</file>
+        <file>16x16/launcher.png</file>
+        <file>22x22/launcher.png</file>
+        <file>24x24/launcher.png</file>
+        <file>32x32/launcher.png</file>
+        <file>48x48/launcher.png</file>
+        <file>64x64/launcher.png</file>
 
         <!-- technic logo icon -->
         <file>scalable/technic.svg</file>
