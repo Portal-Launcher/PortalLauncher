@@ -84,9 +84,11 @@ Item {
     }
 
     readonly property var skin: Wardrobe.skinById(selectedId)
-    readonly property var lookCape: skin ? Wardrobe.capeById(lookCapeId) : Wardrobe.capeById(Wardrobe.current.capeId)
+    // A cape this account does not have cannot be put on, so the one worn now stays.
+    readonly property string wearCapeId: lookCapeId === "" || Wardrobe.capes.some(c => c.capeId === lookCapeId) ? lookCapeId : Wardrobe.current.capeId
+    readonly property var lookCape: skin ? Wardrobe.capeById(wearCapeId) : Wardrobe.capeById(Wardrobe.current.capeId)
     readonly property bool sameSkinWorn: skin !== null && Wardrobe.current.skinId === skin.skinId && String(Wardrobe.current.file) === String(skin.file)
-    readonly property bool worn: sameSkinWorn && Wardrobe.current.slim === lookSlim && Wardrobe.current.capeId === lookCapeId
+    readonly property bool worn: sameSkinWorn && Wardrobe.current.slim === lookSlim && Wardrobe.current.capeId === wearCapeId
     readonly property string wearState: {
         if (!skin) {
             if (Wardrobe.loading)
@@ -214,6 +216,19 @@ Item {
         search.selectAll()
     }
 
+    function showEverySkin() {
+        search.clear()
+        favoritesOnly = false
+    }
+
+    // Puts a skin on the stage and brings its card into view, whatever the shelf was narrowed down to.
+    function revealSkin(skinId) {
+        tab = "skins"
+        showEverySkin()
+        select(skinId)
+        Qt.callLater(shelf.reveal, skinId)
+    }
+
     function select(skinId) {
         const s = Wardrobe.skinById(skinId)
         if (!s) {
@@ -294,7 +309,7 @@ Item {
             return
         failedId = ""
         wearAsked = skin.skinId
-        Wardrobe.wear(skin.skinId, lookSlim, lookCapeId)
+        Wardrobe.wear(skin.skinId, lookSlim, wearCapeId)
     }
 
     function addFile(file) {
@@ -629,14 +644,16 @@ Item {
         function onSkinAdded(skin) {
             if (page.keeping)
                 return
-            page.tab = "skins"
-            search.clear()
-            page.select(skin.skinId)
-            Qt.callLater(shelf.reveal, skin.skinId)
+            page.revealSkin(skin.skinId)
         }
         function onAddFailed(what, reason) {
             if (linkDialog.opened)
                 return
+            // The bar is only seen above the shelf.
+            if (!page.visible || !page.enabled || page.mode !== "browse" || page.wide || page.tab !== "skins") {
+                App.toast("error", qsTr("%1 was not added").arg(what), reason)
+                return
+            }
             page.problems = page.problems.concat([{ name: what, reason: reason }]).slice(-4)
             problemTimer.restart()
         }
@@ -693,9 +710,7 @@ Item {
             if (actionKey.indexOf("wardrobe.historyBack:") === 0) {
                 page.history.undo(parseInt(actionKey.substring(21)))
             } else if (actionKey.indexOf("wardrobe.showSkin:") === 0) {
-                page.tab = "skins"
-                page.select(actionKey.substring(18))
-                Qt.callLater(shelf.reveal, actionKey.substring(18))
+                page.revealSkin(actionKey.substring(18))
             } else if (actionKey.indexOf("wardrobe.undo:") === 0) {
                 Wardrobe.undoRemove(parseInt(actionKey.substring(14)))
             } else if (actionKey.indexOf("wardrobe.keptEdit:") === 0) {
@@ -800,7 +815,7 @@ Item {
                 compact: page.tight
                 skin: page.skin
                 slim: page.skin ? page.lookSlim : Wardrobe.current.slim
-                capeId: page.skin ? page.lookCapeId : Wardrobe.current.capeId
+                capeId: page.skin ? page.wearCapeId : Wardrobe.current.capeId
                 wearState: page.wearState
                 // The skin is already on the account and only its arms or cape were changed here.
                 wearLabel: page.sameSkinWorn ? qsTr("Apply this change") : qsTr("Wear this skin")
@@ -1288,10 +1303,7 @@ Item {
                     Button {
                         iconName: "x"
                         text: search.text.trim().length > 0 ? qsTr("Clear the filter") : qsTr("Show every skin")
-                        onClicked: {
-                            search.clear()
-                            page.favoritesOnly = false
-                        }
+                        onClicked: page.showEverySkin()
                     }
                 }
 
@@ -1621,8 +1633,7 @@ Item {
         keys: ["text/uri-list", "text/plain"]
         onDropped: event => {
             if (event.hasUrls) {
-                for (const url of event.urls)
-                    page.addFile(url)
+                Wardrobe.addFromFiles(event.urls)
             } else if (event.hasText) {
                 // A player name or a link dragged in as text.
                 const got = Wardrobe.addFromText(event.text)

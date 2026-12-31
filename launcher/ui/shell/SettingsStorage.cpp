@@ -818,7 +818,9 @@ void Storage::measureDelete(const QString& instanceId)
 
 void Storage::reloadArchives()
 {
-    m_archives = PortalSettings::listArchives(PortalSettings::archiveFolder(APPLICATION->dataRoot()), APPLICATION->instances()->primaryDir());
+    // While that folder is not there its name still goes along: a restore then says which one is missing.
+    const QString missing = APPLICATION->instances()->missingMainDir();
+    m_archives = PortalSettings::listArchives(PortalSettings::archiveFolder(APPLICATION->dataRoot()), missing.isEmpty() ? APPLICATION->instances()->primaryDir() : missing);
     // A restore that was cut off leaves gigabytes nobody would find.
     QSet<QString> folders;
     for (const auto& info : std::as_const(m_archives))

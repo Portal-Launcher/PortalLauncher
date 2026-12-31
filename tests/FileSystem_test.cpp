@@ -980,6 +980,23 @@ class FileSystemTest : public QObject {
         QVERIFY(QDir(root.path()).mkdir("Pack"));
         QCOMPARE(FS::DirNameFromString("Pack.", dirs), QString("Pack(1)"));
     }
+
+    // Longer than a folder may be called; on Linux it is the bytes that count.
+    void test_dir_name_from_a_very_long_string()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QStringList dirs{ root.path() };
+        for (const QString& name : { QString(300, QLatin1Char('a')), QString(200, QChar(0x6a21)), QString("a. ").repeated(100) }) {
+            const QString folder = FS::DirNameFromString(name, dirs);
+            QVERIFY(name.startsWith(folder));
+            QVERIFY(folder.size() >= 40);
+            QVERIFY(folder.toUtf8().size() <= 120);
+            QVERIFY(!folder.endsWith(' ') && !folder.endsWith('.'));
+            QVERIFY(QDir(root.path()).mkdir(folder));
+            QCOMPARE(FS::DirNameFromString(name, dirs), folder + "(1)");
+        }
+    }
 };
 
 QTEST_GUILESS_MAIN(FileSystemTest)

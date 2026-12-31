@@ -77,8 +77,6 @@ FocusScope {
             text: qsTr("Library")
             trailingIconName: "arrow-right"
             onClicked: shelf.libraryRequested()
-            Keys.onReturnPressed: clicked()
-            Keys.onEnterPressed: clicked()
             Accessible.onPressAction: clicked()
         }
         HomeArrow {

@@ -109,6 +109,7 @@
 #include "onboarding/FirstRun.h"
 #include "onboarding/FirstRunDefaults.h"
 #include "onboarding/MemoryAdvice.h"
+#include "portalsettings/SettingsChecks.h"
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
 #include "ui/setupwizard/LoginWizardPage.h"
@@ -147,6 +148,7 @@
 #include <QLockFile>
 #include <QNetworkAccessManager>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QStringList>
 #include <QStringLiteral>
 #include <QStyle>
@@ -1334,11 +1336,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("OptimizeSharedPacks", true);
         m_settings->registerSetting("IgnoreJavaCompatibility", false);
         m_settings->registerSetting("IgnoreJavaWizard", false);
-        auto defaultEnableAutoJava = m_settings->get("JavaPath").toString().isEmpty();
-        m_settings->registerSetting("AutomaticJavaSwitch", defaultEnableAutoJava);
-        m_settings->registerSetting("AutomaticJavaDownload", defaultEnableAutoJava);
-        // Enable automatic updates by default if we're downloading Java
-        m_settings->registerSetting("AutomaticJavaUpdate", m_settings->get("AutomaticJavaDownload").toBool());
+        PortalSettings::registerAutomaticJava(*m_settings);
         // Used to reliably determine the true version of Java currently installed via the options above
         m_settings->registerSetting("AutomaticJavaHashes", "{}");
         m_settings->registerSetting("UserAskedAboutAutomaticJavaDownload", false);
@@ -2120,10 +2118,11 @@ void Application::performMainStartupAction()
                     notStarted = noAccountNamed(m_profileToUse);
             }
 
-            if (notStarted.isEmpty())
-                launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch, &notStarted);
+            const bool started = notStarted.isEmpty() && launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse,
+                                                                m_offlineName, m_warmLaunch, &notStarted);
 
-            if (!m_showMainWindow && notStarted.isEmpty()) {
+            // A link that came meanwhile needs the window it opens in.
+            if (started && !m_showMainWindow && m_urlsToImport.isEmpty()) {
                 reachedOpen();  // a game started from a shortcut: no window is wanted
                 return;
             }
@@ -2135,7 +2134,8 @@ void Application::performMainStartupAction()
             qDebug() << "<> Showing window of instance " << m_instanceIdToShowWindowOf;
             showInstanceWindow(inst);
             reachedOpen();
-            return;
+            if (m_urlsToImport.isEmpty())
+                return;
         }
     }
     if (!m_mainWindow && !m_shell) {
@@ -2305,9 +2305,16 @@ void Application::messageReceived(const QByteArray& message)
 
     if (status() != Initialized) {
         bool isLoginAtempt = false;
-        if (command == "import") {
-            QString url = received.args["url"];
-            isLoginAtempt = !url.isEmpty() && normalizeImportUrl(url).scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME;
+        if (command == "import" && !received.args["url"].isEmpty()) {
+            const QUrl url = normalizeImportUrl(received.args["url"]);
+            // The browser's answer to a sign-in in the setup, which waits for it. The links of Portal share its scheme.
+            isLoginAtempt = m_settings && m_accounts && url.scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME && url.host() == QLatin1String("oauth");
+            if (!isLoginAtempt) {
+                // Opened with those from the command line, once there is a window for them (performMainStartupAction).
+                qDebug() << "Received a link while still initializing. It is opened once Portal is.";
+                m_urlsToImport.append(url);
+                return;
+            }
         }
         if (!isLoginAtempt) {
             qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
@@ -2384,7 +2391,7 @@ void Application::messageReceived(const QByteArray& message)
         if (started)
             tell(Cli::Ok, {}, instance);
         else
-            tell(Cli::Failed, QStringLiteral("%1 cannot be started right now.").arg(instance->name()), instance);
+            tell(Cli::Failed, QStringLiteral("%1 cannot be started right now.").arg(instance->name()) + (why.isEmpty() ? QString() : QLatin1Char(' ') + why), instance);
     } else if (command == "release") {
         QString reply;
         const bool released = releaseWarm(received.args["id"], &reply);
@@ -2462,22 +2469,39 @@ bool Application::launch(MinecraftInstance* instance,
                          QString* why)
 {
     QString ignored;
+    // Whoever asks for the reason says it. Nobody else would, so it is said here then.
+    const bool asked = why != nullptr;
     if (!why)
         why = &ignored;
+    const auto refuse = [this, instance, asked, why](const QString& reason) {
+        *why = reason;
+        if (!asked)
+            QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), reason);
+        return false;
+    };
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
-        *why = tr("Portal is updating itself. Play once that is done.");
+        return refuse(tr("Portal is updating itself. Play once that is done."));
     } else if (FolderMove::underWay()) {
         // The game would write to a folder that is being copied.
         qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
-        *why = tr("Your instances are being moved. Play once that is done.");
+        return refuse(tr("Your instances are being moved. Play once that is done."));
+    } else if (m_beingStarted.contains(instance->id()) || (instance->launchController() && !instance->isRunning())) {
+        // A second press while the first is still on its way, or asking something. That one goes on, and this one has
+        // nothing to add: a start in its place would take away the one that is at work.
+        qDebug() << "Not starting" << instance->name() << "again, it is already starting.";
+        return true;
     } else if (instance->canLaunch()) {
+        // The questions below let other events in, and with them another press for the same instance.
+        const QString beingStarted = instance->id();
+        m_beingStarted.insert(beingStarted);
+        const auto begun = qScopeGuard([this, beingStarted] { m_beingStarted.remove(beingStarted); });
         // While a search for a broken mod is open, any start is a test of the half that is on: that half is never
         // updated, pulled over or pushed to friends. A search left behind has its mods switched back on here.
         const bool test = ModHold::live(instance->instanceRoot());
         if (!test) {
-            if (*why = InstanceReady::unsettled(instance); !why->isEmpty())
-                return false;
+            if (const QString left = InstanceReady::unsettled(instance); !left.isEmpty())
+                return refuse(left);
         }
         // Managed packs: when the instance opted in, offer the already-detected
         // pack update right before playing. Declining or failing never blocks
@@ -2501,8 +2525,10 @@ bool Application::launch(MinecraftInstance* instance,
                 if (updateTask.wasSuccessful()) {
                     // The update rebuilds the instance object; launch the fresh
                     // one and let this call end here.
-                    if (auto* fresh = m_instances->getInstanceById(instanceId); fresh && fresh != instance)
-                        return launch(fresh, mode, targetToJoin, accountToUse, offlineName, warm, why);
+                    if (auto* fresh = m_instances->getInstanceById(instanceId); fresh && fresh != instance) {
+                        m_beingStarted.remove(beingStarted);
+                        return launch(fresh, mode, targetToJoin, accountToUse, offlineName, warm, asked ? why : nullptr);
+                    }
                 }
             }
         }
@@ -2510,10 +2536,6 @@ bool Application::launch(MinecraftInstance* instance,
         // Shared instances: joined packs pull the owner's latest changes right
         // before launch; owners with auto-push publish their changes. Failures
         // never block playing what is whole, and nothing runs when signed out.
-        const auto refuse = [this, instance](const QString& why) {
-            QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), why);
-            return false;
-        };
         if (const QString half = InstanceReady::whole(instance); !half.isEmpty())
             return refuse(half);
         if (!test && ModrinthShared::isSignedIn()) {
@@ -2548,7 +2570,10 @@ bool Application::launch(MinecraftInstance* instance,
                 }
             }
         }
-        return startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, warm, false, why) != nullptr;
+        QString reason;
+        if (startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, warm, false, &reason))
+            return true;
+        return refuse(reason);
     } else if (instance->isRunning()) {
         showInstanceWindow(instance, "console");
         return true;
@@ -2556,7 +2581,7 @@ bool Application::launch(MinecraftInstance* instance,
         showInstanceWindow(instance);
         return true;
     }
-    return false;
+    return refuse(tr("Its version files need repairing first."));
 }
 
 LaunchController* Application::startController(MinecraftInstance* instance,
@@ -2572,6 +2597,12 @@ LaunchController* Application::startController(MinecraftInstance* instance,
     if (FolderMove::underWay()) {
         qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
         *why = tr("Your instances are being moved. Play once that is done.");
+        return nullptr;
+    }
+    // Its controller is the start that is on its way. A new one would take its place and end it halfway.
+    if (instance->launchController()) {
+        qWarning() << "Not starting" << instance->name() << "again, it is already starting.";
+        *why = tr("It is already starting.");
         return nullptr;
     }
     // Every start comes through here, so no game ever loads half an update, or half its mods because of a search nobody is
@@ -2645,6 +2676,8 @@ LaunchController* Application::launchQuietly(MinecraftInstance* instance,
         reason = tr("Your instances are being moved. Play once that is done.");
     else if (instance->isRunning())
         reason = tr("It is already running.");
+    else if (m_beingStarted.contains(instance->id()))
+        reason = tr("It is already starting.");
     else if (!instance->canLaunch())
         reason = tr("Its version files need repairing first.");
     else
@@ -2755,6 +2788,8 @@ void Application::controllerFinished()
     auto* instance = controller->instance();
 
     const bool wasSuccessful = controller->wasSuccessful();
+    // Read now: the controller is gone a few lines further on.
+    const QString stoppedAt = controller->stoppedAt();
     // on success, do...
     if (wasSuccessful && instance->settings()->get("AutoCloseConsole").toBool()) {
         if (instance->window() != nullptr) {
@@ -2762,7 +2797,7 @@ void Application::controllerFinished()
         }
     }
     instance->setLaunchController(nullptr);
-    subRunningInstance(id, controller->stoppedAt());
+    subRunningInstance(id, stoppedAt);
     // A test game that outlived its search (the page went to another instance, or the window was closed): nobody
     // else is left to switch its mods back on.
     if (!ModHold::live(instance->instanceRoot()))
@@ -3007,16 +3042,10 @@ InstanceWindow* Application::showInstanceWindow(MinecraftInstance* instance, con
     auto* window = instance->window();
 
     if (window != nullptr) {
-// If the window is minimized, activate and bring it up
-#ifdef Q_OS_MACOS
+        // If the window is minimized, activate and bring it up, maximized if it was
         if (window->isMinimized()) {
             window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
         }
-#else
-        if (window->isMinimized()) {
-            window->showNormal();
-        }
-#endif
 
         window->raise();
         window->activateWindow();
@@ -3058,49 +3087,26 @@ void Application::updateProxySettings(const QString& proxyTypeStr,
                                       const QString& password)
 {
     // Set the application proxy settings.
-    if (proxyTypeStr == "SOCKS5") {
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::Socks5Proxy, addr, port, user, password));
-    } else if (proxyTypeStr == "HTTP") {
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, addr, port, user, password));
-    } else if (proxyTypeStr == "None") {
-        // If we have no proxy set, set no proxy and return.
-        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::NoProxy));
-    } else {
-        // If we have "Default" selected, set Qt to use the system proxy settings.
+    const QNetworkProxy proxy = Net::proxyFor(proxyTypeStr, addr, port, user, password);
+    if (proxy.type() == QNetworkProxy::DefaultProxy)
         QNetworkProxyFactory::setUseSystemConfiguration(true);
-    }
+    else
+        QNetworkProxy::setApplicationProxy(proxy);
+    // Asked for each request, so a system proxy that comes, goes or has exceptions counts from the next one.
+    m_network->setProxy(QNetworkProxy(QNetworkProxy::DefaultProxy));
 
-    qDebug() << "Detecting proxy settings...";
-    QNetworkProxy proxy = QNetworkProxy::applicationProxy();
-    m_network->setProxy(proxy);
-
-    QString proxyDesc;
-    if (proxy.type() == QNetworkProxy::NoProxy) {
-        qDebug() << "Using no proxy is an option!";
-        return;
-    }
     switch (proxy.type()) {
+        case QNetworkProxy::NoProxy:
+            qDebug() << "Proxy: none";
+            break;
         case QNetworkProxy::DefaultProxy:
-            proxyDesc = "Default proxy: ";
-            break;
-        case QNetworkProxy::Socks5Proxy:
-            proxyDesc = "Socks5 proxy: ";
-            break;
-        case QNetworkProxy::HttpProxy:
-            proxyDesc = "HTTP proxy: ";
-            break;
-        case QNetworkProxy::HttpCachingProxy:
-            proxyDesc = "HTTP caching: ";
-            break;
-        case QNetworkProxy::FtpCachingProxy:
-            proxyDesc = "FTP caching: ";
+            qDebug() << "Proxy: the system's";
             break;
         default:
-            proxyDesc = "DERP proxy: ";
+            qDebug().noquote() << (proxy.type() == QNetworkProxy::Socks5Proxy ? "Proxy: SOCKS5" : "Proxy: HTTP")
+                               << QStringLiteral("%1:%2").arg(proxy.hostName()).arg(proxy.port());
             break;
     }
-    proxyDesc += QString("%1:%2").arg(proxy.hostName()).arg(proxy.port());
-    qDebug() << proxyDesc;
 }
 
 HttpMetaCache* Application::metacache()

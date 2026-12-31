@@ -3,6 +3,8 @@
 
 #include <QString>
 
+class SettingsObject;
+
 // What can be wrong with a value the settings page holds, worked out without
 // asking anyone: a folder or a program that is not where the setting says, a
 // drive that is not plugged in. These go to the disk, so the page asks them on
@@ -41,5 +43,9 @@ PathState fileState(const QString& path);
 // The update check runs every so many hours; the updater keeps seconds.
 int intervalHours(double seconds);
 double intervalSeconds(int hours);
+
+// The switches of automatic Java, on unless someone turned them off. A folder from another launcher can name
+// a Java and say nothing about them: there they are off, and written down as that, so the default stays the same.
+void registerAutomaticJava(SettingsObject& settings);
 
 }  // namespace PortalSettings

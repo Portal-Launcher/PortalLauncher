@@ -44,6 +44,7 @@
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
+#include "minecraft/runtime/JvmFlags.h"
 
 #if defined(Q_OS_LINUX) && defined(ENABLE_GAMEMODE)
 #include "gamemode_client.h"
@@ -58,8 +59,8 @@ LauncherPartLaunch::LauncherPartLaunch(LaunchTask* parent)
         static const QRegularExpression s_settingUser(".*Setting user.+", QRegularExpression::CaseInsensitiveOption);
         std::shared_ptr<QMetaObject::Connection> connection{ new QMetaObject::Connection };
         *connection =
-            connect(&m_process, &LoggedProcess::log, this, [connection](const QStringList& lines, [[maybe_unused]] MessageLevel level) {
-                qDebug() << lines;
+            connect(&m_process, &LoggedProcess::log, this, [this, connection](const QStringList& lines, [[maybe_unused]] MessageLevel level) {
+                qDebug().noquote() << m_parent->censorPrivateInfo(lines.join(QLatin1Char('\n')));
                 if (lines.filter(s_settingUser).length() != 0) {
                     APPLICATION->closeInterface();
                     disconnect(*connection);
@@ -114,7 +115,14 @@ void LauncherPartLaunch::executeTask()
     }
 
     m_launchScript = instance->createLaunchScript(m_session, m_targetToJoin);
-    QStringList args = instance->javaArguments();
+    bool heapLowered = false;
+    QStringList args = instance->javaArguments(&heapLowered);
+    if (heapLowered) {
+        emit logLine(tr("This Java is 32-bit and cannot take as much memory as it was given, so the game gets %1 MB. A 64-bit Java can take all of it.")
+                             .arg(Runtime::heapLimitMiB(args)) +
+                         QLatin1Char('\n'),
+                     MessageLevel::Warning);
+    }
     QString allArgs = args.join(" ");
     emit logLine("Java arguments:\n  " + m_parent->censorPrivateInfo(allArgs) + "\n", MessageLevel::Launcher);
 
@@ -150,7 +158,7 @@ void LauncherPartLaunch::executeTask()
 #endif
     args << "org.prismlauncher.EntryPoint";
 
-    qDebug() << args.join(' ');
+    qDebug().noquote() << m_parent->censorPrivateInfo(args.join(' '));
 
     QString wrapperCommandStr = instance->getWrapperCommand().trimmed();
     if (!wrapperCommandStr.isEmpty()) {

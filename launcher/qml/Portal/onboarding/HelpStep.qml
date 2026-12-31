@@ -20,6 +20,12 @@ SetupStep {
     onSaidNoChanged: if (saidNo) agree.checked = false
     Component.onCompleted: if (saidNo) agree.checked = false
 
+    // Called by the flow once the step is on screen. It is built ahead of that, and a question nobody
+    // has seen yet still has the note in the window to ask it.
+    function arrived() {
+        Together.helpTold() // not asked a second time by the note
+    }
+
     // The words were read here, so the note in the window does not come as well.
     function keep() {
         const on = agree.checked // read before anything is told: what changes in Together must have no say in it

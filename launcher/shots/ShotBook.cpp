@@ -45,6 +45,20 @@ Place::Kind kindOf(const QString& word)
     return Place::Kind::None;
 }
 
+// A world's name as a game on Java 17 or older could write it into its log: in the letters of the PC's own encoding, with a
+// question mark for every other one.
+QString inThisPcsLetters(const QString& name)
+{
+    QString out;
+    for (qsizetype i = 0; i < name.size();) {
+        const qsizetype size = i + 1 < name.size() && name.at(i).isHighSurrogate() && name.at(i + 1).isLowSurrogate() ? 2 : 1;
+        const QString letter = name.mid(i, size);
+        out += QString::fromLocal8Bit(letter.toLocal8Bit()) == letter ? letter : QStringLiteral("?");
+        i += size;
+    }
+    return out;
+}
+
 // What the game calls a new world until somebody gives it a name, in the languages most people play in.
 bool everyWorldsName(const QString& name)
 {
@@ -91,6 +105,11 @@ bool Book::take(const QByteArray& data)
         if (kept.place.kind != Place::Kind::None && !m_places.contains(it.key()))
             m_places.insert(it.key(), kept);
     }
+    // Up to 2.3.0 every log was read as UTF-8, and a name in another encoding came out broken. The logs that are still there
+    // say it right, so they are read again, once.
+    if (!root.value("anyEncoding").toBool() &&
+        std::any_of(m_places.cbegin(), m_places.cend(), [](const Kept& kept) { return kept.place.name.contains(QChar(QChar::ReplacementCharacter)); }))
+        readAgain();
     const QJsonObject logs = root.value("logs").toObject();
     for (auto it = logs.begin(); it != logs.end(); ++it) {
         const QJsonObject log = it->toObject();
@@ -144,6 +163,7 @@ void Book::star(const QStringList& paths, bool on)
 std::optional<Book::World> Book::worldOf(const QString& name, qint64 taken, const QList<World>& worlds, const QHash<QString, QList<Former>>& formerNames, qint64 left, const QSet<QString>& gone)
 {
     std::optional<World> found;
+    bool blurred = false;
     for (const World& world : worlds) {
         // What it was called when the picture was taken: the first of its names that had not ended by then.
         QString then = world.name;
@@ -154,16 +174,19 @@ std::optional<Book::World> Book::worldOf(const QString& name, qint64 taken, cons
                 break;
             }
         }
-        if (then != name)
+        const bool same = then == name;
+        if (!same && (!name.contains(QLatin1Char('?')) || inThisPcsLetters(then) != name))
             continue;
         if (found)
             return std::nullopt;
         found = world;
+        // Question marks for letters fit many names, also that of a world which is gone.
+        blurred = !same;
     }
     // Without knowing which world it is and when it was made and played, it could be another one of the same name.
     if (!found || found->seed.isEmpty() || found->made <= 0 || taken + kSlack < found->made || taken > found->lastPlayed + kSlack)
         return std::nullopt;
-    if ((everyWorldsName(name) || gone.contains(name)) && (left <= 0 || qAbs(left - found->lastPlayed) > kSameSave))
+    if ((blurred || everyWorldsName(name) || gone.contains(name)) && (left <= 0 || qAbs(left - found->lastPlayed) > kSameSave))
         return std::nullopt;
     return found;
 }
@@ -313,7 +336,7 @@ QString Book::save()
         seeds.sort();
         met.insert(it.key(), QJsonArray::fromStringList(seeds));
     }
-    const QJsonObject root{ { "formatVersion", kFormat }, { "favorites", QJsonArray::fromStringList(starred) }, { "places", places }, { "logs", logs }, { "formerNames", former }, { "worlds", met }, { "worldPictures", chosen } };
+    const QJsonObject root{ { "formatVersion", kFormat }, { "anyEncoding", true }, { "favorites", QJsonArray::fromStringList(starred) }, { "places", places }, { "logs", logs }, { "formerNames", former }, { "worlds", met }, { "worldPictures", chosen } };
     const QString why = m_file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
     if (why.isEmpty())
         m_unstarred.clear();

@@ -31,6 +31,7 @@
 #include "InstanceDetail.h"
 #include "InstanceGoodSets.h"
 #include "InstanceItem.h"
+#include "InstanceList.h"
 #include "InstancePackNotes.h"
 #include "LibraryView.h"
 #include "ShellAccounts.h"
@@ -49,6 +50,7 @@
 #include "WindowPlace.h"
 #include "HomeFeed.h"
 #include "skin/SkinTypes.h"
+#include "ServerCopies.h"
 #include "SettingsBackend.h"
 #include "SettingsRuntime.h"
 #include "SettingsStorage.h"
@@ -252,6 +254,8 @@ void Window::makeBackend()
     m_activity = new Activity(this);
     m_store = new Store(FS::PathCombine(APPLICATION->dataRoot(), "portal-library.json"), this);
     m_library = new Library(m_store, this);
+    // From the start: a private server may still have to leave the list of a game that was open when Portal closed.
+    ServerCopies::of(m_library);
     m_app = new App(m_library, this);
     m_accounts = new Accounts(m_app, this);
     m_catalog = new Catalog(m_library, this);
@@ -374,6 +378,11 @@ bool Window::loadScene()
     }
 #endif
     waitForUploads(m_window);
+    // Logging off or shutting down closes no window, so its place is kept here, while it still shows.
+    connect(qGuiApp, &QGuiApplication::commitDataRequest, this, [this](QSessionManager&) {
+        if (m_window && m_window->isVisible())
+            saveGeometry();
+    });
     connect(m_window, &QQuickWindow::closing, this, [this] {
         // The window asks first while something on the activity list is not finished (AppWindow's
         // onClosing turns this close down by the same rule), and closes for good once it is.
@@ -551,9 +560,19 @@ void Window::deliverNotices()
                                tr("Open the folder"),
                                QStringLiteral("setaside.folder:") + file.absolutePath());
         }
+        // Two instances whose folders have the same name, in two instance folders. Only one can be in the library.
+        for (const InstanceList::Twin& twin : APPLICATION->instances()->takeTwins()) {
+            const QFileInfo hidden(twin.hidden);
+            m_app->toastAction(QStringLiteral("warning"), tr("Two instances have the folder name %1").arg(hidden.fileName()),
+                               tr("Portal shows the one in %1. To see both, rename the folder %2.")
+                                   .arg(QDir::toNativeSeparators(QFileInfo(twin.shown).absolutePath()), QDir::toNativeSeparators(twin.hidden)),
+                               tr("Open the folder"), QStringLiteral("setaside.folder:") + hidden.absolutePath());
+        }
     };
     connect(m_store, &Store::noticesChanged, this, show);
     connect(SetAside::notifier(), &SetAside::Notifier::kept, this, show);
+    // Queued: the list says so before it has taken the instances in.
+    connect(APPLICATION->instances(), &InstanceList::twinsFound, this, show, Qt::QueuedConnection);
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
         if (key.startsWith(QLatin1String("setaside.folder:")))
             m_app->openFolder(key.mid(int(qstrlen("setaside.folder:"))));
@@ -631,9 +650,11 @@ void Window::raise()
     }
     if (!m_window)
         return;
-    if (m_window->visibility() == QWindow::Minimized)
-        m_window->showNormal();
-    else if (!m_window->isVisible())
+    if (m_window->visibility() == QWindow::Minimized) {
+        // Back to what it was, maximized or whole screen too: showNormal() and show() would forget that.
+        m_window->setWindowStates(m_window->windowStates() & ~Qt::WindowMinimized);
+        m_window->setVisible(true);
+    } else if (!m_window->isVisible())
         m_window->show();
     m_window->raise();
     m_window->requestActivate();

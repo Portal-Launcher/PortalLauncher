@@ -50,6 +50,8 @@ class Server {
     std::atomic<uint64_t> bodyBytes{ 0 };   ///< body bytes sent under /blob/
     std::atomic<int64_t> signedSoFar{ 0 };  ///< every redirect hands out an address signed with the next number
     std::atomic<uint64_t> requests{ 0 };
+    /// The Proxy-Authorization of the last request that had one.
+    std::string proxySignIn();
 
     void resetCounters()
     {
@@ -72,6 +74,7 @@ class Server {
     std::map<std::string, std::shared_ptr<const std::string>> m_bodies;
     std::map<std::string, std::string> m_redirects;
     std::map<std::string, std::pair<int, bool>> m_statuses;
+    std::string m_proxySignIn;
     std::atomic<double> m_downUntil{ 0 };  ///< seconds on the steady clock when the line is back
     std::mutex m_lineMutex;
     double m_lineFreeAt = 0;  ///< seconds on the steady clock when the line is free again

@@ -7,6 +7,7 @@
 
 #include "GZip.h"
 #include "InstanceLog.h"
+#include "logs/GameLogText.h"
 
 namespace Portal::LogText {
 
@@ -121,7 +122,7 @@ Chunk readTail(const QString& path, const LogScrub::Known& known)
         }
         bytes = file.readAll();
     }
-    QStringList lines = QString::fromUtf8(bytes).split(QLatin1Char('\n'));
+    QStringList lines = gameLogText(bytes).split(QLatin1Char('\n'));
     bytes.clear();
     const auto away = [&skipped](qint64 n) {
         if (skipped >= 0)

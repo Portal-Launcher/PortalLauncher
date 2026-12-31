@@ -6,6 +6,7 @@
 #include <QRegularExpression>
 
 #include "GZip.h"
+#include "logs/GameLogText.h"
 #include "portalaccount/PlaySession.h"
 
 namespace Shots {
@@ -158,7 +159,7 @@ QHash<QString, Place> readLog(const QString& path, bool* ok)
         qsizetype from = 0;
         for (qsizetype end; (end = rest.indexOf('\n', from)) >= 0; from = end + 1) {
             if (!skipping && end - from <= kLongestLine)
-                reader.line(QString::fromUtf8(rest.constData() + from, end - from).trimmed());
+                reader.line(gameLogText(QByteArrayView(rest.constData() + from, end - from)).trimmed());
             skipping = false;
         }
         rest.remove(0, from);
@@ -182,7 +183,7 @@ QHash<QString, Place> readLog(const QString& path, bool* ok)
         }
     }
     if (!skipping && !rest.isEmpty())
-        reader.line(QString::fromUtf8(rest).trimmed());
+        reader.line(gameLogText(rest).trimmed());
     if (ok)
         *ok = true;
     return reader.finish();

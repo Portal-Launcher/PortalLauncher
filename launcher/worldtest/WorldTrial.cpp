@@ -26,6 +26,7 @@
 #include "discover/DiscoverPrompts.h"
 #include "launch/LaunchTask.h"
 #include "logs/CrashAnalyzer.h"
+#include "logs/GameLogText.h"
 #include "meta/Index.h"
 #include "minecraft/Component.h"
 #include "minecraft/MinecraftInstance.h"
@@ -814,7 +815,7 @@ void WorldTrial::judgeIt()
                 QString text = tail;
                 const QFileInfoList written = QDir(reports).entryInfoList({ QStringLiteral("*.txt") }, QDir::Files, QDir::Time);
                 if (!written.isEmpty())
-                    text += QLatin1Char('\n') + QString::fromUtf8(bytesOf(written.constFirst().filePath()));
+                    text += QLatin1Char('\n') + gameLogText(bytesOf(written.constFirst().filePath()));
                 if (const auto findings = CrashAnalyzer::analyze(text); !findings.isEmpty()) {
                     out.crash = findings.constFirst().title;
                     out.crashWhy = findings.constFirst().explanation;

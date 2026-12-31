@@ -14,6 +14,8 @@ Item {
     property bool showJoined: true
 
     property var chosen: ({})
+    // The ones the last invites went to. Whoever they did not reach is ticked again.
+    property var asked: ({})
     property bool copied: false
     property bool linkChanged: false
 
@@ -30,7 +32,7 @@ Item {
     function standing(userId) {
         if (!pack)
             return ""
-        if (pack.members.some(m => m.userId === userId))
+        if (pack.members.some(m => m.userId === userId || m.friendId === userId))
             return "joined"
         if (pack.pending.some(m => m.userId === userId))
             return "invited"
@@ -55,9 +57,23 @@ Item {
     }
 
     function sendTo(ids) {
-        Sharing.invite(pack, ids)
+        asked = chosen
         chosen = ({})
-        App.toast("success", qsTr("%Ln invites sent", "", ids.length), qsTr("They get a notification on Modrinth."))
+        Sharing.invite(pack, ids)
+    }
+
+    Connections {
+        target: Sharing
+        function onInvitesFailed(pack, userIds) {
+            if (pack !== pane.pack)
+                return
+            const next = Object.assign({}, pane.chosen)
+            for (const id of userIds) {
+                if (pane.asked[id])
+                    next[id] = true
+            }
+            pane.chosen = next
+        }
     }
 
     function copy() {
@@ -129,6 +145,14 @@ Item {
                 font.family: Theme.fontMono
                 font.pixelSize: 12
                 activeFocusOnTab: false
+
+                // The same question as on the button beside it.
+                Keys.onPressed: event => {
+                    if (event.matches(StandardKey.Copy)) {
+                        event.accepted = true
+                        pane.copy()
+                    }
+                }
 
                 Accessible.role: Accessible.StaticText
                 Accessible.name: qsTr("Invite link: %1").arg(text)

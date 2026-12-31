@@ -125,6 +125,21 @@ QString fileWords(PortalSettings::PathState state, const QString& path)
     }
 }
 
+// The settings a test of Java starts it with.
+const QStringList& javaTestIds()
+{
+    static const QStringList ids = { QStringLiteral("JavaPath"), QStringLiteral("JvmArgs"), QStringLiteral("MinMemAlloc"), QStringLiteral("MaxMemAlloc") };
+    return ids;
+}
+
+QStringList javaTestValues()
+{
+    QStringList out;
+    for (const QString& id : javaTestIds())
+        out.append(APPLICATION->settings()->get(id).toString());
+    return out;
+}
+
 }  // namespace
 
 const QStringList& SettingsMore::restartOnly()
@@ -180,6 +195,12 @@ SettingsMore::SettingsMore(QObject* parent) : QQmlPropertyMap(this, parent)
         }
     }
     m_checkTimer->start();
+    for (const QString& id : javaTestIds()) {
+        if (Setting* tested = settings->getSetting(id).get()) {
+            connect(tested, &Setting::SettingChanged, this, &SettingsMore::dropOldJavaTest);
+            connect(tested, &Setting::settingReset, this, &SettingsMore::dropOldJavaTest);
+        }
+    }
 }
 
 QStringList SettingsMore::restartKeys() const
@@ -459,14 +480,30 @@ void SettingsMore::setJavaTest(const QString& state, const QString& text)
     emit javaTestChanged();
 }
 
+// The answer is about the program, the arguments and the memory it was asked with. A test still running
+// goes on to its end, and is not heard when they are others by then.
+void SettingsMore::dropOldJavaTest()
+{
+    if (m_javaTestState == QLatin1String("idle") || m_javaTestedWith == javaTestValues())
+        return;
+    m_javaTestNext.clear();
+    setJavaTest(QStringLiteral("idle"), QString());
+}
+
 void SettingsMore::testJava(const QString& path)
 {
-    if (m_javaTest)
+    if (m_javaTest) {
+        if (m_javaTestState == QLatin1String("idle")) {
+            m_javaTestNext = path;
+            setJavaTest(QStringLiteral("running"), tr("Starting Java to see whether it runs."));
+        }
         return;
+    }
     if (scripted()) {
         qInfo() << "Scripted run, not starting Java at" << path;
         return;
     }
+    m_javaTestedWith = javaTestValues();
     if (path.isEmpty() || !QFileInfo::exists(path)) {
         setJavaTest(QStringLiteral("bad"), tr("There is no Java program at that path."));
         return;
@@ -476,6 +513,13 @@ void SettingsMore::testJava(const QString& path)
     m_javaTest.reset(checker);
     connect(checker, &JavaChecker::checkFinished, this, [this](const JavaChecker::Result& result) {
         using Validity = JavaChecker::Result::Validity;
+        if (m_javaTestedWith != javaTestValues()) {
+            m_javaTest.reset();
+            if (const QString next = std::exchange(m_javaTestNext, QString()); !next.isEmpty())
+                testJava(next);
+            return;
+        }
+        m_javaTestNext.clear();
         if (result.validity == Validity::Valid) {
             setJavaTest(QStringLiteral("good"),
                         tr("Java %1 (%2) starts with this memory and these arguments.").arg(result.javaVersion.toString(), result.realPlatform));

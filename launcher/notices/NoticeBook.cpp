@@ -64,7 +64,7 @@ QVariantMap Notice::toMap() const
              { "icon", icon },     { "button", button },       { "page", page },               { "args", args },
              { "action", action }, { "fold", fold },           { "folded", folded },           { "foldedPage", foldedPage },
              { "foldedArgs", foldedArgs }, { "ownCard", ownCard }, { "ownRow", ownRow },       { "at", at },
-             { "until", until } };
+             { "until", until },   { "counts", counts } };
 }
 
 Notice Notice::fromMap(const QVariantMap& map)
@@ -73,6 +73,7 @@ Notice Notice::fromMap(const QVariantMap& map)
     Notice n;
     n.key = text("key");
     n.stamp = text("stamp");
+    n.counts = map.value(QStringLiteral("counts")).toBool();
     n.act = actFrom(text("act"));
     n.weight = weightFrom(text("weight"));
     n.title = text("title");
@@ -125,11 +126,13 @@ bool Book::put(const Notice& notice, const QString& source, qint64 now)
     if (notice.key.isEmpty() || notice.title.isEmpty())
         return false;
     Notice n = notice;
+    Past& past = m_past[n.key];
+    if (n.counts && past.stamp.toLongLong() > n.stamp.toLongLong())
+        n.stamp = past.stamp;
     const auto known = m_entries.constFind(n.key);
     if (n.at <= 0)
         n.at = known != m_entries.constEnd() && known->notice.stamp == n.stamp ? known->notice.at : now;
 
-    Past& past = m_past[n.key];
     const bool news = past.last == 0 || past.stamp != n.stamp;
     if (news)
         past = Past{ n.stamp, false, false, false, now };
@@ -452,7 +455,12 @@ bool Book::fromJson(const QJsonObject& json)
         const auto known = m_past.find(it.key());
         if (known == m_past.end()) {
             m_past.insert(it.key(), kept);
-        } else if (known->stamp == kept.stamp) {
+            continue;
+        }
+        const auto entry = m_entries.find(it.key());
+        if (entry != m_entries.end() && entry->notice.counts && kept.stamp.toLongLong() > known->stamp.toLongLong())
+            known->stamp = entry->notice.stamp = kept.stamp;
+        if (known->stamp == kept.stamp) {
             // Heard again before the file could be read: it is the same news.
             known->seen |= kept.seen;
             known->said |= kept.said;

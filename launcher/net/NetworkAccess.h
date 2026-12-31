@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QNetworkAccessManager>
+#include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QUrl>
@@ -50,6 +51,20 @@ inline bool safeForSignIn(const QUrl& url)
     const QString host = url.host();
     return (url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("ws")) &&
            (host == QLatin1String("127.0.0.1") || host == QLatin1String("::1") || host.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0);
+}
+
+/// The proxy the settings ask for (ProxyType and the ones beside it). DefaultProxy: the one the system has. One set up
+/// by hand that has no address yet is none at all.
+inline QNetworkProxy proxyFor(const QString& type, const QString& address, int port, const QString& user, const QString& password)
+{
+    const bool socks = type == QLatin1String("SOCKS5");
+    if (socks || type == QLatin1String("HTTP")) {
+        const QString host = address.trimmed();
+        if (!host.isEmpty())
+            return QNetworkProxy(socks ? QNetworkProxy::Socks5Proxy : QNetworkProxy::HttpProxy, host, static_cast<quint16>(port), user, password);
+        return QNetworkProxy(QNetworkProxy::NoProxy);
+    }
+    return QNetworkProxy(type == QLatin1String("None") ? QNetworkProxy::NoProxy : QNetworkProxy::DefaultProxy);
 }
 
 /// The answer to a request that was not sent. It fails the way any other does, and its text says why.

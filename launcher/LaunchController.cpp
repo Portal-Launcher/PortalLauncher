@@ -53,6 +53,7 @@
 #include <QCheckBox>
 #include <QInputDialog>
 #include <QList>
+#include <QPointer>
 #include <QPushButton>
 #include <utility>
 
@@ -99,7 +100,8 @@ void LaunchController::decideAccount()
 
     // Select the account to use. If the instance has a specific account set, that will be used. Otherwise, the default account will be used
     auto* accounts = APPLICATION->accounts();
-    const auto instanceAccountId = m_instance->settings()->get("InstanceAccountId").toString();
+    const bool ownAccount = m_instance->settings()->get("UseAccountForInstance").toBool();
+    const QString instanceAccountId = ownAccount ? m_instance->settings()->get("InstanceAccountId").toString() : QString();
     const auto instanceAccountIndex = accounts->findAccountByProfileId(instanceAccountId);
     if (instanceAccountIndex == -1 || instanceAccountId.isEmpty()) {
         m_accountToUse = accounts->defaultAccount();
@@ -157,9 +159,12 @@ LaunchDecision LaunchController::decideLaunchMode()
 
     const auto* accounts = APPLICATION->accounts();
     MinecraftAccountPtr accountToCheck = nullptr;
+    // Without the game as far as is known, which Minecraft may not have said itself.
+    bool unsure = false;
 
     if (m_accountToUse->accountType() != AccountType::Offline) {
-        accountToCheck = m_accountToUse->ownsMinecraft() ? m_accountToUse : nullptr;
+        unsure = !m_accountToUse->ownsMinecraft() && m_accountToUse->shouldRefresh();
+        accountToCheck = m_accountToUse->ownsMinecraft() || unsure ? m_accountToUse : nullptr;
     } else if (const auto defaultAccount = accounts->defaultAccount(); defaultAccount && defaultAccount->ownsMinecraft()) {
         accountToCheck = defaultAccount;
     } else {
@@ -200,6 +205,11 @@ LaunchDecision LaunchController::decideLaunchMode()
         }
 
         state = accountToCheck->accountState();
+    }
+
+    if (unsure && !accountToCheck->ownsMinecraft()) {
+        m_actualLaunchMode = LaunchMode::Demo;
+        return LaunchDecision::Continue;
     }
 
     QString reauthReason;
@@ -542,8 +552,11 @@ void LaunchController::readyForLaunch()
             emitFailed(tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
             return;
         }
+        // Failing clears this start away, so what the box needs is taken along first.
+        const QString problem = tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error);
+        const QPointer<QWidget> parent = m_parentWidget;
         emitFailed(tr("Profiler startup failed!"));
-        QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
+        QMessageBox::critical(parent, tr("Error!"), problem);
         return;
     }
     BaseProfiler* profilerInstance = m_profiler->createProfiler(m_launcher->instance(), this);
@@ -605,6 +618,8 @@ void LaunchController::onFailed(QString reason)
         return;
     if (m_launcher && !m_launcher->stoppedAt().isEmpty())
         m_stoppedAt = m_launcher->stoppedAt();
+    if (m_launcher)
+        m_failFix = m_launcher->failFix();
     if (m_quiet) {
         // A stop that was asked for ends the steps as a failure; it is a stop.
         if (m_abortAsked)

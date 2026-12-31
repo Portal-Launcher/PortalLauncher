@@ -25,6 +25,8 @@
 #include "UpdatesBackend.h"
 #include "discover/DiscoverFetch.h"
 #include "minecraft/MinecraftInstance.h"
+#include "modplatform/PackUpdateChecker.h"
+#include "settings/SettingsObject.h"
 
 namespace Portal {
 
@@ -46,9 +48,6 @@ QUrl apiUrl(const QString& text)
 
 using Stages = Discovery::ProjectStages;
 
-// How long an answer is taken as current. A page opened again inside this shows what is
-// there and asks for nothing; after it, what is there is shown and asked for again.
-constexpr qint64 kFreshFor = 5 * 60 * 1000;
 // Projects loaded ahead of a click, a minute, for each site. Modrinth allows 300 requests a
 // minute and a project costs two; CurseForge does not say, and a project costs three.
 constexpr int kAheadModrinth = 24;
@@ -350,7 +349,7 @@ bool Discover::loadProject(const QString& key, const Discovery::VersionScope& sc
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     ProjectData& data = m_projects[key];
     auto wants = [&data, now](Stages::Part part) {
-        return !data.stages.loading(part) && (!data.stages.has(part) || now - data.freshAt[part] > kFreshFor);
+        return !data.stages.loading(part) && (!data.stages.has(part) || now - data.freshAt[part] > ProjectData::kFreshFor);
     };
     bool started = false;
 
@@ -379,7 +378,7 @@ bool Discover::loadProject(const QString& key, const Discovery::VersionScope& sc
         }
         out = false;
     }
-    if (!out && (!data.covers(wanted) || now - data.freshAt[Stages::Versions] > kFreshFor)) {
+    if (!out && (!data.covers(wanted) || now - data.freshAt[Stages::Versions] > ProjectData::kFreshFor)) {
         started = true;
         if (!onlyAsk) {
             // What is there may be the builds for another instance. Going from a part of the list
@@ -1247,6 +1246,14 @@ const Discovery::Installed* Discover::installedOf(const Content& content, const 
     return first;
 }
 
+void Discover::selectPackInstance(const QString& id)
+{
+    if (m_packInstanceId == id)
+        return;
+    m_packInstanceId = id;
+    bump();
+}
+
 InstanceItem* Discover::packInstance(const QString& key) const
 {
     InstanceItem* first = nullptr;
@@ -1276,6 +1283,18 @@ InstanceItem* Discover::packInstance(const QString& key) const
     return first;
 }
 
+int Discover::packUpdateIn(const QList<Discovery::ParsedVersion>& versions, BaseInstance* instance)
+{
+    if (!instance)
+        return -1;
+    QVector<ModPlatform::IndexedVersion> all;
+    all.reserve(versions.size());
+    for (const Discovery::ParsedVersion& version : versions)
+        all.append(version.indexed);
+    return PackUpdateChecker::newerVersion(all, instance->getManagedPackType(), instance->getManagedPackVersionID(), instance->getManagedPackVersionName(),
+                                           PackUpdateChecker::runsOf(instance));
+}
+
 Discovery::Fit Discover::fitFor(const QString& key, const InstanceItem* item, const QString& as) const
 {
     const QVariantMap hit = m_hits.value(key);
@@ -1300,21 +1319,20 @@ QPair<QString, QString> Discover::latestFor(const QString& key, const QString& i
 {
     const QString type = as.isEmpty() ? typeOf(key) : as;
     const auto content = m_content.constFind(instanceId);
-    if (content != m_content.constEnd()) {
-        // What the updates backend found decides. A held or skipped update, or one the instance's pack
-        // sets, reads as nothing newer: the card says "Installed", as the instance's own lists do.
-        if (const Discovery::Installed* have = installedOf(content.value(), key); have && UpdatesBackend::active()) {
-            const QVariantMap offer = UpdatesBackend::active()->offer(instanceId, have->key);
-            if (!offer.isEmpty()) {
-                if (offer.value(QStringLiteral("counted")).toBool())
-                    return { offer.value(QStringLiteral("toId")).toString(), offer.value(QStringLiteral("to")).toString() };
-                return { have->versionId, have->versionNumber };
-            }
-            if (UpdatesBackend::active()->stateFor(instanceId).value(QStringLiteral("state")).toString() == QLatin1String("ready"))
-                return { have->versionId, have->versionNumber };
+    const Discovery::Installed* have = content == m_content.constEnd() ? nullptr : installedOf(content.value(), key);
+    // What the updates backend found decides. A held or skipped update, or one the instance's pack
+    // sets, reads as nothing newer: the card says "Installed", as the instance's own lists do.
+    if (have && UpdatesBackend::active()) {
+        const QVariantMap offer = UpdatesBackend::active()->offer(instanceId, have->key);
+        if (!offer.isEmpty()) {
+            if (offer.value(QStringLiteral("counted")).toBool())
+                return { offer.value(QStringLiteral("toId")).toString(), offer.value(QStringLiteral("to")).toString() };
+            return { have->versionId, have->versionNumber };
         }
         // There as the other thing it can be: a build of this one is no update for that.
-        if (const Discovery::Installed* have = installedOf(content.value(), key); have && !have->type.isEmpty() && have->type != type)
+        if (!have->type.isEmpty() && have->type != type)
+            return { have->versionId, have->versionNumber };
+        if (UpdatesBackend::active()->stateFor(instanceId).value(QStringLiteral("state")).toString() == QLatin1String("ready"))
             return { have->versionId, have->versionNumber };
     }
     // Only a list that holds every build this instance could take says which is newest.
@@ -1327,7 +1345,7 @@ QPair<QString, QString> Discover::latestFor(const QString& key, const QString& i
     int at = Discovery::pickVersion(rows, type, targetOf(item));
     if (at < 0)
         return {};
-    if (const Discovery::Installed* have = content != m_content.constEnd() ? installedOf(content.value(), key) : nullptr)
+    if (have)
         at = Discovery::notOlder(rows, have->versionId, at, type, targetOf(item));
     const QVariantMap row = rows.at(at).toMap();
     return { row.value(QStringLiteral("id")).toString(), row.value(QStringLiteral("number")).toString() };
@@ -1344,34 +1362,22 @@ QVariantMap Discover::status(const QString& projectId, const QString& instanceId
         const InstanceItem* item = packInstance(projectId);
         if (!item)
             return out;
-        const BaseInstance* instance = item->instance();
+        BaseInstance* instance = item->instance();
         const QString have = instance->getManagedPackVersionName();
-        QString latestId;
-        QString latest;
+        QVariantMap newer;
         const auto data = m_projects.constFind(projectId);
         if (data != m_projects.constEnd() && data.value().versionsLoaded) {
-            // The newest release, or the newest of anything when the pack has none.
-            QVariantList rows;
-            int at = -1;
-            for (const Discovery::ParsedVersion& version : data.value().versions) {
-                rows.append(version.row);
-                if (at < 0 && version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release"))
-                    at = static_cast<int>(rows.size()) - 1;
-            }
-            if (!rows.isEmpty()) {
-                const QVariantMap row = rows.at(Discovery::notOlder(rows, instance->getManagedPackVersionID(), std::max(at, 0), type, Discovery::Target())).toMap();
-                latestId = row.value(QStringLiteral("id")).toString();
-                latest = row.value(QStringLiteral("number")).toString();
-            }
+            const int at = packUpdateIn(data.value().versions, instance);
+            if (at >= 0)
+                newer = data.value().versions.at(at).row;
         }
-        const bool newer = !latestId.isEmpty() && latestId != instance->getManagedPackVersionID();
-        out.insert(QStringLiteral("state"), newer ? QStringLiteral("update") : QStringLiteral("installed"));
+        out.insert(QStringLiteral("state"), newer.isEmpty() ? QStringLiteral("installed") : QStringLiteral("update"));
         out.insert(QStringLiteral("instanceId"), item->instanceId());
         out.insert(QStringLiteral("instanceName"), item->name());
         out.insert(QStringLiteral("installed"), have);
         out.insert(QStringLiteral("installedId"), instance->getManagedPackVersionID());
-        out.insert(QStringLiteral("latestId"), latestId);
-        out.insert(QStringLiteral("latest"), newer ? latest : have);
+        out.insert(QStringLiteral("latestId"), newer.isEmpty() ? instance->getManagedPackVersionID() : newer.value(QStringLiteral("id")).toString());
+        out.insert(QStringLiteral("latest"), newer.isEmpty() ? have : newer.value(QStringLiteral("number")).toString());
         return out;
     }
 
@@ -1506,7 +1512,7 @@ QVariant Discover::plan(const QString& projectId, const QString& instanceId, con
     }
 
     QVariantList needs;
-    if (!pack) {
+    if (!pack && !APPLICATION->settings()->get("ModDependenciesDisabled").toBool()) {
         const Content content = m_content.value(instanceId);
         for (const QVariant& entry : version.value(QStringLiteral("dependencies")).toList()) {
             const QVariantMap dependency = entry.toMap();
@@ -1760,20 +1766,45 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
     const auto data = m_projects.constFind(projectId);
     if (!item || typeOf(projectId) != QLatin1String("modpack"))
         return jsNull();
-    const BaseInstance* instance = item->instance();
+    BaseInstance* instance = item->instance();
     QVariantMap to;
+    bool newest = false;
     if (data != m_projects.constEnd()) {
-        for (const Discovery::ParsedVersion& version : data.value().versions) {
-            const QString id = version.row.value(QStringLiteral("id")).toString();
-            if (versionId.isEmpty() ? (to.isEmpty() || version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release")) : id == versionId) {
+        const QList<Discovery::ParsedVersion>& versions = data.value().versions;
+        if (versionId.isEmpty()) {
+            const int at = packUpdateIn(versions, instance);
+            if (at >= 0)
+                to = versions.at(at).row;
+            else
+                newest = data.value().versionsCurrent(QDateTime::currentMSecsSinceEpoch());
+        }
+        for (const Discovery::ParsedVersion& version : versions) {
+            if (!versionId.isEmpty() && version.row.value(QStringLiteral("id")).toString() == versionId)
                 to = version.row;
-                if (!versionId.isEmpty() || version.row.value(QStringLiteral("channel")).toString() == QLatin1String("release"))
-                    break;
-            }
         }
     }
     const QString fromId = instance->getManagedPackVersionID();
     const QString toId = to.value(QStringLiteral("id")).toString();
+    // A link can ask for any version, also one from before the installed one.
+    bool older = false;
+    if (!versionId.isEmpty() && !toId.isEmpty() && toId != fromId && data != m_projects.constEnd()) {
+        const QString fromName = instance->getManagedPackVersionName();
+        const qint64 fromNumber = fromId.toLongLong();
+        // A CurseForge file that is not listed any more still has its number, and those only go up.
+        older = Discovery::sourceOfKey(projectId) == QLatin1String("curseforge") && fromNumber > toId.toLongLong();
+        QVariantMap from;
+        for (const Discovery::ParsedVersion& version : data.value().versions) {
+            if (version.row.value(QStringLiteral("id")).toString() == fromId) {
+                from = version.row;
+                break;
+            }
+            // Its name counts where the id is not listed; a pack for several loaders can have the same one twice.
+            if (from.isEmpty() && !fromName.isEmpty() && (version.indexed.version == fromName || version.indexed.versionNumber == fromName))
+                from = version.row;
+        }
+        if (!from.isEmpty())
+            older = to.value(QStringLiteral("published")).toDouble() < from.value(QStringLiteral("published")).toDouble();
+    }
     const QString planKey = projectId + QLatin1Char('|') + fromId + QLatin1Char('|') + toId;
     // Modrinth lists what is inside each pack version, so the two lists can be compared. CurseForge does not.
     const bool comparable = Discovery::sourceOfKey(projectId) == QLatin1String("modrinth") && !fromId.isEmpty() && !toId.isEmpty();
@@ -1788,6 +1819,10 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
         { "instanceName", item->name() },
         { "from", instance->getManagedPackVersionName() },
         { "to", to.value(QStringLiteral("number")).toString() },
+        // Empty when nothing newer is listed; `newest` when that is sure, and not a list that may be old.
+        { "versionId", toId },
+        { "newest", newest },
+        { "older", older },
         { "size", to.value(QStringLiteral("size"), 0) },
         { "added", changes.added },
         { "removed", changes.removed },

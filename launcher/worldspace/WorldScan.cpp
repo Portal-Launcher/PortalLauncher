@@ -120,6 +120,9 @@ void WorldScan::go()
         QDir().mkpath(book->folder());
         if (QFile used(QDir(book->folder()).filePath(QStringLiteral("used"))); used.open(QIODevice::WriteOnly))
             used.write(world.toUtf8());
+        // Without a seed nothing is said about which world it is.
+        if (facts.valid && facts.seed != 0)
+            book->belongsTo(facts.seed);
         QMetaObject::invokeMethod(
             qApp,
             [self, state, content = std::move(content), facts] {
@@ -158,11 +161,21 @@ void WorldScan::begin()
     for (const Dimension& dimension : std::as_const(m_content.dimensions))
         names.append(dimension.folder);
     m_book->setNames(names);
+    QList<QList<RegionPlace>> there;
+    if (m_content.whole) {
+        for (const Dimension& dimension : std::as_const(m_content.dimensions)) {
+            QList<RegionPlace> places;
+            for (const RegionFile& file : dimension.land)
+                places.append(file.place);
+            there.append(places);
+        }
+    }
     // Taken from the end.
     std::reverse(todo.begin(), todo.end());
     {
         const QMutexLocker locked(&m_shared->lock);
         m_shared->todo = todo;
+        m_shared->there = there;
         m_shared->totals = QList<Totals>(m_content.dimensions.size());
         for (qsizetype d = 0; d < m_content.dimensions.size(); d++)
             m_shared->totals[d].all = static_cast<int>(m_content.dimensions.at(d).land.size());
@@ -194,9 +207,11 @@ void WorldScan::work()
         std::optional<InFront> front(std::in_place);
         // What is kept comes first and all at once: a world looked at before is there in a moment.
         QList<Work> todo;
+        QList<QList<RegionPlace>> there;
         {
             const QMutexLocker locked(&shared->lock);
             todo = shared->todo;
+            there = std::exchange(shared->there, {});
         }
         const auto count = [shared](int dimension, const RegionLook& look) {
             const QMutexLocker locked(&shared->lock);
@@ -227,6 +242,8 @@ void WorldScan::work()
         };
         // The shape of all of it goes before everything: as it was last time, or from the list of files alone. So a world of
         // any size is on the map before the first file of it is opened.
+        for (qsizetype d = 0; d < there.size(); d++)
+            book->only(static_cast<int>(d), there.at(d));
         for (const Work& one : std::as_const(todo))
             book->sketch(one.dimension, one.file);
         QMetaObject::invokeMethod(

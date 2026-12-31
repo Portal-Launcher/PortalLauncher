@@ -24,7 +24,7 @@ FocusScope {
     signal navigate(string page, var args)
     signal backRequested()
 
-    // Set from outside to jump somewhere: a section key, or text for the search field.
+    // Where the page was asked for last: a section key, or text for the search field.
     readonly property string section: host.section
     readonly property string query: host.query
 
@@ -592,6 +592,7 @@ FocusScope {
     // The page may have been asked for a section or a search before this existed.
     // The sections arrive a moment after the body, so a jump waits for all of them.
     property string wantedSection: ""
+    property string wantedRow: ""
 
     Component.onCompleted: {
         // The section list marks sections with changed values before they are built.
@@ -599,19 +600,62 @@ FocusScope {
         if (query.length > 0)
             search.text = query
         wantedSection = section
+        wantedRow = host.row
         // The slots can all be there before this runs; then nothing else would start the jump.
-        if (slotCount === sections.length)
-            slotCountChanged()
+        goToWanted()
     }
 
-    onSlotCountChanged: {
+    onSlotCountChanged: goToWanted()
+
+    function goToWanted() {
         if (slotCount === sections.length && wantedSection.length > 0) {
             const index = indexOfKey(wantedSection)
             wantedSection = ""
             if (index >= 0)
                 jumpTo(index, false)
-            rowWait.at = host.row.length > 0 ? index : -1
+            rowWait.at = wantedRow.length > 0 && !landing.running ? index : -1
             rowWait.tries = 0
+        }
+    }
+
+    function arrive() {
+        leadTo(section, query, host.row)
+    }
+
+    // A search or the Changed filter that is still on would keep the section off the page. It goes first,
+    // and with it the wish to be back where the page was before that search.
+    function leadTo(section, query, row) {
+        const filtered = SettingsUi.filtering
+        landing.stop()
+        rowWait.at = -1
+        SettingsUi.changedOnly = false
+        search.text = query
+        if (section.length === 0)
+            return
+        wantedSection = section
+        wantedRow = row
+        restoring = -1
+        restoreDone.stop()
+        if (!filtered || SettingsUi.filtering) {
+            goToWanted()
+            return
+        }
+        landing.section = section
+        landing.restart()
+        // After the page has put itself back in order (onRankSerialChanged), and once more when the rows have settled.
+        Qt.callLater(goToWanted)
+    }
+
+    Timer {
+        id: landing
+        property string section: ""
+        interval: Theme.normal + 140
+        onTriggered: {
+            // Somebody is looking for something by now.
+            if (SettingsUi.filtering)
+                return
+            page.wantedSection = section
+            page.goToWanted()
         }
     }
 
@@ -629,25 +673,13 @@ FocusScope {
             const there = slot && slot.built
             if (!(there && (page.buildIdle || page.allLoaded)) && ++tries < (there ? 60 : 500))
                 return
-            const row = slot && slot.built && slot.item.rowOf ? slot.item.rowOf(page.host.row) : null
+            const row = slot && slot.built && slot.item.rowOf ? slot.item.rowOf(page.wantedRow) : null
             at = -1
             if (!row)
                 return
             page.rowToShow = row
             page.scrollToRow()
         }
-    }
-
-    // Asked for from outside (SettingsPage.open): from a clean page, whatever was searched or filtered before.
-    function takeAsked() {
-        SettingsUi.changedOnly = false
-        if (host.query.length > 0)
-            search.text = host.query
-        else if (host.section.length > 0)
-            search.clear()
-        wantedSection = host.section
-        if (slotCount === sections.length)
-            slotCountChanged()
     }
 
     // Text typed while the page was still being built.
@@ -728,10 +760,10 @@ FocusScope {
             const index = page.indexOfKey(key)
             if (index < 0)
                 return
-            // From a row a filter found: the whole section, not what the filter left of it.
-            search.clear()
-            SettingsUi.changedOnly = false
-            page.jumpTo(index, true)
+            if (SettingsUi.filtering)
+                page.leadTo(key, "", "")
+            else
+                page.jumpTo(index, true)
         }
     }
 
@@ -875,6 +907,7 @@ FocusScope {
             flickable: scroller
             onGlidingChanged: {
                 if (gliding) {
+                    landing.stop()
                     jump.stop()
                     jumpAnim.stop()
                     page.pinned = -1

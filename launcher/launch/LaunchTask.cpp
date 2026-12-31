@@ -143,6 +143,7 @@ void LaunchTask::onStepFinished()
         finalizeSteps(Ending::Stopped);
     } else {
         m_stoppedAt = kindOf(step.get());
+        m_failFix = step->failFix();
         finalizeSteps(Ending::Failed, step->failReason());
     }
 }
@@ -303,7 +304,7 @@ bool LaunchTask::parseXmlLogs(const QString& line, MessageLevel level)
             MessageLevel newLevel = MessageLevel::takeFromLine(msg);
 
             if (newLevel == MessageLevel::Unknown)
-                newLevel = LogParser::guessLevel(line, model->previousLevel());
+                newLevel = LogParser::guessLevel(msg, model->previousLevel());
 
             msg = censorPrivateInfo(msg);
 

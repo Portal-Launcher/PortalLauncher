@@ -609,8 +609,10 @@ std::vector<DWORD> processesIn(const fs::path& dir)
     for (BOOL more = Process32FirstW(snapshot.get(), &entry); more; more = Process32NextW(snapshot.get(), &entry)) {
         if (entry.th32ProcessID == self || entry.th32ProcessID == 0)
             continue;
-        // the installer copies itself into the folder: another copy of it is not Portal
-        if (CompareStringOrdinal(entry.szExeFile, -1, L"PortalLauncherInstaller.exe", -1, TRUE) == CSTR_EQUAL)
+        // the installer copies itself into the folder: another copy of it is not Portal. Nor is another PortalUpdate.exe,
+        // which waits for its turn to change this install: waiting for it here would be each waiting for the other
+        if (CompareStringOrdinal(entry.szExeFile, -1, L"PortalLauncherInstaller.exe", -1, TRUE) == CSTR_EQUAL ||
+            CompareStringOrdinal(entry.szExeFile, -1, L"PortalUpdate.exe", -1, TRUE) == CSTR_EQUAL)
             continue;
         Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID));
         if (!process)

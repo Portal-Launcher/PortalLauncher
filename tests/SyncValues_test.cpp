@@ -103,6 +103,19 @@ class SyncValuesTest : public QObject {
         QCOMPARE(shapesCompatible(stored, current, modifiers), ok);
     }
 
+    void aSwitchWithAThirdWordIsOneSetting()
+    {
+        const QString clouds = QStringLiteral("renderClouds");
+        QVERIFY(isSwitchWithThirdWord(clouds, QStringLiteral("fast"), QStringLiteral("true")));
+        QVERIFY(isSwitchWithThirdWord(clouds, QStringLiteral("false"), QStringLiteral("fast")));
+        QVERIFY(isSwitchWithThirdWord(QStringLiteral("oldLighting"), QStringLiteral("default"), QStringLiteral("true")));
+        QVERIFY(isSwitchWithThirdWord(QStringLiteral("oldHandLight"), QStringLiteral("false"), QStringLiteral("default")));
+        // with quotes it is another version's way of writing it, and other keys have no such word
+        QVERIFY(!isSwitchWithThirdWord(clouds, QStringLiteral("\"fast\""), QStringLiteral("true")));
+        QVERIFY(!isSwitchWithThirdWord(clouds, QStringLiteral("default"), QStringLiteral("true")));
+        QVERIFY(!isSwitchWithThirdWord(QStringLiteral("ao"), QStringLiteral("fast"), QStringLiteral("true")));
+    }
+
     void everyShapeHasWordsForTheSkipSentence()
     {
         const ValueShape all[] = { ValueShape::Empty,        ValueShape::Boolean,

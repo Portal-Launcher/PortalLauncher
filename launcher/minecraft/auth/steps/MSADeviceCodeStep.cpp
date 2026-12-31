@@ -46,8 +46,11 @@
 MSADeviceCodeStep::MSADeviceCodeStep(AccountData* data) : AuthStep(data)
 {
     m_clientId = APPLICATION->getMSAClientID();
-    connect(&m_expiration_timer, &QTimer::timeout, this, &MSADeviceCodeStep::abort);
+    connect(&m_expiration_timer, &QTimer::timeout, this, &MSADeviceCodeStep::expirationReached);
     connect(&m_pool_timer, &QTimer::timeout, this, &MSADeviceCodeStep::authenticateUser);
+    m_last_answer_timer.setSingleShot(true);
+    m_last_answer_timer.setInterval(30 * 1000);
+    connect(&m_last_answer_timer, &QTimer::timeout, this, &MSADeviceCodeStep::noLastAnswer);
 }
 
 QString MSADeviceCodeStep::describe()
@@ -113,6 +116,9 @@ DeviceAuthorizationResponse parseDeviceAuthorizationResponse(const QByteArray& d
 
 void MSADeviceCodeStep::deviceAuthorizationFinished(QByteArray* response)
 {
+    if (m_is_aborted) {
+        return;
+    }
     if (!m_request->wasSuccessful() || m_request->error() != QNetworkReply::NoError) {
         qWarning() << "Device authorization failed:" << m_request->error() << m_request->errorString();
         emit finished(AccountTaskState::STATE_FAILED_HARD, tr("Device authorization failed: %1").arg(m_request->errorString()));
@@ -147,12 +153,39 @@ void MSADeviceCodeStep::deviceAuthorizationFinished(QByteArray* response)
 
 void MSADeviceCodeStep::abort()
 {
+    // First: a request that is stopped says at once that it is over, and must not be followed by the next one.
+    m_is_aborted = true;
     m_expiration_timer.stop();
     m_pool_timer.stop();
+    m_last_answer_timer.stop();
     if (m_request) {
         m_request->abort();
     }
-    m_is_aborted = true;
+}
+
+void MSADeviceCodeStep::expirationReached()
+{
+    // Somebody may have finished on the page just now: the question on its way, or one last one, decides.
+    // It is not waited for without an end: the settings allow requests that have no time limit.
+    if (m_pool_timer.isActive()) {
+        m_pool_timer.stop();
+        m_last_answer_timer.start();
+        authenticateUser();
+    } else if (m_request && m_request->isRunning()) {
+        m_last_answer_timer.start();
+    }
+}
+
+void MSADeviceCodeStep::noLastAnswer()
+{
+    abort();
+    codeRanOut();
+}
+
+// No new code by itself: it would change while somebody types the old one, and open the page again with nobody there.
+void MSADeviceCodeStep::codeRanOut()
+{
+    emit finished(AccountTaskState::STATE_FAILED_HARD, tr("The code ran out. Try again to get a new one."));
 }
 
 void MSADeviceCodeStep::startPoolTimer()
@@ -160,8 +193,8 @@ void MSADeviceCodeStep::startPoolTimer()
     if (m_is_aborted) {
         return;
     }
-    if (m_expiration_timer.remainingTime() < interval * 1000) {
-        perform();
+    if (!m_expiration_timer.isActive()) {
+        codeRanOut();
         return;
     }
 
@@ -223,6 +256,10 @@ AuthenticationResponse parseAuthenticationResponse(const QByteArray& data)
 
 void MSADeviceCodeStep::authenticationFinished(QByteArray* response)
 {
+    if (m_is_aborted) {
+        return;
+    }
+    m_last_answer_timer.stop();
     if (m_request->error() == QNetworkReply::TimeoutError) {
         // rfc8628#section-3.5
         // "On encountering a connection timeout, clients MUST unilaterally
@@ -248,6 +285,11 @@ void MSADeviceCodeStep::authenticationFinished(QByteArray* response)
         // "The authorization request is still pending as the end user hasn't
         // yet completed the user-interaction steps (Section 3.3)."
         startPoolTimer();
+        return;
+    }
+    if (rsp.error == "expired_token") {
+        m_expiration_timer.stop();
+        codeRanOut();
         return;
     }
     if (!rsp.error.isEmpty() || !rsp.error_description.isEmpty()) {

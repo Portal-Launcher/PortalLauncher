@@ -116,6 +116,8 @@ class ReviewsBackend : public QObject {
     // Somebody pressed Edit on one of their reviews somewhere else: the form of that project opens with the draft in it.
     void editAsked(const QString& key);
     void reported();
+    // The maker's answer to this review is kept (or taken away).
+    void answerKept(const QVariantMap& review);
     // Something could not be done; `code` is the service's word for why, `message` the sentence to show.
     void refused(const QString& code, const QString& message);
 

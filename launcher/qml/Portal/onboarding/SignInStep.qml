@@ -29,8 +29,7 @@ SetupStep {
     }
 
     function secondary() {
-        if (busy)
-            Setup.cancelSignIn()
+        Setup.cancelSignIn()
         host.next()
     }
 

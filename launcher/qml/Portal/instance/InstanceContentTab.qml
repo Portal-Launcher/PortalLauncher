@@ -457,7 +457,7 @@ FocusScope {
             const known = held ? content.versionsFor(held) : []
             const pick = c.current ? known.find(v => v.current) : known[c.depth || 0]
             if (held && pick)
-                content.pinTo(held, pick.version)
+                content.pinTo(held, pick.id)
         } else if (c.what === "enable") {
             const row = view.itemAt(c.index || 0)
             if (row)
@@ -1936,7 +1936,7 @@ FocusScope {
     InstanceVersionDialog {
         id: versionDialog
         content: tab.content
-        onPicked: version => tab.content.pinTo(versionDialog.item, version)
+        onPicked: id => tab.content.pinTo(versionDialog.item, id)
         onUnpinRequested: tab.content.unpin([versionDialog.item])
     }
 

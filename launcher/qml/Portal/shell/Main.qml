@@ -81,6 +81,13 @@ Item {
             pages.focusPage(page)
     }
 
+    // After setup or the import over the page is gone. What has taken the keyboard since keeps it.
+    function takeBackFocus() {
+        const w = Window.window
+        if (w && !Setup.needed && (w.activeFocusItem === null || w.activeFocusItem === w.contentItem || w.activeFocusItem === onboarding))
+            giveFocus()
+    }
+
     // Ctrl+N, the palette and the Library's button all open the one create
     // dialog, over whatever page is showing. It is built the first time it is asked for.
     function newInstance(preset) {
@@ -190,6 +197,20 @@ Item {
         return place
     }
 
+    // Whether `args` ask for what is showing. What Discover's list is narrowed to is part of its step and not of the
+    // place, and Discover without a word more is the list that is open there.
+    function isHere(name, args) {
+        if (trailIndex < 0 || name !== page)
+            return false
+        const now = placeOf(pageArgs)
+        const next = placeOf(args)
+        delete now.browse
+        delete next.browse
+        if (name === "discover" && Object.keys(args || {}).length === 0)
+            return !now.projectId && !now.project && !now.place && !now.instanceId
+        return JSON.stringify(next) === JSON.stringify(now)
+    }
+
     function go(name, args) {
         // Not a page: the one way a run-out Minecraft sign-in is renewed, wherever it is offered.
         if (name === "signInAgain") {
@@ -216,7 +237,7 @@ Item {
         }
         const place = JSON.stringify(placeOf(args))
         const ordered = place !== JSON.stringify(args || {})
-        const here = trailIndex >= 0 && name === page && place === JSON.stringify(placeOf(pageArgs))
+        const here = isHere(name, args)
         if (here && (ordered || name === "settings" && (place.indexOf("section") >= 0 || place.indexOf("query") >= 0))) {
             // Something to do where the window already is, or a place in Settings they have left since it was asked
             // for last: no new step in the history either.
@@ -726,13 +747,21 @@ Item {
         return best
     }
 
-    // F11, and the window fills the screen; again, and it does not.
+    // F11, and the window fills the screen; again, and it is as it was.
     Shortcut {
+        id: fullScreen
+        property int before: Window.Maximized
         sequence: "F11"
         onActivated: {
             const w = shell.Window.window
-            if (w)
-                w.visibility = w.visibility === Window.FullScreen ? Window.Maximized : Window.FullScreen
+            if (!w)
+                return
+            if (w.visibility === Window.FullScreen) {
+                w.visibility = fullScreen.before
+            } else {
+                fullScreen.before = w.visibility === Window.Windowed ? Window.Windowed : Window.Maximized
+                w.visibility = Window.FullScreen
+            }
         }
     }
 
@@ -1128,7 +1157,7 @@ Item {
                             const kept = shell.retracing && place === slot.settingsPlace
                             slot.settingsPlace = place
                             if (!kept && (args.section !== undefined || args.query !== undefined))
-                                it.open(args)
+                                it.arrive(args.section || "", args.query || "", args.row || "")
                         }
                     }
 
@@ -1616,6 +1645,8 @@ Item {
         active: Setup.needed
         source: active ? "../onboarding/OnboardingFlow.qml" : ""
         onLoaded: item.forceActiveFocus()
+        // The keyboard was in it, and Qt leaves it on this empty Loader: the page gets it back.
+        onActiveChanged: if (!active) Qt.callLater(shell.takeBackFocus)
     }
 
     // Scripted runs only (see lab): never running otherwise.

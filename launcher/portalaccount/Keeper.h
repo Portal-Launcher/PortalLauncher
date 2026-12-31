@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QLockFile>
+#include <QMap>
 #include <QObject>
 #include <QPointer>
 #include <QSet>
@@ -108,6 +109,8 @@ class Keeper : public QObject {
         qint64 givingLeft = -1;
         // The folder among Minecraft's worlds while it is there, and the picture the game made of it.
         QString folder;
+        // Every name that folder had since the world is kept.
+        QStringList folders;
         QString picture;
         // A sentence about what went wrong last, until it works.
         QString problem;
@@ -123,6 +126,11 @@ class Keeper : public QObject {
         bool shelfless = false;
         // This player appears offline, so no friend's PC was asked for the newest evening.
         bool unasked = false;
+        // It is only about to be shared. Until it is, that can be called off at any time.
+        bool sharing = false;
+        // There can be more of it here than is seen: its instance or its copy can't be found or read right now, or a sharing
+        // that was called off isn't cleared away yet.
+        bool unsure = false;
         bool operator==(const Shown& other) const = default;
     };
     QList<Shown> worlds() const;
@@ -137,6 +145,11 @@ class Keeper : public QObject {
     bool available() const { return m_available; }
     // Shared worlds that live in this instance, for whoever wants to delete or change it.
     QList<Shown> in(const QString& instanceId) const;
+    // A world that is here, and what Portal wrote down about it can't be read right now. The others leave it out, and it isn't
+    // gone for that.
+    bool unread(const QString& id) const { return m_unread.contains(id); }
+    // Of those in this instance, every name the folder of each had among Minecraft's worlds, the last one last.
+    QList<QStringList> unreadIn(const QString& instanceId) const;
     // Something is on its way to a friend, or an evening is being kept: Portal should not close yet.
     bool working() const;
     // Every evening that was played here is kept, and told to the others as far as that can be done now.
@@ -156,8 +169,11 @@ class Keeper : public QObject {
 
     // ---- what the player does. `then` hears an empty sentence when it worked.
     using Told = std::function<void(const QString& problem)>;
-    // Shares a world of an instance here, and says under which ID. Nobody is in it yet.
-    QString share(const QString& instanceId, const QString& folder, const QString& name, const Told& then);
+    // Shares a world of an instance here, and says under which ID. `people` are asked once it is through, and whether they
+    // may carry it on; `then` doesn't wait for that.
+    QString share(const QString& instanceId, const QString& folder, const QString& name, const Told& then, const QMap<QString, bool>& people = {});
+    // Not after all, while it isn't through yet: the world stays what and where it is.
+    void unshare(const QString& world);
     void let(const QString& world, const QString& who, bool carries, const Told& then);
     void unlet(const QString& world, const QString& who, const Told& then);
     void agree(const QString& world, bool yes, bool carries, const Told& then);
@@ -281,8 +297,12 @@ class Keeper : public QObject {
     // What the world runs isn't what is in this instance. `owner` may go on all the same.
     void differs(const QString& world, const PortalAccount::WorldNeeds& needs, bool rulesOnly);
     // Something for the player to know. `kind`: "own" (an evening became a world of their own, `detail` is its name),
-    // "kept" (one that ended is a world of their own now, `detail` is its name), "back" (one that had ended is on this PC again, `detail` is its name), "older" (the same, from an older save), "before" (an older save of it is, and the newest is still tried), "arrived", "handOn" (`detail` is who had to go), "gone", "ended", "taken" (somebody was faster), "problem".
+    // "kept" (one that ended is a world of their own now, `detail` is its name), "back" (one that had ended is on this PC again, `detail` is its name), "older" (the same, from an older save), "before" (an older save of it is, and the newest is still tried), "arrived", "handOn" (`detail` is who had to go), "gone", "ended", "taken" (somebody was faster), "problem", "shared"
+    // and "notShared" (`detail` is why), when Portal was closed since somebody asked for it, "notLet" (`detail` is why one of
+    // those who were chosen isn't in it).
     void news(const QString& kind, const QString& world, const QString& detail);
+    // Nothing is known of this world here any more. What there is to say about it comes after this.
+    void dropped(const QString& world);
 
    private:
     void tellApart(const QString& instanceId, int pause);
@@ -294,9 +314,12 @@ class Keeper : public QObject {
         WorldKeep::KeptWorld::Where where = WorldKeep::KeptWorld::Where::Home;
         std::optional<WorldKeep::KeptWorld::Taken> taken;
         QString folder;           // where the game has it
+        QStringList folders;      // every name it had there
         QString picture;
         bool untouched = false;
         bool lost = false;        // the folder is nowhere any more
+        bool unread = false;      // copies lie here, and not one can be read
+        WorldKeep::KeptWorld::Source source = WorldKeep::KeptWorld::Source::There;  // while it is about to be shared
         QList<QByteArray> waiting;
         QList<QByteArray> marks;  // of what is complete here, newest first
         // The newest of those that count, and the one that is waiting to.
@@ -329,6 +352,16 @@ class Keeper : public QObject {
         QByteArray asking;
         // The folder among Minecraft's worlds it is made from, until the service has it.
         QString sharing;
+        // It isn't shared after all. The service hears that first, as long as it may know of the world.
+        bool calledOff = false;
+        bool toldService = true;
+        QString why;  // for the player, when it wasn't them who called it off
+        std::shared_ptr<std::atomic_bool> halt = std::make_shared<std::atomic_bool>(false);
+        bool leaving = false;  // what is here of it goes, and nothing else happens to it
+        // Who is to be let in once it is shared, and whether they may carry it on. Until the service has answered for them.
+        QMap<QString, bool> chosen;
+        bool letting = false;
+        qint64 letFrom = 0;
         // The evening somebody has to decide about, and what is wrong with it.
         QByteArray question;
         QStringList damage;
@@ -434,7 +467,10 @@ class Keeper : public QObject {
     using Callback = Account::Callback;
 
     void accountChanged();
+    void enter(const QString& id, const QJsonObject& note);
+    void readAgain();
     void lineChanged();
+    void askList();
     void heard(const QJsonObject& message);
     void listed(const Reply& reply);
     void take(const QJsonObject& world);
@@ -442,6 +478,11 @@ class Keeper : public QObject {
     RoomPtr room(const QString& id) const;
     void settle(const RoomPtr& room);
     void settleSoon();
+    void settleSharing(const RoomPtr& room);
+    void beginShared(const RoomPtr& room, const QByteArray& mark);
+    void callOff(const RoomPtr& room);
+    void tellShared(const RoomPtr& room, const QString& problem);
+    void letIn(const RoomPtr& room);
     void look(const RoomPtr& room);
     bool settleTaken(const RoomPtr& room);
     void settleFree(const RoomPtr& room);
@@ -535,6 +576,8 @@ class Keeper : public QObject {
     // Every line has a number, so an answer from the one before is known as that.
     int m_line = 0;
     QHash<QString, RoomPtr> m_rooms;
+    // Worlds that are here, and what Portal wrote down about them can't be read right now. With the names their folders had.
+    QHash<QString, QStringList> m_unread;
     QList<MeetingPoint> m_points;
     // Instances with a world open that hasn't been told apart yet.
     QSet<QString> m_unknownOpen;

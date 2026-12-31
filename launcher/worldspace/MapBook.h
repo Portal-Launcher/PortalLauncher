@@ -79,6 +79,12 @@ class MapBook {
     // anything else; without it they go by their number.
     void setNames(const QStringList& names);
 
+    // Another world can get the folder of one that is gone, and its map with it. When what is kept here is of a world with
+    // another seed, it goes. Before anything is read from the book.
+    void belongsTo(qint64 seed);
+    // Forgets the regions of a dimension that are not in `there`: an older state of the world has fewer of them.
+    void only(int dimension, const QList<RegionPlace>& there);
+
     // Uses what is kept of a region when the file is still the same. False when it has to be read; until then the map
     // shows it as it was last time.
     bool recall(int dimension, const RegionFile& file, RegionLook* look = nullptr);

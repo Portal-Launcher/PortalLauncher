@@ -15,20 +15,11 @@ FocusScope {
     // Escape with no search to clear: the shell goes back to where Settings was opened from.
     signal backRequested()
 
-    // Set from outside to jump somewhere: a section key, or text for the search field.
+    // Where arrive() last led: a section key, or text for the search field.
     property string section: ""
     property string query: ""
     // One row of that section, by the name its pane knows it under: the page stops there.
     property string row: ""
-
-    // Somebody asks for a section, one row of it, or a search: each time anew, also when it is the same as last time.
-    function open(args) {
-        section = args.section || ""
-        query = args.query || ""
-        row = args.row || ""
-        if (body.item)
-            body.item.takeAsked()
-    }
 
     // Scripted lab runs poke backend state through this. The launcher never sets it.
     property var labCommand: null
@@ -36,6 +27,16 @@ FocusScope {
     readonly property bool ready: body.status === Loader.Ready
     // Letters typed before the body exists; they open the search once it does.
     property string typedEarly: ""
+
+    // A link from somewhere else in Portal. It leads there however the page was left: scrolled away,
+    // with a search, or with the same link followed before.
+    function arrive(section, query, row) {
+        page.section = section
+        page.query = query
+        page.row = row
+        if (body.item)
+            body.item.arrive()
+    }
 
     function focusSearch() {
         if (body.item)

@@ -8,6 +8,9 @@
 #include <algorithm>
 #include <cmath>
 
+#include "settings/Setting.h"
+#include "settings/SettingsObject.h"
+
 namespace PortalSettings {
 
 namespace {
@@ -94,6 +97,18 @@ int intervalHours(double seconds)
 double intervalSeconds(int hours)
 {
     return std::clamp(hours, kShortestHours, kLongestHours) * 3600.0;
+}
+
+void registerAutomaticJava(SettingsObject& settings)
+{
+    const bool picked = settings.isRead() && !settings.get(QStringLiteral("JavaPath")).toString().isEmpty();
+    for (const QString& id : { QStringLiteral("AutomaticJavaSwitch"), QStringLiteral("AutomaticJavaDownload") }) {
+        const auto setting = settings.registerSetting(id, true);
+        if (picked && setting && !setting->isStored())
+            setting->set(false);
+    }
+    // Only does something while Java is downloaded at all.
+    settings.registerSetting(QStringLiteral("AutomaticJavaUpdate"), true);
 }
 
 }  // namespace PortalSettings

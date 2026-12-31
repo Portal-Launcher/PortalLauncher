@@ -374,7 +374,7 @@ void PlayRun::runStart()
         if (!m_over)
             finish(m_up ? QStringLiteral("closed") : QStringLiteral("cancelled"));
     });
-    connect(controller, &Task::failed, this, [this](QString reason) {
+    connect(controller, &Task::failed, this, [this, controller](QString reason) {
         if (m_over)
             return;
         if (m_cancelled)
@@ -383,7 +383,9 @@ void PlayRun::runStart()
         if (m_up)
             return finish(QStringLiteral("closed"));
         reason = reason.trimmed();
-        finish(QStringLiteral("failed"), reason, fixForReason(reason));
+        // The words are only for what does not say it itself: they are found in English and nowhere else.
+        const QString fix = controller->failFix();
+        finish(QStringLiteral("failed"), reason, fix.isEmpty() ? fixForReason(reason) : fix);
     });
     connect(controller, &Task::succeeded, this, [this] {
         if (!m_over)

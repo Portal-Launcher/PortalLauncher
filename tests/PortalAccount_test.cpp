@@ -23,6 +23,8 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <functional>
+#include <optional>
 
 #include "minecraft/AgentWorld.h"
 #include "portalaccount/WorldDoor.h"
@@ -251,7 +253,7 @@ class FakeAccount : public PortalAccount::Account {
     QString id() const override { return m_id; }
     const QJsonObject& me() const override { return m_me; }
     bool settled() const override { return m_in; }
-    bool revsKnown() const override { return false; }
+    bool revsKnown() const override { return m_revsKnown; }
     const QJsonObject& revs() const override { return m_revs; }
     PortalAccount::AccountStore& box() override { return m_box; }
     void call(QObject* ctx, const QByteArray& verb, const QString& path, const QJsonObject& body, const Callback& then) override
@@ -290,6 +292,13 @@ class FakeAccount : public PortalAccount::Account {
         m_me = {};
         emit stateChanged();
     }
+    // The live line is back, and says where the kept documents stand.
+    void says(const QJsonObject& revs)
+    {
+        m_revs = revs;
+        m_revsKnown = true;
+        emit settledChanged();
+    }
     int count(const QByteArray& verb, const QString& path) const
     {
         return static_cast<int>(std::count_if(calls.begin(), calls.end(), [&](const Call& one) { return one.verb == verb && one.path == path; }));
@@ -303,6 +312,10 @@ class FakeAccount : public PortalAccount::Account {
     QHash<QString, QPair<int, QJsonObject>> kept;
     // How many of the next sends are told that another PC was first.
     int othersFirst = 0;
+    // How many of the next calls for a kept document fail, with what status, and the seconds the service says to wait.
+    int syncFails = 0;
+    int syncStatus = 503;
+    int syncRetryAfter = 0;
     QJsonArray plays;
     // Every round of what can wait, as it was sent.
     QList<QJsonObject> bundles;
@@ -313,6 +326,8 @@ class FakeAccount : public PortalAccount::Account {
     double holdUntil = 0;
     // The service cannot be reached with what can wait.
     bool unreachable = false;
+    // What answers a round of what can wait instead of the service.
+    std::optional<PortalAccount::Reply> instead;
 
    private:
     PortalAccount::Reply answer(const QByteArray& verb, const QString& path, const QJsonObject& body)
@@ -322,6 +337,12 @@ class FakeAccount : public PortalAccount::Account {
             return reply;
         if (path.startsWith("/sync/")) {
             const QString slot = m_id + "/" + path.mid(6);
+            if (syncFails > 0) {
+                --syncFails;
+                reply.status = syncStatus;
+                reply.retryAfter = syncRetryAfter;
+                return reply;
+            }
             if (verb == "GET") {
                 if (!kept.contains(slot)) {
                     reply.status = 404;
@@ -349,6 +370,8 @@ class FakeAccount : public PortalAccount::Account {
         } else if (path == "/me/later") {
             if (unreachable)
                 return reply;
+            if (instead)
+                return *instead;
             if (holdLater) {
                 reply.status = 503;
                 reply.error = "later";
@@ -358,6 +381,11 @@ class FakeAccount : public PortalAccount::Account {
             bundles.append(body);
             for (const auto& one : body.value("plays").toArray())
                 plays.append(one);
+            // It says something of every section it was sent.
+            for (const QString& name : body.keys()) {
+                if (name != "clock")
+                    reply.body.insert(name, QJsonObject());
+            }
         }
         reply.ok = true;
         reply.status = 200;
@@ -368,6 +396,7 @@ class FakeAccount : public PortalAccount::Account {
     QString m_id;
     QJsonObject m_me;
     QJsonObject m_revs;
+    bool m_revsKnown = false;
     bool m_in = false;
 };
 
@@ -401,8 +430,8 @@ struct FakePc {
     }
 };
 
-// A level.dat as Minecraft writes it, gzipped NBT: { Data: { GameType, hardcore, LevelName } }.
-QByteArray levelDat(int gameType, bool hardcore)
+// A level.dat as Minecraft writes it, gzipped NBT: { Data: { GameType, hardcore, LevelName } }, and RandomSeed with one.
+QByteArray levelDat(int gameType, bool hardcore, qint64 seed = 0)
 {
     QByteArray nbt;
     const auto name = [&nbt](const QByteArray& text) {
@@ -425,6 +454,12 @@ QByteArray levelDat(int gameType, bool hardcore)
     name("LastPlayed");
     for (int shift = 56; shift >= 0; shift -= 8)
         nbt.append(static_cast<char>((1709312651000LL >> shift) & 0xff));
+    if (seed != 0) {
+        nbt.append(char(4));
+        name("RandomSeed");
+        for (int shift = 56; shift >= 0; shift -= 8)
+            nbt.append(static_cast<char>((seed >> shift) & 0xff));
+    }
     nbt.append(char(8));
     name("LevelName");
     name("Secret Base");
@@ -827,6 +862,94 @@ class PortalAccountTest : public QObject {
         QVERIFY(people.invites(5000).isEmpty());
         QCOMPARE(people.apply(read("{\"t\":\"invite.gone\",\"id\":\"i1\"}")), People::Change::List);
         QVERIFY(people.invites(0).isEmpty());
+    }
+
+    // Declined or taken back on another PC of the same account: it goes here too, whichever of the two asked.
+    void requestsThatAreOverGo()
+    {
+        People people;
+        people.reset({ { "incoming", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" } } } },
+                       { "outgoing", QJsonArray{ QJsonObject{ { "id", kAlice }, { "name", "Alice" } } } } });
+        QCOMPARE(people.apply({ { "t", "request.gone" }, { "id", kAlice } }), People::Change::List);
+        QVERIFY(people.outgoing().isEmpty());
+        QCOMPARE(people.incoming().size(), 1);
+        QCOMPARE(people.apply({ { "t", "request.gone" }, { "id", kBob } }), People::Change::List);
+        QVERIFY(people.incoming().isEmpty());
+        QCOMPARE(people.apply({ { "t", "request.gone" }, { "id", kBob } }), People::Change::None);
+    }
+
+    // The service's times are its own: on a PC whose clock is two hours wrong an invite still stands as long as it says.
+    void timesOfTheServiceCountOnAWrongClock()
+    {
+        constexpr qint64 hour = 60 * 60 * 1000;
+        const qint64 here = 100 * hour;
+        QCOMPARE(People::aheadOf(here + 2 * hour + 900, here), 2 * hour);
+        QCOMPARE(People::aheadOf(here - 2 * hour - 900, here), -2 * hour);
+        QCOMPARE(People::aheadOf(here + 2500, here), qint64(0));
+        QCOMPARE(People::aheadOf(0, here), qint64(0));
+        // ten minutes passed, on a clock left alone and on one set right meanwhile
+        QVERIFY(!People::clockMoved(here, here + hour / 6 + 900, hour / 6));
+        QVERIFY(People::clockMoved(here, here + 2 * hour + hour / 6, hour / 6));
+        QVERIFY(People::clockMoved(here, here - 2 * hour + hour / 6, hour / 6));
+
+        for (const qint64 ahead : { 2 * hour, -2 * hour }) {
+            const double theirs = static_cast<double>(here + ahead);
+            const QJsonObject invite{ { "id", "w1" }, { "from", kBob }, { "name", "Bob" }, { "kind", "world" }, { "expires", theirs + hour / 2 } };
+            People people;
+            people.setAhead(People::aheadOf(here + ahead, here));
+            people.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "state", "playing" }, { "since", theirs } } } },
+                           { "incoming", QJsonArray{ QJsonObject{ { "id", kCarol }, { "name", "Carol" }, { "created", theirs - hour } } } },
+                           { "invites", QJsonArray{ invite } } });
+            QCOMPARE(people.incoming().first().created, here - hour);
+            QCOMPARE(people.find(kBob)->since, here);
+            QCOMPARE(people.invites(here).size(), 1);
+            QCOMPARE(people.invites(here).first().expires, here + hour / 2);
+            QCOMPARE(people.invites(here + hour).size(), 0);
+            people.apply({ { "t", "presence" }, { "id", kBob }, { "state", "playing" }, { "since", theirs + 1000 } });
+            QCOMPARE(people.find(kBob)->since, here + 1000);
+            // the clock is set right, and the list is read again
+            people.setAhead(People::aheadOf(here + ahead, here + ahead));
+            people.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "state", "playing" }, { "since", theirs } } } },
+                           { "invites", QJsonArray{ invite } } });
+            QCOMPARE(people.find(kBob)->since, here + ahead);
+            QCOMPARE(people.invites(here + ahead).size(), 1);
+        }
+    }
+
+    // An invite to a pack and one to a world are two things; the same one again is not. With a service that keeps only
+    // the last invite of a friend the others are gone there, so they are gone here.
+    void invitesToTwoThingsStandBesideEachOther()
+    {
+        const auto invite = [](const char* id, const char* kind, const char* name) {
+            return QJsonObject{ { "t", "invite" }, { "id", id }, { "from", kBob }, { "name", "Bob" }, { "kind", kind }, { "expires", 5000 },
+                                { "game", QJsonObject{ { "name", name }, { "minecraft", "1.21.1" } } } };
+        };
+        const auto standing = [](const People& people) {
+            QStringList out;
+            for (const auto& one : people.invites(0))
+                out.append(one.id);
+            out.sort();
+            return out;
+        };
+        People people;
+        people.apply({ { "t", "hello" }, { "eachInvite", true }, { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" } } } } });
+        people.apply(invite("p1", "pack", "Sky"));
+        people.apply(invite("w1", "world", "Sky"));
+        people.apply(invite("p2", "pack", "Sea"));
+        QCOMPARE(standing(people), (QStringList{ "p1", "p2", "w1" }));
+        people.apply(invite("p3", "pack", "Sky"));
+        people.apply(invite("w2", "world", "Other"));
+        QCOMPARE(standing(people), (QStringList{ "p2", "p3", "w2" }));
+        // and after the list was asked for again
+        people.reset({});
+        people.apply(invite("p1", "pack", "Sky"));
+        people.apply(invite("w1", "world", "Sky"));
+        QCOMPARE(standing(people), (QStringList{ "p1", "w1" }));
+
+        people.apply({ { "t", "hello" } });
+        people.apply(invite("p1", "pack", "Sky"));
+        people.apply(invite("w1", "world", "Sky"));
+        QCOMPARE(standing(people), QStringList{ "w1" });
     }
 
     void theFriendsPageReadsThem()
@@ -1326,6 +1449,10 @@ class PortalAccountTest : public QObject {
         QVERIFY(key != PortalAccount::worldKey("account", "instance", "New World (2)"));
         QVERIFY(key != PortalAccount::worldKey("other", "instance", "New World"));
         QVERIFY(!key.contains("New"));
+        // The seed tells two worlds of one name apart; without one the name is the one it always was.
+        QCOMPARE(key, QString("226d74317b3b2834221b4a87aecf574983cf30ee"));
+        QVERIFY(key != PortalAccount::worldKey("account", "instance", "New World", "42"));
+        QVERIFY(PortalAccount::worldKey("account", "instance", "New World", "-42") != PortalAccount::worldKey("account", "instance", "New World", "42"));
 
         QTemporaryDir dir;
         const QString uuid = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
@@ -1699,6 +1826,232 @@ class PortalAccountTest : public QObject {
         writeWorld(root, "Mine", other, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":1000}}}", {}, levelDat(0, false));
         play(other);
         QVERIFY(worlds().isEmpty());
+    }
+
+    // Worlds had one key for each folder name, also when it was another world on another PC or the one made after it was
+    // deleted. One the service has under that key moves to its own, once the service can follow, and a new one never does.
+    void tellsWorldsOfOneNameApart()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString dashedWho("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        const auto reads = [](int most) { return QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } }, { "reads", most } }; };
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        account.box().setNote(who, "help:on", true);
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        qint64 clock = 5000;
+        stats.setClock([&clock] { return clock; });
+        const QString root = dir.filePath("game");
+        const auto mineIt = [&](int stone, int ticks, qint64 seed) {
+            const QJsonObject counts{ { "minecraft:mined", QJsonObject{ { "minecraft:stone", stone } } }, { "minecraft:custom", QJsonObject{ { "minecraft:play_time", ticks } } } };
+            writeWorld(root, "New World", dashedWho, QJsonDocument(QJsonObject{ { "stats", counts } }).toJson(), {}, levelDat(0, false, seed));
+        };
+        int shots = 0;
+        const auto play = [&](const std::function<void()>& meanwhile) {
+            PortalAccount::PlayStats::Launch launch;
+            launch.player = dashedWho;
+            stats.started("one", game, root);
+            stats.launched("one", launch);
+            stats.gameUp("one");
+            meanwhile();
+            QDir(root + "/screenshots").removeRecursively();
+            QVERIFY(QDir().mkpath(root + "/screenshots"));
+            QFile shot(root + QString("/screenshots/%1.png").arg(++shots));
+            QVERIFY(shot.open(QIODevice::WriteOnly));
+            shot.write("png");
+            shot.close();
+            clock += 60 * 1000;
+            stats.stopped("one", false);
+            QTRY_COMPARE(account.box().note(who, "stats:waiting").toArray().last().toObject().value("shots").toInt(), 1);
+        };
+        const auto waiting = [&] { return account.box().note(who, "stats:worlds").toObject(); };
+        const auto taken = [&] { return account.box().note(who, "stats:worldsSent").toObject(); };
+        // What the service gets of the worlds in one round.
+        const auto send = [&](int most) {
+            account.bundles.clear();
+            account.signIn(who, reads(most));
+            later.sendNow();
+            [&] { QTRY_VERIFY(waiting().isEmpty()); }();
+            account.offlineAs(who);
+            QJsonArray out;
+            for (const QJsonObject& round : std::as_const(account.bundles)) {
+                for (const auto& world : round.value("worlds").toArray())
+                    out.append(world);
+            }
+            return out;
+        };
+        const QString old = PortalAccount::worldKey(who, "one", "New World");
+        const QString mine = PortalAccount::worldKey(who, "one", "New World", "7");
+
+        // The service has it from a launcher before this one, and cannot move it yet: it goes on as it was.
+        account.box().setNote(who, "stats:worldsSent", QJsonObject{ { old, QJsonObject{ { "h", "before" }, { "a", 0 }, { "n", 0 } } } });
+        mineIt(100, 10 * 72000, 7);
+        play([] {});
+        QCOMPARE(waiting().keys(), QStringList{ mine });
+        QCOMPARE(waiting().value(mine).toObject().value("from").toString(), old);
+        QVERIFY(!QJsonDocument(waiting()).toJson().contains("seed"));
+        QJsonArray went = send(2);
+        QCOMPARE(went.size(), 1);
+        QCOMPARE(went.at(0).toObject().value("key").toString(), old);
+        QVERIFY(!went.at(0).toObject().contains("from"));
+        QCOMPARE(taken().keys(), QStringList{ old });
+        // Nothing new in it: it does not go for the sake of its key.
+        play([] {});
+        QVERIFY(waiting().isEmpty());
+
+        // The service can: it moves, once.
+        mineIt(120, 11 * 72000, 7);
+        play([] {});
+        went = send(3);
+        QCOMPARE(went.size(), 1);
+        QCOMPARE(went.at(0).toObject().value("key").toString(), mine);
+        QCOMPARE(went.at(0).toObject().value("from").toString(), old);
+        // What the version before knows of it stays, for whoever goes back to that one.
+        QVERIFY(taken().contains(old));
+        QVERIFY(taken().contains(mine));
+        // It says each time which one it was: the version before may have sent more of it meanwhile.
+        mineIt(130, 12 * 72000, 7);
+        play([] {});
+        went = send(3);
+        QCOMPARE(went.size(), 1);
+        QCOMPARE(went.at(0).toObject().value("key").toString(), mine);
+        QCOMPARE(went.at(0).toObject().value("from").toString(), old);
+        play([] {});
+        QVERIFY(waiting().isEmpty());
+
+        // Another PC of the account may have sent it: this one names the old key without knowing of it.
+        account.box().setNote(who, "stats:worldsSent", QJsonValue());
+        mineIt(140, 13 * 72000, 7);
+        play([] {});
+        QCOMPARE(waiting().value(mine).toObject().value("from").toString(), old);
+        QCOMPARE(send(3).size(), 1);
+
+        // Deleted, and another one made under its name while playing: that one is new. It names the old key as well, which
+        // the version before would send it under.
+        const QString next = PortalAccount::worldKey(who, "one", "New World", "8");
+        play([&] {
+            QDir(root + "/saves/New World").removeRecursively();
+            QTest::qWait(20);
+            mineIt(5, 600, 8);
+        });
+        QCOMPARE(waiting().keys(), QStringList{ next });
+        if (QFileInfo(root + "/saves/New World").birthTime().isValid()) {
+            QVERIFY(waiting().value(next).toObject().value("fresh").toBool());
+            QCOMPARE(waiting().value(next).toObject().value("from").toString(), old);
+            // Played again before a round: it is still that new one.
+            mineIt(9, 1200, 8);
+            play([] {});
+            QVERIFY(waiting().value(next).toObject().value("fresh").toBool());
+            QCOMPARE(waiting().value(next).toObject().value("from").toString(), old);
+        }
+        // A backup put back while playing is in a new folder too, and has hours on its clock.
+        play([&] {
+            QDir(root + "/saves/New World").removeRecursively();
+            QTest::qWait(20);
+            mineIt(125, 11 * 72000, 7);
+        });
+        QVERIFY(waiting().contains(mine));
+        QVERIFY(!waiting().value(mine).toObject().value("fresh").toBool());
+    }
+
+    // Played on New Year's Eve and again on New Year's Day before anything went: the old year keeps its last evening.
+    void keepsTheLastReadingOfAYear()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString dashedWho("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        const QJsonObject statsOn{ { "prefs", QJsonObject{ { "stats", true } } } };
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        qint64 clock = 5000;
+        qint64 passed = 9000;
+        qint64 wall = QDateTime::currentMSecsSinceEpoch();
+        stats.setClock([&clock] { return clock; });
+        stats.setPassed([&passed] { return passed; });
+        stats.setWall([&wall] { return wall; });
+        const QString root = dir.filePath("game");
+        const QString file = root + "/saves/Mine/stats/" + dashedWho + ".json";
+        const auto waiting = [&] { return account.box().note(who, "stats:worlds").toObject(); };
+        const QString mine = PortalAccount::worldKey(who, "one", "Mine");
+        QString key = mine;
+        qint64 seed = 0;
+        // A session that ends at `end` by the PC's clock, with that much stone in the world.
+        const auto play = [&](const QDateTime& end, int stone) {
+            wall = end.toMSecsSinceEpoch() - 60 * 1000;
+            PortalAccount::PlayStats::Launch launch;
+            launch.player = dashedWho;
+            stats.started("one", game, root);
+            stats.launched("one", launch);
+            stats.gameUp("one");
+            clock += 60 * 1000;
+            passed += 60 * 1000;
+            wall += 60 * 1000;
+            writeWorld(root, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":" + QByteArray::number(stone) + "}}}", {}, levelDat(0, false, seed));
+            stats.stopped("one", false);
+            QTRY_COMPARE(waiting().value(key).toObject().value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), stone);
+        };
+        const int year = QDate::currentDate().year() - 1;
+        play(QDateTime(QDate(year - 1, 12, 31), QTime(18, 0)), 10);
+        play(QDateTime(QDate(year - 1, 12, 31), QTime(21, 0)), 25);
+        QCOMPARE(waiting().size(), 1);
+        play(QDateTime(QDate(year, 1, 1), QTime(15, 0)), 40);
+        play(QDateTime(QDate(year, 1, 1), QTime(17, 0)), 55);
+        QCOMPARE(waiting().size(), 2);
+
+        // Both go in one round, the old year's first.
+        account.signIn(who, statsOn);
+        later.sendNow();
+        QTRY_VERIFY(waiting().isEmpty());
+        QJsonArray went;
+        for (const QJsonObject& round : std::as_const(account.bundles)) {
+            for (const auto& world : round.value("worlds").toArray())
+                went.append(world);
+        }
+        QCOMPARE(went.size(), 2);
+        const auto said = [&went](int i) {
+            const QJsonObject world = went.at(i).toObject();
+            return QList<int>{ world.value("year").toInt(), world.value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt() };
+        };
+        QCOMPARE(said(0), (QList<int>{ year - 1, 25 }));
+        QCOMPARE(said(1), (QList<int>{ year, 55 }));
+        QCOMPARE(went.at(0).toObject().value("key").toString(), mine);
+        QCOMPARE(went.at(1).toObject().value("key").toString(), mine);
+
+        // The old year's reading is from 2.3.0, which knew the world by the old key, and the new year's from after the
+        // update: both name the old key, or the first one would go as a world nobody knows.
+        account.offlineAs(who);
+        account.bundles.clear();
+        const double eve = static_cast<double>(QDateTime(QDate(year - 1, 12, 31), QTime(23, 0)).toMSecsSinceEpoch());
+        account.box().setNote(who, "stats:worlds", QJsonObject{ { mine, QJsonObject{ { "key", mine }, { "year", year - 1 }, { "at", eve }, { "fresh", false }, { "stats", QJsonObject() } } } });
+        seed = 7;
+        key = PortalAccount::worldKey(who, "one", "Mine", "7");
+        play(QDateTime(QDate(year, 1, 2), QTime(17, 0)), 70);
+        QCOMPARE(waiting().size(), 2);
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } }, { "reads", 3 } });
+        later.sendNow();
+        QTRY_VERIFY(waiting().isEmpty());
+        went = account.bundles.constLast().value("worlds").toArray();
+        QCOMPARE(went.size(), 2);
+        for (int i = 0; i < 2; ++i) {
+            const QJsonObject world = went.at(i).toObject();
+            QCOMPARE(world.value("year").toInt(), year - 1 + i);
+            QCOMPARE(world.value("key").toString(), key);
+            QCOMPARE(world.value("from").toString(), mine);
+        }
     }
 
     // Feature use counted by day, the instances played sent only when they change, and the PC once a day.
@@ -2969,6 +3322,63 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("sepia"));
     }
 
+    // A change the service did not get, or could not take just then, goes without waiting for the next change.
+    void sendsAgainWhatDidNotGetThere()
+    {
+        QTemporaryDir dir;
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::AccountSync sync(&account);
+        sync.setPace(10, 40);
+        FakePc pc;
+        pc.sync = &sync;
+        pc.values = QJsonObject{ { "theme", "dark" } };
+        sync.add(pc.source());
+        const QString a(32, 'a');
+        const auto theme = [&] { return account.keptValues(a, "settings").value("theme").toString(); };
+        const auto puts = [&] { return account.count("PUT", "/sync/settings"); };
+        account.signIn(a);
+        QTRY_COMPARE(theme(), QString("dark"));
+
+        account.syncFails = 2;
+        account.syncStatus = 0;
+        const int before = puts();
+        pc.set("theme", "light");
+        QTRY_COMPARE(theme(), QString("light"));
+        QCOMPARE(puts(), before + 3);
+        QTest::qWait(200);
+        QCOMPARE(puts(), before + 3);
+
+        // Held: not before the time the service said.
+        account.syncFails = 1;
+        account.syncStatus = 503;
+        account.syncRetryAfter = 1;
+        pc.set("theme", "sepia");
+        QTRY_COMPARE(account.syncFails, 0);
+        QTest::qWait(300);
+        QCOMPARE(puts(), before + 4);
+        QTRY_COMPARE(theme(), QString("sepia"));
+
+        // One the service will not take is not sent over and over, and once more when the line comes back.
+        account.syncFails = 1;
+        account.syncStatus = 413;
+        account.syncRetryAfter = 0;
+        pc.set("theme", "green");
+        QTRY_COMPARE(account.syncFails, 0);
+        const int refused = puts();
+        QTest::qWait(300);
+        QCOMPARE(puts(), refused);
+        account.says(QJsonObject{ { "settings", account.kept.value(a + "/settings").first } });
+        QTRY_COMPARE(theme(), QString("green"));
+
+        // The account's copy could not be read: that is tried again too.
+        const QString b(32, 'b');
+        account.kept.insert(b + "/settings", { 3, QJsonObject{ { "values", QJsonObject{ { "theme", "blue" } } }, { "at", QJsonObject{ { "theme", 100.0 } } } } });
+        account.syncFails = 1;
+        account.syncStatus = 500;
+        account.signIn(b);
+        QTRY_COMPARE(pc.values.value("theme").toString(), QString("blue"));
+    }
+
     // ---- play statistics on their bad days
 
     void keepsASessionPlayedWithNoConnection()
@@ -3037,15 +3447,29 @@ class PortalAccountTest : public QObject {
         stats.stopped("three", false);
         QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
 
-        // Somebody else's session is nobody's to keep.
+        // Another account is chosen before the game ends: the session waits for the one it was played as, and goes then.
         account.signIn(who, statsOn);
         stats.started("four", game, dir.path());
         stats.gameUp("four");
         clock += 60 * 1000;
         account.offlineAs(QString(32, 'd'));
         stats.stopped("four", false);
-        QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
+        QCOMPARE(account.box().note(who, "stats:waiting").toArray().size(), 1);
+        QVERIFY(account.box().note(QString(32, 'd'), "stats:waiting").toArray().isEmpty());
         QCOMPARE(account.plays.size(), 1);
+        account.signIn(who, statsOn);
+        later.sendNow();
+        QTRY_VERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
+        QCOMPARE(account.plays.size(), 2);
+
+        // Nothing is kept for an account that was removed meanwhile.
+        stats.started("five", game, dir.path());
+        stats.gameUp("five");
+        clock += 60 * 1000;
+        account.offlineAs(QString(32, 'd'));
+        account.box().forget(who);
+        stats.stopped("five", false);
+        QVERIFY(account.box().note(who, "stats:waiting").toArray().isEmpty());
     }
 
     // What a real PC does to a session: it sleeps, its clock is changed, two games run at once, and one world is opened
@@ -3306,6 +3730,59 @@ class PortalAccountTest : public QObject {
         QCOMPARE(account.box().note(who, "stats:waiting").toArray().size(), 4);
     }
 
+    // And what was done in its worlds: nobody may ever open them again.
+    void keepsTheWorldsOfAGameTheLauncherWentDownWith()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString dashedWho("069a79f4-44e9-4726-a5be-fca90e38aaf5");
+        const QString other("11111111-2222-3333-4444-555555555555");
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        const QString one = dir.filePath("one");
+        const QString two = dir.filePath("two");
+        {
+            FakeAccount account(dir.filePath("box.json"));
+            account.box().setNote(who, "stats:on", true);
+            account.offlineAs(who);
+            PortalAccount::Later later(&account);
+            PortalAccount::PlayStats stats(&account, &later);
+            qint64 clock = 5000;
+            stats.setClock([&clock] { return clock; });
+            const auto play = [&](const QString& id, const QString& root, const QString& player) {
+                PortalAccount::PlayStats::Launch launch;
+                launch.player = player;
+                stats.started(id, game, root);
+                stats.launched(id, launch);
+                stats.gameUp(id);
+            };
+            play("one", one, dashedWho);
+            play("two", two, other);
+            clock += 20 * 60 * 1000;
+            stats.mark();
+            account.box().flush();
+        }
+        // The game wrote them once more after the last mark.
+        const QByteArray stone("{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}");
+        writeWorld(one, "Mine", dashedWho, stone, {}, levelDat(0, false));
+        writeWorld(two, "Theirs", dashedWho, stone, {}, levelDat(0, false));
+
+        FakeAccount account(dir.filePath("box.json"));
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        PortalAccount::PlayStats stats(&account, &later);
+        QCOMPARE(account.box().note(who, "stats:waiting").toArray().size(), 2);
+        const auto worlds = [&] { return account.box().note(who, "stats:worlds").toObject(); };
+        QTRY_COMPARE(worlds().keys(), QStringList{ PortalAccount::worldKey(who, "one", "Mine") });
+        const QJsonObject mine = worlds().constBegin().value().toObject();
+        QCOMPARE(mine.value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), 12);
+        QCOMPARE(mine.value("pack").toString(), QString("Cobblestone Nights"));
+        const double written = static_cast<double>(QFileInfo(one + "/saves/Mine/stats/" + dashedWho + ".json").lastModified().toMSecsSinceEpoch());
+        QCOMPARE(mine.value("at").toDouble(), written);
+        QVERIFY(!QJsonDocument(account.box().note(who, "stats:waiting").toArray()).toJson().contains("files"));
+    }
+
     // ---- what can wait goes together, and not often
 
     void sendsWhatCanWaitTogether()
@@ -3544,6 +4021,71 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE(at.sent(), 2);
         QTRY_VERIFY(at.plays.isEmpty());
         QCOMPARE(at.account.bundles.at(0).value("plays").toArray().size(), 2);
+    }
+
+    // A clock that was a month ahead and is put right: neither a failed round nor a hold from then keeps anything back.
+    void waitsForNoTimeThatIsGone()
+    {
+        QTemporaryDir dir;
+        constexpr qint64 kMonth = 30LL * 24 * Rounds::kHour;
+        Rounds failed(dir.filePath("failed.json"));
+        failed.account.unreachable = true;
+        failed.now += kMonth;
+        failed.ends("a", true);
+        QTRY_COMPARE(failed.later.plannedAt(), failed.now + PortalAccount::Later::kAfterFailure);
+        failed.account.unreachable = false;
+        failed.wait(-kMonth);
+        QCOMPARE(failed.later.plannedAt(), failed.now + PortalAccount::Later::kAfterGame);
+        failed.later.sendNow();
+        QTRY_VERIFY(failed.plays.isEmpty());
+
+        Rounds held(dir.filePath("held.json"));
+        held.now += kMonth;
+        held.later.hearPace(QJsonObject{ { "level", "hold" }, { "until", static_cast<double>(held.now + Rounds::kHour) } });
+        held.ends("a", true);
+        QCOMPARE(held.later.plannedAt(), held.now + Rounds::kHour);
+        held.wait(-kMonth);
+        QCOMPARE(held.later.plannedAt(), held.now + PortalAccount::Later::kAfterGame);
+        held.later.sendNow();
+        QTRY_VERIFY(held.plays.isEmpty());
+    }
+
+    // A network that opens what goes through it answers with a page of its own: nothing that waits is gone for it.
+    void losesNothingToSomebodyElsesPage()
+    {
+        QTemporaryDir dir;
+        Rounds at(dir.filePath("box.json"));
+        const auto page = [](bool ok, int status, const QJsonObject& body) {
+            PortalAccount::Reply reply;
+            reply.ok = ok;
+            reply.status = status;
+            reply.body = body;
+            return reply;
+        };
+        // A page is kept as it is; a filter may also answer with an object of its own, or with nothing at all.
+        const QJsonObject raw{ { "raw", "PGh0bWw+" } };
+        const QList<PortalAccount::Reply> pages{ page(false, 403, raw), page(false, 302, raw), page(false, 408, raw), page(false, 400, raw), page(true, 200, raw),
+                                                 page(true, 200, QJsonObject{ { "status", "blocked" }, { "clock", 1 } }), page(true, 200, QJsonObject()) };
+        at.ends("a", true);
+        for (int i = 0; i < pages.size(); ++i) {
+            at.account.instead = pages.at(i);
+            at.later.nudge();
+            QTRY_COMPARE(at.sent(), i + 1);
+            QTRY_COMPARE(at.later.plannedAt(), at.now + PortalAccount::Later::kAfterFailure);
+            QCOMPARE(at.plays.size(), 1);
+            QCOMPARE(at.account.box().note(at.who, "later:sent").toDouble(), static_cast<double>(at.last));
+            at.now += PortalAccount::Later::kAfterFailure;
+        }
+
+        // A round the service itself cannot read does not come back for ever.
+        PortalAccount::Reply bad;
+        bad.status = 400;
+        bad.error = "bad_bundle";
+        bad.body = QJsonObject{ { "error", "bad_bundle" } };
+        at.account.instead = bad;
+        at.later.nudge();
+        QTRY_VERIFY(at.plays.isEmpty());
+        QCOMPARE(at.sent(), static_cast<int>(pages.size()) + 1);
     }
 
     // The first two games of an hour are told soon. From the third on, what ends waits for the ordinary round.

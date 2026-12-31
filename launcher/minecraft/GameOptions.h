@@ -55,6 +55,10 @@ struct Option {
 QList<Option> options(const Sync::OptionsDocument& file);
 QString groupTitle(const QString& group);
 
+// Whether the game's own slider reaches this value of the file. True for a setting without one, and for the size of
+// the interface, whose end depends on the screen.
+bool withinReach(const QString& key, const QString& value);
+
 // What a new value looks like in the file, or what is wrong with it. `input` is a file value for
 // toggles, choices and keys, a plain number for sliders, and what was typed for the rest.
 struct Value {

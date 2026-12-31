@@ -256,6 +256,21 @@ class SyncRulesTest : public QObject {
         QCOMPARE(isLegacyVersion(version), legacy);
     }
 
+    void whatTheGameTakesDependsOnItsVersion()
+    {
+        QVERIFY(!readsFastClouds(QStringLiteral("1.7.10")));
+        QVERIFY(readsFastClouds(QStringLiteral("1.8.9")));
+        QVERIFY(readsFastClouds(QStringLiteral("1.18.2")));
+        QVERIFY(!readsFastClouds(QString()));
+
+        QVERIFY(!resetsOutOfRange(QStringLiteral("1.18.2")));
+        QVERIFY(!resetsOutOfRange(QStringLiteral("22w11a")));
+        QVERIFY(resetsOutOfRange(QStringLiteral("22w12a")));
+        QVERIFY(resetsOutOfRange(QStringLiteral("1.19")));
+        QVERIFY(resetsOutOfRange(QStringLiteral("26.2")));
+        QVERIFY(resetsOutOfRange(QString()));
+    }
+
     void configWorksOutWhatAnInstanceTakesPartIn()
     {
         Config config;

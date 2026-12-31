@@ -51,7 +51,15 @@ void EntitlementsStep::onRequestDone(QByteArray* response)
 
     // TODO: check presence of same entitlementsRequestId?
     // TODO: validate JWTs?
-    Parsers::parseMinecraftEntitlements(*response, m_data->minecraftEntitlement);
+    auto& entitlement = m_data->minecraftEntitlement;
+    if (m_request->error() != QNetworkReply::NoError || !Parsers::parseMinecraftEntitlements(*response, entitlement)) {
+        // Nobody knows more than before: what was known stays, as something to ask about again. An account nothing is known
+        // about yet counts as owning the game once it has a Minecraft profile (see MinecraftProfileStep).
+        qWarning() << "Could not find out about game ownership:" << m_request->error() << m_request->errorString();
+        if (entitlement.validity == Validity::Certain) {
+            entitlement.validity = Validity::Assumed;
+        }
+    }
 
     emit finished(AccountTaskState::STATE_WORKING, tr("Got entitlements"));
 }

@@ -60,6 +60,8 @@
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "net/Mode.h"
+#include "portalsettings/SettingsCatalog.h"
+#include "portalsettings/SettingsInherit.h"
 #if defined(Q_OS_MACOS)
 #include "java/download/SymlinkTask.h"
 #include "tasks/SequentialTask.h"
@@ -88,13 +90,22 @@ void AutoInstallJava::executeTask()
 {
     auto* settings = m_instance->settings();
     auto* global = APPLICATION->settings();
-    const QString current = settings->get("JavaPath").toString();
+    const MinecraftInstance::StartJava java = m_instance->startJava();
+    if (java.letGo) {
+        // The steps after this one read the path from the settings. A Java check of the instance's own stays.
+        const PortalSettings::InheritStore store{ [settings](const QString& id) { return settings->get(id); },
+                                                  [global](const QString& id) { return global->get(id); },
+                                                  [settings](const QString& id, const QVariant& value) { settings->set(id, value); },
+                                                  [settings](const QString& id) { settings->reset(id); } };
+        const QString gate = QStringLiteral("OverrideJavaLocation");
+        PortalSettings::resetOwn(store, gate, PortalSettings::gateIds(PortalSettings::instanceCatalog(), gate), { QStringLiteral("JavaPath") });
+    }
+    const QString current = java.path;
     const bool autoSwitch = global->get("AutomaticJavaSwitch").toBool();
-    const bool alreadyHasJava = settings->get("OverrideJavaLocation").toBool() && QFileInfo::exists(current);
     // Updates only when they are on, Java may be downloaded at all, and this step chose the instance's Java before.
     m_shouldCheckForUpdate = autoSwitch && global->get("AutomaticJavaUpdate").toBool() && global->get("AutomaticJavaDownload").toBool() &&
                              settings->get("AutomaticJava").toBool() && m_online && !m_supported_arch.isEmpty();
-    if (!autoSwitch || alreadyHasJava) {
+    if (!autoSwitch || !current.isEmpty()) {
         const QString folder = m_shouldCheckForUpdate ? JavaCare::managedFolder(current, APPLICATION->javaPath()) : QString();
         if (folder.isEmpty()) {
             replaceIfBuggy(current, [this] { emitSucceeded(); });

@@ -91,7 +91,7 @@ QVariantList backupsOf(const QString& root, const QString& folder)
     QVariantList out;
     for (const QFileInfo& zip : WorldBackup::listBackups(root, folder)) {
         out.append(QVariantMap{ { "backupId", zip.fileName() },
-                                { "when", static_cast<double>(zip.lastModified().toMSecsSinceEpoch()) },
+                                { "when", static_cast<double>(WorldBackup::madeAt(zip).toMSecsSinceEpoch()) },
                                 { "size", static_cast<double>(zip.size()) },
                                 { "reason", InstanceWorlds::reasonOf(zip.fileName()) } });
     }
@@ -159,9 +159,14 @@ QList<Found> scanSaves(const QString& saves, const QString& root, const QString&
 }
 
 // Worlds that have backups and cannot be played: deleted from the instance, or with a folder that is no world any more.
-QList<Found> scanDeleted(const QList<Found>& worlds, const QString& root)
+// `shared` are the folders of worlds friends keep going together. Those are not among the others most of the time and
+// are not deleted: a backup put back would be a second one that goes its own way.
+QList<Found> scanDeleted(const QList<Found>& worlds, const QString& root, const QStringList& shared)
 {
     QSet<QString> there;
+    QSet<QString> kept;
+    for (const QString& folder : shared)
+        kept.insert(folder.toLower());
     for (const Found& world : worlds)
         there.insert(world.folder.toLower());
     QList<Found> out;
@@ -175,18 +180,13 @@ QList<Found> scanDeleted(const QList<Found>& worlds, const QString& root)
         found.facts.backups = backupsOf(root, folder);
         if (found.facts.backups.isEmpty())
             continue;
+        // Another world of that name may have been deleted here since.
+        if (kept.contains(folder.toLower()) && found.facts.backups.first().toMap().value(QStringLiteral("reason")).toString() != QLatin1String("deleted"))
+            continue;
         found.facts.lastPlayed = found.facts.backups.first().toMap().value(QStringLiteral("when")).toDouble();
         out.append(found);
     }
     return out;
-}
-
-QString uniqueName(const QDir& dir, const QString& base)
-{
-    QString name = base;
-    for (int n = 2; dir.exists(name); n++)
-        name = QStringLiteral("%1 (%2)").arg(base).arg(n);
-    return name;
 }
 
 }  // namespace
@@ -340,10 +340,11 @@ void InstanceWorlds::reload()
     m_version = m_item->mcVersion();
     const QString clientJar =
         m_version.isEmpty() ? QString() : QDir(APPLICATION->metacache()->getBasePath(QStringLiteral("libraries"))).filePath(QStringLiteral("com/mojang/minecraft/%1/minecraft-%1-client.jar").arg(m_version));
+    const QStringList shared = SharedWorlds::formerFolders(m_item->instanceId());
     QPointer<InstanceWorlds> self(this);
-    (void)QtConcurrent::run([self, saves, root, clientJar, generation] {
+    (void)QtConcurrent::run([self, saves, root, clientJar, shared, generation] {
         const QList<Found> worlds = scanSaves(saves, root, clientJar);
-        const QList<Found> gone = scanDeleted(worlds, root);
+        const QList<Found> gone = scanDeleted(worlds, root, shared);
         QMetaObject::invokeMethod(
             qApp,
             [self, worlds, gone, generation] {
@@ -416,7 +417,8 @@ QString InstanceWorlds::plainReason(const QString& error)
     // A full path does not fit a message and gets cut off mid word; the last part of it says enough.
     // Folder names have spaces in them, so a path runs until a colon, a quote, a bracket or a comma,
     // or the words " to " and " because " that join two halves of a message.
-    static const QRegularExpression path(QStringLiteral("([A-Za-z]:)?[\\\\/][^\"'\\n:(),]*[\\\\/][^\"'\\n:(),]*"));
+    // One that begins inside of a word is only a part of a world, such as DIM-1/region/r.0.0.mca, and says enough as it is.
+    static const QRegularExpression path(QStringLiteral("(?<![^\\s\"'(])([A-Za-z]:)?[\\\\/][^\"'\\n:(),]*[\\\\/][^\"'\\n:(),]*"));
     QString out = error;
     QRegularExpressionMatch match;
     qsizetype from = 0;
@@ -495,7 +497,7 @@ QString InstanceWorlds::backUpAs(const QString& root, const QString& worldDir, c
 void InstanceWorlds::backUp(QObject* world)
 {
     WorldEntry* entry = entryFor(world);
-    if (!entry || !m_item)
+    if (!entry || !m_item || isOpen(entry, tr("A world cannot be backed up while Minecraft has it open.")))
         return;
     const QString root = rootDir();
     const QString dir = QDir(savesDir()).filePath(entry->folder());
@@ -519,12 +521,8 @@ bool InstanceWorlds::isShared(const WorldEntry* world) const
 void InstanceWorlds::restore(QObject* world, const QString& backupId)
 {
     WorldEntry* entry = entryFor(world);
-    if (!entry || !m_item || isShared(entry))
+    if (!entry || !m_item || isShared(entry) || isOpen(entry, tr("A world cannot be replaced while Minecraft has it open.")))
         return;
-    if (m_item->running() || m_item->launching()) {
-        say(QStringLiteral("warning"), tr("Close the game first"), tr("A world cannot be replaced while Minecraft has it open."));
-        return;
-    }
     const QString root = rootDir();
     const QString saves = savesDir();
     const QString folder = entry->folder();
@@ -546,7 +544,7 @@ void InstanceWorlds::copyTo(QObject* world, QObject* target)
     WorldEntry* entry = entryFor(world);
     auto* other = qobject_cast<InstanceItem*>(target);
     auto* otherInstance = other ? dynamic_cast<MinecraftInstance*>(other->instance()) : nullptr;
-    if (!entry || !otherInstance)
+    if (!entry || !otherInstance || isOpen(entry, tr("A world cannot be copied while Minecraft has it open.")))
         return;
     const QString from = QDir(savesDir()).filePath(entry->folder());
     const QString targetSaves = otherInstance->worldDir();
@@ -556,18 +554,7 @@ void InstanceWorlds::copyTo(QObject* world, QObject* target)
     QPointer<InstanceItem> otherItem(other);
     work(
         entry, QStringLiteral("copy"), tr("%1 was not copied to %2").arg(name, targetName),
-        [from, targetSaves, folder] {
-            QDir().mkpath(targetSaves);
-            const QString to = QDir(targetSaves).filePath(uniqueName(QDir(targetSaves), folder));
-            FS::copy copier(from, to);
-            copier.followSymlinks(false).copyDirectories(true).matcher(Filters::equals("session.lock"));
-            if (!copier()) {
-                // The name was free a moment ago: this is only what was copied.
-                FS::deletePath(to);
-                return InstanceWorlds::tr("The world could not be copied completely, so nothing was added.");
-            }
-            return QString();
-        },
+        [from, targetSaves, folder] { return WorldEdit::copyTo(from, targetSaves, folder); },
         [name, targetName] { say(QStringLiteral("success"), tr("Copied %1").arg(name), tr("It is now in %1 as well.").arg(targetName)); });
 }
 
@@ -731,19 +718,17 @@ void InstanceWorlds::importFrom(const QVariantList& files)
         // Worlds that could not be unpacked, with why.
         QList<QPair<QString, QString>> failed;
         for (const QString& path : paths) {
-            World world{ QFileInfo(path) };
-            // The name and where the world sits inside a zip are only known once it has been read.
-            world.loadMetadata();
-            if (!world.isValid()) {
+            QList<World> worlds = World::worldsIn(QFileInfo(path));
+            if (worlds.isEmpty())
                 refused.append(QFileInfo(path).fileName());
-                continue;
+            for (World& world : worlds) {
+                const QString name = world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name();
+                QString why;
+                if (world.install(saves, {}, &why))
+                    done.append(name);
+                else
+                    failed.append({ name, why });
             }
-            const QString name = world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name();
-            QString why;
-            if (world.install(saves, {}, &why))
-                done.append(name);
-            else
-                failed.append({ name, why });
         }
         QMetaObject::invokeMethod(
             qApp,
@@ -771,12 +756,8 @@ void InstanceWorlds::importFrom(const QVariantList& files)
 void InstanceWorlds::remove(QObject* world)
 {
     WorldEntry* entry = entryFor(world);
-    if (!entry || !m_item || isShared(entry))
+    if (!entry || !m_item || isShared(entry) || isOpen(entry, tr("A world cannot be deleted while Minecraft has it open.")))
         return;
-    if (m_item->running() || m_item->launching()) {
-        say(QStringLiteral("warning"), tr("Close the game first"), tr("A world cannot be deleted while Minecraft has it open."));
-        return;
-    }
     const QString root = rootDir();
     const QString dir = QDir(savesDir()).filePath(entry->folder());
     const QString folder = entry->folder();
@@ -791,7 +772,10 @@ void InstanceWorlds::remove(QObject* world)
             QString error;
             if (!WorldBackup::backupOneWorld(root, dir, WorldBackup::KeepAll, &error, QStringLiteral("deleted")))
                 return error.isEmpty() ? InstanceWorlds::tr("The world could not be backed up, so it was not deleted.") : error;
-            if (!Bin::toBin(dir, inBin.get()) && !FS::deletePath(dir))
+            if (WorldEdit::inUse(dir))
+                return InstanceWorlds::tr("A world cannot be deleted while Minecraft has it open.");
+            // A bin that refuses often means that a program has a file of it open. Then it stays whole.
+            if (!Bin::toBin(dir, inBin.get()) && !WorldEdit::deleteWhole(dir))
                 return InstanceWorlds::tr("The world could not be deleted.");
             return QString();
         },
@@ -801,6 +785,8 @@ void InstanceWorlds::remove(QObject* world)
                 return;
             if (!inBin->isEmpty())
                 self->m_inBin.insert(folder, *inBin);
+            else  // An older world of that name may still lie there, and is not the one to bring back.
+                self->m_inBin.remove(folder);
             self->m_deleted.insert(folder, name);
         });
 }

@@ -102,6 +102,7 @@ void EnsureOfflineLibraries::checked()
     }
     const QString reason = GameFiles::offlineReason(findings);
     emit logLine(reason, MessageLevel::Fatal);
+    m_failFix = QStringLiteral("files");
     emitFailed(reason);
 }
 

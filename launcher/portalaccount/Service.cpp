@@ -221,6 +221,9 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
             return;
         }
         m_line->sendTextMessage(QStringLiteral("ping"));
+        // The clock was set, or the PC slept: the times on the list are read again, with the difference there is now.
+        if (m_clockThen > 0 && People::clockMoved(m_clockThen, QDateTime::currentMSecsSinceEpoch(), m_clockSince.elapsed()))
+            refreshPeople();
         const bool idle = m_playing.isEmpty() && m_touched.elapsed() > kIdleAfter;
         if (idle != m_idle) {
             m_idle = idle;
@@ -1150,6 +1153,8 @@ void Service::lineMessage(const QString& text)
         m_waiting.take(message.value(QStringLiteral("ref")).toString()).answer(answer);
         return;
     }
+    if (kind == QLatin1String("hello"))
+        compareClocks(message);
     const People::Change change = m_people.apply(message);
     // the admin's switch for the stats agent, sent to every open line the moment it is flipped
     if (kind == QLatin1String("statsAgent"))
@@ -1217,11 +1222,21 @@ void Service::ask(QObject* ctx, QJsonObject message, const Callback& then)
     m_line->sendTextMessage(QString::fromUtf8(QJsonDocument(message).toJson(QJsonDocument::Compact)));
 }
 
+void Service::compareClocks(const QJsonObject& said)
+{
+    const qint64 theirs = static_cast<qint64>(said.value(QStringLiteral("now")).toDouble());
+    const qint64 here = QDateTime::currentMSecsSinceEpoch();
+    m_people.setAhead(People::aheadOf(theirs, here));
+    m_clockThen = theirs > 0 ? here : 0;
+    m_clockSince.start();
+}
+
 void Service::refreshPeople()
 {
     call(this, "GET", QStringLiteral("/friends"), {}, [this, round = m_round](const Reply& reply) {
         if (round != m_round || !reply.ok)
             return;
+        compareClocks(reply.body);
         m_people.reset(reply.body);
         if (!m_lineReady)
             m_people.lineLost();
@@ -1247,8 +1262,11 @@ void Service::moreRequests(const QJsonValue& before, int page)
     });
 }
 
-void Service::inviteAnswered(const QString& inviteId)
+void Service::inviteAnswered(const QString& inviteId, const Reply& reply)
 {
+    // Nothing was decided: the invite still stands at the service. After any other answer it is used up or gone.
+    if (reply.error == QLatin1String("offline") || reply.error == QLatin1String("timeout") || reply.error == QLatin1String("slow_down"))
+        return;
     if (m_people.apply({ { QStringLiteral("t"), QStringLiteral("invite.done") }, { QStringLiteral("id"), inviteId } }) != People::Change::None)
         emit peopleChanged(true);
 }
@@ -1288,6 +1306,9 @@ void Service::tellState(bool always)
 {
     if (!m_lineReady)
         return;
+    // Heard after what is said below: the service opens a world only for somebody it knows is playing.
+    if (std::exchange(m_sharingMoved, false))
+        QTimer::singleShot(0, this, &Service::sharingSaid);
     // The switch that already decides what friends see of the game.
     const bool share = APPLICATION->settings()->get("ShowWhatIPlay").toBool();
     QJsonObject message{ { QStringLiteral("t"), QStringLiteral("state") } };

@@ -371,6 +371,7 @@ class SyncDisplayTest : public QObject {
                                    SkipReason::PackNotInstalled,
                                    SkipReason::ShaderPackNotInstalled,
                                    SkipReason::FileUnparseable,
+                                   SkipReason::OutOfRange,
                                    SkipReason::NoMergeHook,
                                    SkipReason::StoreNewer,
                                    SkipReason::NoBaseline };

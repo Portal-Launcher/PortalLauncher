@@ -101,6 +101,19 @@ Panel {
                     elide: Text.ElideNone
                     lineHeight: 1.3
                 }
+                // Kinds switched on lately: a launch leaves them alone until the first look is over.
+                Label {
+                    objectName: "syncUnseen"
+                    visible: SettingsSync.unseen.length > 0 && SettingsSync.automatic && !block.first && !block.syncing && !block.sourceGone && !!block.source
+                    width: parent.width
+                    text: block.differing > 0 ? qsTr("Not copied by itself yet: %1. Sync once here first.").arg(SettingsSync.unseen.join(", "))
+                        : qsTr("Not copied by itself yet: %1. That starts when no game is running and Portal can read every instance.").arg(SettingsSync.unseen.join(", "))
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
             }
 
             Row {

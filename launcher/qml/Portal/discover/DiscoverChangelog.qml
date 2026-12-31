@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../instance/InstanceWords.js" as InstanceWords
 import "DiscoverUtil.js" as Util
 
 // The changelog tab: every version, newest first. The list comes without the
@@ -168,7 +169,7 @@ ListView {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
-                    text: entry.modelData.channel
+                    text: InstanceWords.channel(entry.modelData.channel)
                     role: "meta"
                     color: entry.channelColor
                     anchors.verticalCenter: parent.verticalCenter

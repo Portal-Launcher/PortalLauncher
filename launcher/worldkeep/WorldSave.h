@@ -11,6 +11,7 @@
 #include <atomic>
 #include <expected>
 #include <functional>
+#include <memory>
 #include <optional>
 
 // A world several people keep going, as it is between two evenings.
@@ -65,7 +66,9 @@ bool travels(const QString& path);
 struct Watch {
     const std::atomic_bool* stop = nullptr;
     std::function<void(qint64 done, qint64 total)> told;
-    bool stopped() const { return stop && stop->load(std::memory_order_relaxed); }
+    // Of this piece of work alone, when it can be called off by itself.
+    std::shared_ptr<const std::atomic_bool> off = nullptr;
+    bool stopped() const { return (stop && stop->load(std::memory_order_relaxed)) || (off && off->load(std::memory_order_relaxed)); }
     void say(qint64 done, qint64 total) const
     {
         if (told)

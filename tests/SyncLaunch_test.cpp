@@ -302,6 +302,27 @@ class SyncLaunchTest : public QObject {
         QCOMPARE(Testing::valueOf(Rig::read(a, QStringLiteral("options.txt")), QStringLiteral("fov")), QStringLiteral("0.5"));
     }
 
+    void whatWasChosenForADeletedInstanceIsNotAboutANewOneOfItsName()
+    {
+        Fixture f;
+        f.turnOn([](Options& o) {
+            o.scope = QStringLiteral("chosen");
+            o.chosen = { QStringLiteral("a"), QStringLiteral("b") };
+            o.optOuts.insert(QStringLiteral("b"), Category::Chat);
+        });
+        // deleted, which can still be undone
+        f.service->forget(QStringLiteral("b"));
+        QVERIFY(f.service->options().takesPart(QStringLiteral("b")));
+        f.service->made(QStringLiteral("b"));
+        QCOMPARE(f.service->options().chosen, QStringList{ QStringLiteral("a") });
+        QVERIFY(!f.service->options().optOuts.contains(QStringLiteral("b")));
+
+        // the same for one that takes over the name
+        f.turnOn([](Options& o) { o.chosen = { QStringLiteral("a"), QStringLiteral("gone") }; });
+        f.service->renamed(QStringLiteral("c"), QStringLiteral("gone"), f.rig.dir.filePath(QStringLiteral("c")), f.rig.dir.filePath(QStringLiteral("gone")));
+        QCOMPARE(f.service->options().chosen, QStringList{ QStringLiteral("a") });
+    }
+
     void theInstanceToCopyFromStaysTheOneWhenItIsRenamed()
     {
         Fixture f;
@@ -349,6 +370,78 @@ class SyncLaunchTest : public QObject {
         QVERIFY(review.groups.isEmpty());
     }
 
+    // Its game writes what it thinks best, and nobody has picked that for all the others.
+    void aNewInstanceWithTheNameOfTheOneToCopyFromIsNotCopiedFrom()
+    {
+        Fixture f;
+        const QString file = QStringLiteral("options.txt");
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.turnOn([&](Options& o) {
+            o.rule = QStringLiteral("fixed");
+            o.fixedSource = a.id;
+        });
+        f.service->setExists([](const QString& id) { return id == QLatin1String("a") || id == QLatin1String("b"); });
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+
+        f.service->forget(a.id);
+        // taken back, it is still the one
+        QCOMPARE(f.service->options().fixedSource, a.id);
+        f.service->made(a.id);
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.0"));
+        QCOMPARE(f.service->afterExit(toFacts(a)).changed, 0);
+
+        const QByteArray before = Rig::read(b, file);
+        const HookReport launch = f.service->beforeLaunch(toFacts(b));
+        QCOMPARE(launch.changed, 0);
+        QCOMPARE(launch.lines.size(), 1);
+        QVERIFY(launch.lines.first().warning);
+        QCOMPARE(Rig::read(b, file), before);
+        // the page asks for another one
+        QVERIFY(!f.service->options().fixedSource.isEmpty());
+        QVERIFY(f.service->check({ toFacts(a), toFacts(b) }).sourceFailed);
+
+        // the new one can be picked like any other
+        f.turnOn([&](Options& o) { o.fixedSource = a.id; });
+        f.service->afterExit(toFacts(a));
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(Testing::valueOf(Rig::read(b, file), QStringLiteral("fov")), QStringLiteral("0.0"));
+
+        // the same for one that takes over the name
+        f.turnOn([](Options& o) { o.fixedSource = QStringLiteral("gone"); });
+        f.service->renamed(QStringLiteral("c"), QStringLiteral("gone"), f.rig.dir.filePath(QStringLiteral("c")), f.rig.dir.filePath(QStringLiteral("gone")));
+        QCOMPARE(f.service->options().fixedSource, LostSource);
+        // while the instance played last has the say, nothing is asked for
+        f.turnOn([&](Options& o) {
+            o.rule = QStringLiteral("lastPlayed");
+            o.fixedSource = a.id;
+        });
+        f.service->made(a.id);
+        QVERIFY(f.service->options().fixedSource.isEmpty());
+    }
+
+    void whatWasTurnedDownForADeletedInstanceIsNotAboutANewOneOfItsName()
+    {
+        Fixture f;
+        f.turnOn();
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+        Rig::write(a, QStringLiteral("options.txt"), setLine(Rig::read(a, QStringLiteral("options.txt")), "fov", "0.25"));
+        f.service->afterExit(toFacts(a));
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(f.service->undo(f.service->batches().first().syncId).restored, 1);
+
+        // deleted and taken back: still turned down
+        f.service->forget(b.id);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 0);
+        f.service->forget(b.id);
+        f.service->made(b.id);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+    }
+
     // Values from before sync was switched off would come back in where the source has nothing to say.
     void aFirstCopyDoesNotMixInWhatWasSharedBefore()
     {
@@ -375,6 +468,91 @@ class SyncLaunchTest : public QObject {
         f.turnOn([](Options& o) { o.firstSource.clear(); });
         QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 0);
         QCOMPARE(Rig::read(b, file), before);
+    }
+
+    // Off and on again, the values from before must not go over what was changed in between.
+    void aKindSwitchedOnAgainStartsFromTheLastPlayedInstanceAndWaitsForALook()
+    {
+        Fixture f;
+        f.turnOn();
+        const QString file = QStringLiteral("options.txt");
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25"));
+        QCOMPARE(f.service->afterExit(toFacts(a)).changed, 1);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+
+        f.turnOn([](Options& o) { o.categories.setFlag(Category::Video, false); });
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.75"));
+        QCOMPARE(f.service->afterExit(toFacts(a)).changed, 0);
+
+        f.service->switchOn(Category::Video, toFacts(a));
+        QVERIFY(f.service->options().categories.testFlag(Category::Video));
+        QCOMPARE(f.service->options().unseen, Categories(Category::Video));
+        // nothing goes back in a, and b waits for the list
+        QCOMPARE(f.service->beforeLaunch(toFacts(a)).changed, 0);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 0);
+        QCOMPARE(Testing::valueOf(Rig::read(a, file), QStringLiteral("fov")), QStringLiteral("0.75"));
+
+        // Collected all the same.
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.5"));
+        QCOMPARE(f.service->afterExit(toFacts(a)).changed, 1);
+
+        const QList<Facts> all = { toFacts(a), toFacts(b) };
+        const Review review = f.service->check(all);
+        QCOMPARE(review.seen, Categories(Category::Video));
+        QCOMPARE(review.groups.size(), 1);
+        QCOMPARE(review.groups.first().instance.id, b.id);
+        QCOMPARE(review.groups.first().changes.size(), 1);
+
+        const SyncOutcome outcome = f.service->syncNow(all, {});
+        QCOMPARE(outcome.seen, Categories(Category::Video));
+        QCOMPARE(outcome.changes, 1);
+        QCOMPARE(Testing::valueOf(Rig::read(b, file), QStringLiteral("fov")), QStringLiteral("0.5"));
+    }
+
+    // Its next launch would write what was never in the list.
+    void aKindSwitchedOnWaitsForAnInstanceThatIsRunning()
+    {
+        Fixture f;
+        f.turnOn([](Options& o) { o.categories.setFlag(Category::Video, false); });
+        const QString file = QStringLiteral("options.txt");
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25"));
+        f.service->switchOn(Category::Video, toFacts(a));
+
+        Facts running = toFacts(b);
+        running.busy = true;
+        const Review withoutB = f.service->check({ toFacts(a), running });
+        QVERIFY(withoutB.groups.isEmpty());
+        QCOMPARE(withoutB.seen, Categories());
+        QCOMPARE(f.service->syncNow({ toFacts(a), running }, {}).seen, Categories());
+
+        // the same while its pack is being updated
+        const QList<Facts> all = { toFacts(a), toFacts(b) };
+        f.service->setInUse(b.id, true);
+        QCOMPARE(f.service->check(all).seen, Categories());
+        QCOMPARE(f.service->syncNow(all, {}).seen, Categories());
+        f.service->setInUse(b.id, false);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 0);
+
+        const Review whole = f.service->check(all);
+        QCOMPARE(whole.groups.size(), 1);
+        QCOMPARE(whole.seen, Categories(Category::Video));
+
+        // the one instance everything comes from is not one that gets anything
+        f.turnOn([&](Options& o) {
+            o.rule = QStringLiteral("fixed");
+            o.fixedSource = a.id;
+        });
+        Facts source = toFacts(a);
+        source.busy = true;
+        QCOMPARE(f.service->check({ source, toFacts(b) }).seen, Categories(Category::Video));
     }
 
     // One instance nobody can read right now is no reason to give up on the others.
@@ -441,6 +619,68 @@ class SyncLaunchTest : public QObject {
         const HookReport exit = f.service->afterExit(toFacts(b));
         QVERIFY(exit.ran);
         QCOMPARE(Rig::read(b, QStringLiteral("options.txt")), bBefore);
+    }
+
+    void leavingOneInstanceOutLeavesTheOthersIn()
+    {
+        const QStringList everybody = { QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c") };
+        Options options;
+        // chosen once, and back to all of them since
+        options.chosen = { QStringLiteral("a") };
+        options.leaveOut(QStringLiteral("a"), everybody);
+        QVERIFY(!options.takesPart(QStringLiteral("a")));
+        QVERIFY(options.takesPart(QStringLiteral("b")));
+        QVERIFY(options.takesPart(QStringLiteral("c")));
+        // from a list that is in use, only the one goes
+        options.leaveOut(QStringLiteral("b"), everybody);
+        QCOMPARE(options.chosen, QStringList{ QStringLiteral("c") });
+    }
+
+    void theInstanceToCopyFromGivesAlsoWhenItIsLeftOutItself()
+    {
+        Fixture f;
+        const QString file = QStringLiteral("options.txt");
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        const Participant c = f.instance(QStringLiteral("c"));
+        f.turnOn([&](Options& o) {
+            o.scope = QStringLiteral("chosen");
+            o.chosen = { b.id };
+            o.rule = QStringLiteral("fixed");
+            o.fixedSource = a.id;
+        });
+        const QList<Facts> all = { toFacts(a), toFacts(b), toFacts(c) };
+        const auto fov = [&](const Participant& p) { return Testing::valueOf(Rig::read(p, file), QStringLiteral("fov")); };
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+
+        // changed in a session
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25"));
+        QCOMPARE(f.service->afterExit(toFacts(a)).changed, 1);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(fov(b), QStringLiteral("0.25"));
+
+        // in one nobody collected, found at its next launch
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.75"));
+        QCOMPARE(f.service->beforeLaunch(toFacts(a)).changed, 0);
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(fov(b), QStringLiteral("0.75"));
+
+        // the page finds what a copy would bring
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.1"));
+        const Review review = f.service->check(all);
+        QCOMPARE(review.groups.size(), 1);
+        QCOMPARE(review.groups.first().instance.id, b.id);
+        QCOMPARE(f.service->syncNow(all, {}).changes, 1);
+        QCOMPARE(fov(b), QStringLiteral("0.1"));
+
+        // after an update has replaced its files it keeps what it has, as it is left out
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.5"));
+        f.service->filesReplaced(toFacts(a));
+        QVERIFY(f.service->check(all).groups.isEmpty());
+        QCOMPARE(f.service->beforeLaunch(toFacts(a)).changed, 0);
+        QCOMPARE(fov(a), QStringLiteral("0.5"));
+        QCOMPARE(fov(c), QStringLiteral("0.5"));
     }
 
     void aKindOfSettingCanBeLeftOutPerInstance()

@@ -128,6 +128,7 @@ void AssetUpdateTask::assetsChecked()
         auto metacache = APPLICATION->metacache();
         auto entry = metacache->resolveEntry("asset_indexes", m_inst->getPackProfile()->getProfile()->getMinecraftAssets()->id + ".json");
         metacache->evictEntry(entry);
+        m_failFix = QStringLiteral("files");
         emitFailed(tr("Failed to read the assets index!"));
         return;
     }
@@ -143,6 +144,7 @@ void AssetUpdateTask::assetsChecked()
     if (!stuck.isEmpty()) {
         for (const QString& path : stuck)
             qWarning() << "Could not replace the damaged file" << path << "because something is using it";
+        m_failFix = QStringLiteral("files");
         emitFailed(LibrariesTask::stuckReason(stuck));
         return;
     }
@@ -192,11 +194,13 @@ void AssetUpdateTask::assetIndexFailed(QString reason)
         assetIndexFinished();
         return;
     }
+    m_failFix = QStringLiteral("files");
     emitFailed(tr("Failed to download the assets index:\n%1").arg(reason));
 }
 
 void AssetUpdateTask::assetsFailed(QString reason)
 {
+    m_failFix = QStringLiteral("files");
     emitFailed(tr("Failed to download assets:\n%1").arg(reason));
 }
 

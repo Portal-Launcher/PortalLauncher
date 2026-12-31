@@ -172,7 +172,8 @@ FocusScope {
     }
 
     function askToSkip() {
-        if (returning)
+        // On the last screen there is nothing left to skip.
+        if (returning || step === "done")
             leave(false)
         else
             skipDialog.open()
@@ -745,8 +746,6 @@ FocusScope {
                 variant: "primary"
                 text: qsTr("Skip setup")
                 focus: true
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
                 onClicked: {
                     skipDialog.close()
                     flow.leave(true)

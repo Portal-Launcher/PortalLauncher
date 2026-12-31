@@ -506,7 +506,7 @@ Item {
 
             delegate: MenuItem {
                 required property var modelData
-                readonly property bool joined: inviteMenu.friend !== null && modelData.members.some(m => m.userId === inviteMenu.friend.userId)
+                readonly property bool joined: inviteMenu.friend !== null && modelData.members.some(m => m.userId === inviteMenu.friend.userId || m.friendId === inviteMenu.friend.userId)
                 readonly property bool asked: inviteMenu.friend !== null && modelData.pending.some(m => m.userId === inviteMenu.friend.userId)
                 text: Social.clip(modelData.name, 34)
                 iconName: joined ? "check" : "send"
@@ -548,13 +548,7 @@ Item {
 
     function inviteTo(pack, friend) {
         if (pack && friend)
-            privateAsk.ask(pack, () => page.sendInvite(pack, friend))
-    }
-
-    function sendInvite(pack, friend) {
-        Sharing.invite(pack, [friend.userId])
-        App.toast("success", qsTr("Invited %1 to %2").arg(friend.name).arg(pack.name),
-                  page.portal ? qsTr("They'll see it in Portal the next time they're online.") : qsTr("They get a notification on Modrinth."))
+            privateAsk.ask(pack, () => Sharing.invite(pack, [friend.userId]))
     }
 
     SharePrivateAsk {

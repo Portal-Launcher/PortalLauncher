@@ -68,5 +68,12 @@ void MinecraftProfileStep::onRequestDone(QByteArray* response)
         return;
     }
 
+    // The question about the game got no answer. Somebody with a player has the game, as with accounts from before it was asked.
+    if (auto& entitlement = m_data->minecraftEntitlement; entitlement.validity == Validity::None) {
+        entitlement.canPlayMinecraft = true;
+        entitlement.ownsMinecraft = true;
+        entitlement.validity = Validity::Assumed;
+    }
+
     emit finished(AccountTaskState::STATE_WORKING, tr("Got Minecraft profile"));
 }

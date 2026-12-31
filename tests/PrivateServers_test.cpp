@@ -193,6 +193,30 @@ class PrivateServersTest : public QObject {
         QCOMPARE(PrivateServers::mark(store), QString());
     }
 
+    // Portal can be closed before the game is whose list a server is to leave.
+    void whatWaitsForAGameIsWrittenDown()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath("p.json");
+        Store store(file);
+        QVERIFY(store.waiting().isEmpty());
+        QVERIFY(store.set("home.example.com", true));
+        QVERIFY(store.set("two.example.com", true));
+        QVERIFY(store.setWaiting({ { "One", "Home.example.com:25565" }, { "Two", "two.example.com" }, { "Two", "not-private.example.com" } }));
+        const QList<Store::Waiting> both{ { "One", "home.example.com" }, { "Two", "two.example.com" } };
+        QVERIFY(store.waiting() == both);
+
+        Store again(file);
+        QVERIFY(again.waiting() == both);
+        QVERIFY(again.contains("home.example.com"));
+        // Not private any more, so it may stay in every list.
+        QVERIFY(again.set("home.example.com", false));
+        QVERIFY(Store(file).waiting() == QList<Store::Waiting>{ both.last() });
+        QVERIFY(again.setWaiting({}));
+        QVERIFY(Store(file).waiting().isEmpty());
+        QVERIFY(Store(file).contains("two.example.com"));
+    }
+
     void anExportGoesWithoutThem()
     {
         QTemporaryDir dir;

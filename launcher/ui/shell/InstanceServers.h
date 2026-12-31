@@ -110,8 +110,9 @@ class InstanceServers : public QObject {
     void setActive(bool on);
 
     Q_INVOKABLE void refresh();
+    // Null, and false, when the list could not be saved: then it is as it was, and the person has been told.
     Q_INVOKABLE QObject* add(const QString& name, const QString& address);
-    Q_INVOKABLE void edit(QObject* server, const QString& name, const QString& address);
+    Q_INVOKABLE bool edit(QObject* server, const QString& name, const QString& address);
     // Takes it off the list at once. The number is what putBack takes to bring it back to its place; 0 when nothing was removed.
     Q_INVOKABLE int remove(QObject* server);
     Q_INVOKABLE bool putBack(int token);

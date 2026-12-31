@@ -189,6 +189,24 @@ class JvmFlagsTest : public QObject {
         QCOMPARE(heapLimitMiB(args), mib);
     }
 
+    void aHeapA32BitJavaCannotHaveIsLowered()
+    {
+        const QStringList args = heapFor32Bit({ "-Xms3500m", "-Dfoo=-Xmx9g", "-XX:MaxHeapSize=5g", "-Xmx8192m", "-XX:+UseG1GC" });
+        QCOMPARE(args.size(), 5);
+        const qint64 most = heapLimitMiB(args);
+        QVERIFY(most >= 1024 && most <= 2048);
+        // It never starts with more than it may grow to: the JVM refuses that as well.
+        QCOMPARE(args.at(0), QStringLiteral("-Xms%1m").arg(most));
+        QCOMPARE(args.at(1), QStringLiteral("-Dfoo=-Xmx9g"));
+        QCOMPARE(args.at(2), QStringLiteral("-XX:MaxHeapSize=%1m").arg(most));
+        QCOMPARE(args.at(3), QStringLiteral("-Xmx%1m").arg(most));
+        QCOMPARE(args.at(4), QStringLiteral("-XX:+UseG1GC"));
+        // What was set so that it starts stays as it is.
+        const QStringList small32{ "-Xms512m", "-Xmx1400m" };
+        QCOMPARE(heapFor32Bit(small32), small32);
+        QCOMPARE(heapFor32Bit({ "-Dfoo=bar" }), QStringList({ "-Dfoo=bar" }));
+    }
+
     void collectorKeysAreRecognised()
     {
         for (const char* key : { "UseG1GC", "G1HeapRegionSize", "G1NewSizePercent", "MaxGCPauseMillis", "ParallelRefProcEnabled",

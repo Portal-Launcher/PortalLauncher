@@ -32,6 +32,17 @@
 
 namespace Portal {
 
+namespace {
+
+LogUpload::Link linkFor(InstanceItem* item, const QString& log)
+{
+    if (!item || !item->instance())
+        return {};
+    return LogUpload::linkOf(item->instanceId(), log, item->instance()->getLaunchTask());
+}
+
+}  // namespace
+
 QVariant LogLines::data(const QModelIndex& index, int role) const
 {
     if (!index.isValid() || index.row() < 0 || index.row() >= m_text.size())
@@ -175,10 +186,7 @@ void InstanceLog::setInstance(QObject* instance)
     m_source = nullptr;
     m_item = item;
     m_selectedLog.clear();
-    // A link is for the log it was made from.
-    m_uploadLink.clear();
-    m_uploadError.clear();
-    emit uploadChanged();
+    resetUpload();
     refreshLogs();
     emit selectedLogChanged();
     ++m_generation;
@@ -190,6 +198,9 @@ void InstanceLog::setInstance(QObject* instance)
 
     BaseInstance* base = m_item->instance();
     connect(base, &BaseInstance::launchTaskChanged, this, [this](LaunchTask* task) {
+        resetUpload();
+        // What was read from disk is of the run before.
+        m_readAfter = false;
         if (m_active && m_selectedLog.isEmpty())
             follow(task);
     });
@@ -198,6 +209,7 @@ void InstanceLog::setInstance(QObject* instance)
         // The first moment of a launch starts a fresh console.
         if (m_active && m_selectedLog.isEmpty() && m_item && m_item->launching() && !m_source)
             clear();
+        findCrash();
     });
     if (m_active)
         start();
@@ -240,9 +252,7 @@ void InstanceLog::setSelectedLog(const QString& id)
     ++m_generation;
     clear();
     m_selectedLog = id;
-    m_uploadLink.clear();
-    m_uploadError.clear();
-    emit uploadChanged();
+    resetUpload();
     emit selectedLogChanged();
     emit liveChanged();
     if (m_active)
@@ -255,6 +265,7 @@ void InstanceLog::start()
         return;
     refreshLogs();
     clear();
+    m_cleared = 0;
     if (LaunchTask* task = m_item->instance()->getLaunchTask(); task && m_selectedLog.isEmpty())
         follow(task);
     else
@@ -289,6 +300,7 @@ void InstanceLog::follow(LaunchTask* task)
     if (!task)
         return;
     clear();
+    m_cleared = 0;
     ++m_generation;
     auto model = task->getLogModel();
     if (!model)
@@ -346,6 +358,7 @@ void InstanceLog::flushPending()
     const QList<int> floors = std::exchange(m_pendingLevel, {});
     m_pendingChars = 0;
     m_preparing = true;
+    m_inWork = text.size();
     const int generation = m_generation;
     QPointer<InstanceLog> self(this);
     (void)QtConcurrent::run([self, text, floors, generation, previous = m_previous, afterFrame = m_previousFrame, known = LogUpload::known()] {
@@ -356,6 +369,7 @@ void InstanceLog::flushPending()
                 if (!self)
                     return;
                 self->m_preparing = false;
+                self->m_inWork = 0;
                 if (generation == self->m_generation) {
                     self->m_previous = chunk.last;
                     self->m_previousFrame = chunk.lastFrame;
@@ -404,6 +418,50 @@ void InstanceLog::push(const QStringList& lines, const QList<int>& levels, const
             emit dumped(at, last);
         }
     }
+    findCrash();
+    checkUpload();
+}
+
+// A log from disk comes with this. The lines of a run come one batch after the other, the last of them after the game
+// has ended, so it is looked for when the run ends and again with every batch from then on.
+void InstanceLog::findCrash()
+{
+    if (!m_source || live() || m_preparing || !m_pendingText.isEmpty())
+        return;
+    const int at = crashStart(m_lines->allLevels(), m_lines->all());
+    if (at == m_crashLine)
+        return;
+    m_crashLine = at;
+    emit crashLineChanged();
+}
+
+bool InstanceLog::hasEnd() const
+{
+    if (!m_source)
+        return m_readAfter;
+    return !live() && !m_preparing && m_pendingText.isEmpty();
+}
+
+qint64 InstanceLog::seenLines() const
+{
+    return m_cleared + std::max<qint64>(m_dropped, 0) + m_lines->count();
+}
+
+void InstanceLog::checkUpload()
+{
+    const LogUpload::Link link = linkFor(m_item, m_selectedLog);
+    const bool behind = !link.address.isEmpty() && seenLines() > link.lines;
+    if (behind == m_uploadBehind)
+        return;
+    m_uploadBehind = behind;
+    emit uploadChanged();
+}
+
+void InstanceLog::resetUpload()
+{
+    m_uploadError.clear();
+    m_uploadBehind = false;
+    emit uploadChanged();
 }
 
 void InstanceLog::setDropped(qint64 lines)
@@ -436,6 +494,7 @@ void InstanceLog::loadFromDisk()
     if (!m_item || !m_item->instance())
         return;
     const int generation = ++m_generation;
+    m_readAfter = !m_item->running() && !m_item->launching();
     setReading(true);
     const QString relative = m_selectedLog.isEmpty() ? QStringLiteral("logs/latest.log") : m_selectedLog;
     const QString path = FS::PathCombine(m_item->instance()->gameRoot(), relative);
@@ -464,6 +523,8 @@ void InstanceLog::clear()
     // A read from disk that is still on its way belongs to what was shown before: it must not land in the empty log.
     ++m_generation;
     setReading(false);
+    // The lines go from the screen, not from the log: an upload from before is still behind by all that came since.
+    m_cleared = seenLines() + m_pendingText.size() + std::exchange(m_inWork, 0);
     m_lines->clear();
     m_trimRound++;
     if (!m_hits.isEmpty()) {
@@ -599,6 +660,11 @@ void InstanceLog::copyAll()
     say(QStringLiteral("success"), tr("Log copied"), tr("%n line(s) are on your clipboard.", nullptr, m_lines->count()));
 }
 
+QString InstanceLog::uploadLink() const
+{
+    return linkFor(m_item, m_selectedLog).address;
+}
+
 bool InstanceLog::uploading() const
 {
     return m_upload && m_upload->busy();
@@ -627,10 +693,10 @@ void InstanceLog::upload(bool agree)
         m_upload = new LogUpload(this);
         connect(m_upload, &LogUpload::finished, this, [this](const QString& link, const QString& error) {
             // A link is for the log it was made from, not whatever is shown when it comes back.
-            if (m_item && m_item->instanceId() == m_uploadFor && m_selectedLog == m_uploadLog) {
-                m_uploadLink = link;
+            if (m_item && m_item->instance() && m_item->instanceId() == m_uploadFor && m_selectedLog == m_uploadLog &&
+                m_item->instance()->getLaunchTask() == m_uploadRun.data())
                 m_uploadError = error;
-            }
+            checkUpload();
             emit uploadChanged();
             if (!link.isEmpty()) {
                 QGuiApplication::clipboard()->setText(link);
@@ -643,16 +709,18 @@ void InstanceLog::upload(bool agree)
     m_uploadError.clear();
     m_uploadFor = m_item->instanceId();
     m_uploadLog = m_selectedLog;
-    m_upload->start(whole(), m_item->instanceId());
+    m_uploadRun = m_item->instance() ? m_item->instance()->getLaunchTask() : nullptr;
+    m_upload->start(whole(), m_uploadFor, m_uploadLog, m_uploadRun, seenLines(), hasEnd());
     emit uploadChanged();
 }
 
 void InstanceLog::copyLink()
 {
-    if (m_uploadLink.isEmpty())
+    const QString link = uploadLink();
+    if (link.isEmpty())
         return;
-    QGuiApplication::clipboard()->setText(m_uploadLink);
-    say(QStringLiteral("success"), tr("Link copied"), m_uploadLink);
+    QGuiApplication::clipboard()->setText(link);
+    say(QStringLiteral("success"), tr("Link copied"), link);
 }
 
 void InstanceLog::copyLine(int index)

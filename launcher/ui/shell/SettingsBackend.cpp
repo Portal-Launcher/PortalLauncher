@@ -337,6 +337,7 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
     });
     m_folderTimer->start();
     connect(m_library, &Library::changed, m_folderTimer, qOverload<>(&QTimer::start));
+    connect(m_library, &Library::missingFolderChanged, m_folderTimer, qOverload<>(&QTimer::start));
     m_overridesTimer = new QTimer(this);
     m_overridesTimer->setSingleShot(true);
     m_overridesTimer->setInterval(250);
@@ -402,7 +403,7 @@ void Settings::registerKeys()
         return found ? found->defValue() : QVariant();
     };
     m_defaults =
-        QVariantMap{ { "language", QStringLiteral("en_US") },
+        QVariantMap{ { "language", QString() },
                      { "updateChannel", QStringLiteral("stable") },
                      { "autoUpdate", true },
                      { "doubleClickAction", def("EditInstanceOnDoubleClick").toBool() ? QStringLiteral("open") : QStringLiteral("play") },
@@ -483,6 +484,9 @@ void Settings::setLanguage(const QString& code)
 
 void Settings::retranslate()
 {
+    // What the search knows of the rows is in the language before.
+    m_searchUrls.clear();
+    m_searchIndex.clear();
     if (m_engine)
         m_engine->retranslate();
     emit retranslated();
@@ -1230,6 +1234,8 @@ void Settings::countFolders()
 {
     m_folderTimer->stop();
     const QStringList dirs = APPLICATION->instances()->instanceDirs();
+    // While the main folder is not there the first of these is only another one.
+    const bool mainFirst = !APPLICATION->instances()->primaryDir().isEmpty();
 
     // Until the count is back the list is the new one with what was known before.
     QHash<QString, QVariantMap> before;
@@ -1239,7 +1245,7 @@ void Settings::countFolders()
     for (int i = 0; i < dirs.size(); i++) {
         QVariantMap folder = before.value(PortalPerf::folderKey(dirs.at(i)));
         folder["path"] = QDir::toNativeSeparators(dirs.at(i));
-        folder["primary"] = i == 0;
+        folder["primary"] = mainFirst && i == 0;
         if (!folder.contains("instanceCount"))
             folder["instanceCount"] = 0;
         quick.append(folder);
@@ -1261,7 +1267,7 @@ void Settings::countFolders()
             parents.append(QFileInfo(item->instance()->instanceRoot()).absolutePath());
     }
     QPointer<Settings> self(this);
-    (void)QtConcurrent::run([self, dirs, parents] {
+    (void)QtConcurrent::run([self, dirs, parents, mainFirst] {
         const QList<int> counts = PortalPerf::countByFolder(dirs, parents, [](const QString& path) {
             const QString canonical = QDir(path).canonicalPath();
             return canonical.isEmpty() ? cleanPath(path) : canonical;
@@ -1271,7 +1277,7 @@ void Settings::countFolders()
             const PortalSettings::DriveInfo drive = PortalSettings::driveOf(dirs.at(i));
             folders.append(QVariantMap{ { "path", QDir::toNativeSeparators(dirs.at(i)) },
                                         { "drive", drive.drive },
-                                        { "primary", i == 0 },
+                                        { "primary", mainFirst && i == 0 },
                                         { "instanceCount", counts.value(i) },
                                         { "syncedBy", CloudFolders::look(dirs.at(i)) },
                                         { "freeBytes", static_cast<double>(drive.freeBytes) },
@@ -1371,9 +1377,9 @@ void Settings::addInstanceFolder()
 
 bool Settings::removeInstanceFolder(const QString& path)
 {
-    const QStringList dirs = APPLICATION->instances()->instanceDirs();
-    // The first one is where new instances go; it stays until another takes over.
-    if (dirs.isEmpty() || samePath(dirs.first(), path) || foldersLocked())
+    // The main one is where new instances go; it stays until another takes over. While it is not there it is not in the list.
+    const QString mainDir = APPLICATION->instances()->primaryDir();
+    if ((!mainDir.isEmpty() && samePath(mainDir, path)) || foldersLocked())
         return false;
     QStringList extra = additionalFolders();
     const qsizetype before = extra.size();
@@ -1393,21 +1399,24 @@ void Settings::restoreInstanceFolder(const QVariantMap& folder, int index)
     const bool there = std::any_of(extra.begin(), extra.end(), [&path](const QString& dir) { return samePath(dir, path); });
     if (there)
         return;
-    // The list on screen counts the default folder first.
-    extra.insert(std::clamp(index - 1, 0, static_cast<int>(extra.size())), cleanPath(path));
+    // The list on screen counts the default folder first, while it is there.
+    const int at = APPLICATION->instances()->primaryDir().isEmpty() ? index : index - 1;
+    extra.insert(std::clamp(at, 0, static_cast<int>(extra.size())), cleanPath(path));
     put("AdditionalInstanceDirs", Json::fromStringList(extra));
 }
 
 void Settings::setPrimaryFolder(const QString& path)
 {
-    const QStringList dirs = APPLICATION->instances()->instanceDirs();
-    if (dirs.isEmpty() || samePath(dirs.first(), path) || foldersLocked())
+    // One that is not there now (its drive is not connected) can be replaced too, and stays in the list.
+    const QString missing = APPLICATION->instances()->missingMainDir();
+    const QString before = missing.isEmpty() ? APPLICATION->instances()->primaryDir() : missing;
+    if (before.isEmpty() || samePath(before, path) || foldersLocked())
         return;
     const QString cooked = cleanPath(path);
     // Three steps, so that no moment of this has a folder missing from the list: the old default
     // joins the extra folders, the new one becomes the default, and then leaves the extras.
     QStringList extra = additionalFolders();
-    extra.append(dirs.first());
+    extra.append(before);
     put("AdditionalInstanceDirs", Json::fromStringList(extra));
     put("InstanceDir", cooked);
     extra.removeIf([&cooked](const QString& dir) { return samePath(dir, cooked); });
@@ -1576,7 +1585,8 @@ const QList<Settings::IndexRow>& Settings::searchIndex(const QVariantList& secti
     QStringList urls;
     for (const QVariant& value : sections)
         urls.append(value.toMap().value("url").toString());
-    // The pane files do not change while the launcher runs; they are read again only for another set of them.
+    // The pane files do not change while the launcher runs; they are read again only for another set of them,
+    // or in another language.
     if (urls == m_searchUrls)
         return m_searchIndex;
     m_searchUrls = urls;
@@ -1595,7 +1605,12 @@ const QList<Settings::IndexRow>& Settings::searchIndex(const QVariantList& secti
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly))
             continue;
-        for (PortalSettings::SearchRow row : PortalSettings::paneRows(QString::fromUtf8(file.readAll()))) {
+        // Translations go by the name of the file.
+        const QByteArray context = QFileInfo(path).completeBaseName().toUtf8();
+        const auto translate = [&context](const QString& text) {
+            return text.isEmpty() ? text : QCoreApplication::translate(context.constData(), text.toUtf8().constData());
+        };
+        for (PortalSettings::SearchRow row : PortalSettings::paneRows(QString::fromUtf8(file.readAll()), PortalSettings::thisSystem(), translate)) {
             row.advanced = row.advanced || std::any_of(row.keys.begin(), row.keys.end(), [&](const QString& key) { return advancedKeys.contains(key); });
             m_searchIndex.append({ section.value("key").toString(), section.value("title").toString(), row });
         }
@@ -1620,7 +1635,8 @@ QVariantList Settings::searchRows(const QVariantList& sections) const
         out.append(QVariantMap{ { "answers", one.row.answers },
                                 { "label", one.row.label },
                                 { "description", one.row.description },
-                                { "keywords", one.row.keywords },
+                                // A guide in English calls it by its English name.
+                                { "keywords", QString(one.row.keywords + QLatin1Char(' ') + one.row.written).trimmed() },
                                 { "group", one.row.group },
                                 { "section", one.section },
                                 { "sectionKey", one.sectionKey },

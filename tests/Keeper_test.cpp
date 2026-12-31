@@ -26,6 +26,12 @@
 #include "worldspace/PackTighter.h"
 #include "worldspace/WorldFiles.h"
 
+#ifdef Q_OS_WIN
+#include <fcntl.h>
+#include <io.h>
+#include <share.h>
+#endif
+
 using namespace PortalAccount;
 using WorldSpace::Nbt;
 using Is = WorldCard::Is;
@@ -535,6 +541,39 @@ void makeWorld(const QString& world)
     put(world + "/level.dat", level());
     put(world + "/data/built.txt", "a hut\n");
 }
+// Another program that has the file and lets nobody else near it.
+class Held {
+   public:
+    explicit Held(const QString& path) : m_path(path)
+    {
+#ifdef Q_OS_WIN
+        if (_wsopen_s(&m_file, reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(path).utf16()), _O_RDONLY, _SH_DENYRW, 0) != 0)
+            m_file = -1;
+#else
+        QFile::setPermissions(path, {});
+#endif
+    }
+    Held(const Held&) = delete;
+    Held& operator=(const Held&) = delete;
+    ~Held() { release(); }
+    bool works() const { return !QFile(m_path).open(QIODevice::ReadOnly); }
+    void release()
+    {
+#ifdef Q_OS_WIN
+        if (m_file >= 0)
+            _close(m_file);
+        m_file = -1;
+#else
+        QFile::setPermissions(m_path, QFile::ReadOwner | QFile::WriteOwner);
+#endif
+    }
+
+   private:
+    QString m_path;
+#ifdef Q_OS_WIN
+    int m_file = -1;
+#endif
+};
 // Every world among Minecraft's that holds this.
 int worldsWith(const Pc& pc, const QByteArray& what)
 {
@@ -857,6 +896,28 @@ class KeeperTest : public QObject {
         QCOMPARE(service.worlds[id].holder, kMia);
     }
 
+    void theTurnForAnEveningWithoutInternetGetsLost()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.host->setOnline(false);
+        ann.keeper->playUnseen(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        ann.enter();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Open, kWait);
+        ann.build("a bridge\n");
+        // The service hears that it is Ann's, and she doesn't hear that it did.
+        service.lost = { "keep.take" };
+        ann.host->setOnline(true);
+        QTRY_COMPARE_WITH_TIMEOUT(service.worlds[id].holder, kAnn, kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        ann.leave();
+        QTRY_COMPARE_WITH_TIMEOUT(service.worlds[id].saves.size(), 2, kWait);
+        QVERIFY(!ann.told("own"));
+        QCOMPARE(worldsWith(ann, "a bridge"), 0);
+    }
+
     void playIsPressedWhileTheLineIsNew()
     {
         FakeService service;
@@ -868,6 +929,34 @@ class KeeperTest : public QObject {
         ann.keeper->play(id);
         QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
         QCOMPARE(service.worlds[id].holder, kAnn);
+    }
+
+    void aWorldThatIsOnlyVisitedKeepsNobodyWaiting()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        Pc mia(&service, kMia);
+        const QString id = shared(service, ann, {});
+        ann.keeper->let(id, kMia, false, {});
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Offered, kWait);
+        // Offered or agreed to, nothing of it is on her PC.
+        QTRY_VERIFY_WITH_TIMEOUT(mia.keeper->settled(), kWait);
+        mia.keeper->agree(id, true, false, {});
+        QTRY_VERIFY_WITH_TIMEOUT(mia.is(id) != Is::Offered && mia.keeper->settled(), kWait);
+        // Ann played something else in the instance it lies in.
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->settled(), kWait);
+        ann.quit();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->settled(), kWait);
+        // One that was played is waited for.
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        ann.enter();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Open, kWait);
+        ann.build("a pond\n");
+        ann.quit();
+        QVERIFY(!ann.keeper->settled());
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->settled(), kWait);
+        QCOMPARE(service.worlds[id].saves.size(), 2);
     }
 
     void takenOffTheList()
@@ -895,6 +984,26 @@ class KeeperTest : public QObject {
         QVERIFY(!QFileInfo::exists(mia.dir.path() + "/pack/shared-worlds"));
         QCOMPARE(worldsWith(mia, "a tower"), 1);
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+    }
+
+    void anOfferIsTakenBack()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        Pc mia(&service, kMia);
+        const QString id = shared(service, ann, {});
+        ann.keeper->let(id, kMia, true, {});
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Offered, kWait);
+        const QString name = mia.card(id).world.name;
+        QVERIFY(!name.isEmpty());
+        // What was asked about it goes first, and the last thing said about it still has its name.
+        QStringList order;
+        connect(mia.keeper.get(), &Keeper::dropped, this, [&order](const QString& world) { order.append("dropped " + world); });
+        connect(mia.keeper.get(), &Keeper::news, this, [&order](const QString& kind, const QString&, const QString& detail) { order.append(kind + " " + detail); });
+        ann.keeper->unlet(id, kMia, {});
+        QTRY_COMPARE_WITH_TIMEOUT(order, QStringList({ "dropped " + id, "gone " + name }), kWait);
+        QVERIFY(!mia.keeper->world(id));
+        disconnect(mia.keeper.get(), nullptr, this, nullptr);
     }
 
     // It ended while an earlier state was on its way to become the newest: nobody played in that one.
@@ -1072,6 +1181,42 @@ class KeeperTest : public QObject {
         ann.keeper->worldEntered("pack");
         QTest::qWait(3000);
         QVERIFY(!ann.keeper->openIn("pack").known);
+    }
+
+    void aNoteThatCantBeReadIsNotWrittenOver()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        QVERIFY(!id.isEmpty());
+        ann.cut();
+        const QString note = ann.dir.path() + "/data/" + id + ".place";
+        const QByteArray written = get(note);
+        QVERIFY(!written.isEmpty());
+        Held held(note);
+        if (!held.works())
+            QSKIP("Files cannot be locked here");
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        QTest::qWait(500);
+        QVERIFY(!ann.keeper->world(id));
+        // Whoever asks can tell it from one that is gone.
+        QVERIFY(ann.keeper->unread(id));
+        QCOMPARE(ann.keeper->unreadIn("pack").value(0), QStringList{ "Skyhold" });
+        QVERIFY(ann.keeper->unreadIn("other").isEmpty());
+        held.release();
+        QCOMPARE(get(note), written);
+        // It is looked at again, and the world is where it was.
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        QCOMPARE(ann.card(id).instanceId, QString("pack"));
+        QVERIFY(!ann.keeper->unread(id) && ann.keeper->unreadIn("pack").isEmpty());
+
+        // One that makes no sense any more is kept beside the new one.
+        ann.cut();
+        put(note, "{");
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::NoPlace, kWait);
+        QCOMPARE(get(note + ".bad"), QByteArray("{"));
     }
 
     void deletedInTheGamesOwnList()
@@ -2173,6 +2318,215 @@ class KeeperTest : public QObject {
         other.keeper->end(id, [&](const QString& problem) { said = problem; });
         QTRY_VERIFY_WITH_TIMEOUT(!said.isEmpty(), kWait);
         QVERIFY(service.worlds.contains(id));
+    }
+
+    void calledOffBeforeItIsShared()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        makeWorld(ann.worlds() + "/Skyhold");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        QString said = "nothing";
+        const auto hear = [&said](const QString& problem) { said = problem; };
+        const QString one = ann.keeper->share("pack", "Skyhold", "Skyhold", hear);
+        QVERIFY(!one.isEmpty());
+        // One folder is shared once.
+        QString other;
+        QCOMPARE(ann.keeper->share("pack", "skyhold", "Skyhold", [&other](const QString& problem) { other = problem; }), QString());
+        QVERIFY(!other.isEmpty());
+        ann.keeper->unshare(one);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(one), kWait);
+        QVERIFY(!service.asked.contains("keep.start"));
+        QCOMPARE(said, QString("nothing"));
+        QCOMPARE(get(ann.worlds() + "/Skyhold/data/built.txt"), QByteArray("a hut\n"));
+        QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+
+        // The service has it already, and Portal didn't hear so.
+        service.lost = { "keep.start" };
+        const QString two = ann.keeper->share("pack", "Skyhold", "Skyhold", hear);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(two).problem.isEmpty(), kWait);
+        QCOMPARE(service.worlds.size(), size_t(1));
+        ann.keeper->unshare(two);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(two), kWait);
+        QVERIFY(service.worlds.empty());
+        QCOMPARE(said, QString("nothing"));
+        QCOMPARE(worldsWith(ann, "a hut"), 1);
+        QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+    }
+
+    void calledOffWhileItIsPutAway()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString world = ann.worlds() + "/Skyhold";
+        makeWorld(world);
+        const QByteArray before = get(world + "/level.dat");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        QString said = "nothing";
+        QString id;
+        bool off = false;
+        // The service has it, and at this moment its folder is on the way to its copy.
+        const auto watch = connect(ann.keeper.get(), &Keeper::changed, this, [&] {
+            const Keeper::Shown now = ann.card(id);
+            if (off || !now.sharing || !now.world.save)
+                return;
+            off = true;
+            ann.keeper->unshare(id);
+        });
+        id = ann.keeper->share("pack", "Skyhold", "Our hill", [&said](const QString& problem) { said = problem; });
+        QTRY_VERIFY_WITH_TIMEOUT(off, kWait);
+        disconnect(watch);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QVERIFY(service.worlds.empty());
+        QCOMPARE(said, QString("nothing"));
+        QCOMPARE(get(world + "/level.dat"), before);
+        QCOMPARE(worldsWith(ann, "a hut"), 1);
+        QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+    }
+
+    // What was put away already is in the instance, and that isn't there for a while.
+    void calledOffWhileItsInstanceIsAway()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString world = ann.worlds() + "/Skyhold";
+        const QString pack = ann.dir.path() + "/pack";
+        makeWorld(world);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        // Portal tries that again after a few seconds.
+        service.lost = { "keep.end" };
+        QString id;
+        bool off = false;
+        const auto watch = connect(ann.keeper.get(), &Keeper::changed, this, [&] {
+            const Keeper::Shown now = ann.card(id);
+            if (off || !now.sharing || !now.world.save)
+                return;
+            off = true;
+            ann.keeper->unshare(id);
+        });
+        id = ann.keeper->share("pack", "Skyhold", "Skyhold", {});
+        QTRY_VERIFY_WITH_TIMEOUT(service.asked.contains("keep.end"), kWait);
+        disconnect(watch);
+        QVERIFY(QDir().rename(pack, pack + "-away"));
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(id).problem.isEmpty(), kWait);
+        QCOMPARE(ann.is(id), Is::Over);
+        QVERIFY(ann.card(id).unsure);
+        QVERIFY(QFileInfo::exists(ann.dir.path() + "/data/" + id + ".json"));
+        QVERIFY(QDir().rename(pack + "-away", pack));
+        ann.keeper->keepAsOwn(id);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QCOMPARE(get(world + "/data/built.txt"), QByteArray("a hut\n"));
+        QCOMPARE(worldsWith(ann, "a hut"), 1);
+    }
+
+    void whatIsOverStaysWhileItsInstanceIsAway()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        Pc mia(&service, kMia);
+        const QString id = shared(service, ann, { &mia });
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        ann.keeper->end(id, {});
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Over, kWait);
+        QTRY_VERIFY_WITH_TIMEOUT(mia.keeper->settled(), kWait);
+        const QString pack = mia.dir.path() + "/pack";
+        QVERIFY(QDir().rename(pack, pack + "-away"));
+        mia.keeper->again(id);
+        QTRY_VERIFY_WITH_TIMEOUT(mia.card(id).here.place == WorldHere::Place::Gone, kWait);
+        QVERIFY(mia.card(id).unsure);
+        mia.keeper->keepAsOwn(id);
+        QTRY_VERIFY_WITH_TIMEOUT(!mia.card(id).problem.isEmpty(), kWait);
+        QVERIFY(QFileInfo::exists(mia.dir.path() + "/data/" + id + ".place"));
+        QVERIFY(QDir().rename(pack + "-away", pack));
+        mia.keeper->again(id);
+        QTRY_VERIFY_WITH_TIMEOUT(mia.card(id).here.place == WorldHere::Place::There, kWait);
+        mia.keeper->keepAsOwn(id);
+        QTRY_VERIFY_WITH_TIMEOUT(!mia.keeper->world(id), kWait);
+        QCOMPARE(worldsWith(mia, "a hut"), 1);
+    }
+
+    void aDamagedCopyGoesOnlyWhenThePlayerSaysSo()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString world = ann.worlds() + "/Skyhold";
+        makeWorld(world);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        service.unheard = { "keep.start" };
+        const QString id = ann.keeper->share("pack", "Skyhold", "Skyhold", {});
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(id).problem.isEmpty(), kWait);
+        // The world is gone, and the only copy of it can't be read.
+        const QString saves = ann.dir.path() + "/pack/shared-worlds/" + id + "/saves";
+        const QStringList copies = QDir(saves).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        QCOMPARE(copies.size(), 1);
+        const QString list = saves + "/" + copies.first() + "/list";
+        put(list, "x");
+        QVERIFY(QDir(world).removeRecursively());
+        service.unheard.clear();
+        ann.keeper->again(id);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.is(id) == Is::Over && !ann.card(id).problem.isEmpty(), kWait);
+        QVERIFY(ann.card(id).unsure);
+        ann.keeper->keepAsOwn(id);
+        QTest::qWait(500);
+        QCOMPARE(get(list), QByteArray("x"));
+        QVERIFY(ann.keeper->world(id));
+        ann.keeper->forget(id);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QVERIFY(!QFileInfo::exists(ann.dir.path() + "/pack/shared-worlds"));
+    }
+
+    void anotherWorldGetsTheNameMeanwhile()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString world = ann.worlds() + "/Skyhold";
+        makeWorld(world);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        service.unheard = { "keep.start" };
+        QString said = "nothing";
+        const QString id = ann.keeper->share("pack", "Skyhold", "Skyhold", [&said](const QString& problem) { said = problem; });
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(id).problem.isEmpty(), kWait);
+        QVERIFY(QDir(world).removeRecursively());
+        put(world + "/level.dat", level(8));
+        put(world + "/data/built.txt", "a cave\n");
+        service.unheard.clear();
+        ann.keeper->again(id);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QVERIFY(said != "nothing" && !said.isEmpty());
+        QVERIFY(service.worlds.empty());
+        // The new one is untouched, and the last copy of the old one isn't gone either.
+        QCOMPARE(get(world + "/data/built.txt"), QByteArray("a cave\n"));
+        QCOMPARE(worldsWith(ann, "a hut"), 1);
+    }
+
+    void whoWasChosenIsAskedAfterARestart()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        makeWorld(ann.worlds() + "/Skyhold");
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        service.unheard = { "keep.start" };
+        const QString id = ann.keeper->share("pack", "Skyhold", "Skyhold", {}, { { kMia, true }, { kTom, false } });
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.card(id).problem.isEmpty(), kWait);
+        ann.cut();
+        QVERIFY(service.worlds.empty());
+        service.unheard.clear();
+        // One of the two answers doesn't arrive, so that one is asked again.
+        service.lost = { "keep.let" };
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("shared"), kWait);
+        QTRY_COMPARE_WITH_TIMEOUT(service.worlds[id].people.size(), 2, kWait);
+        QVERIFY(service.worlds[id].people[kMia].first);
+        QVERIFY(!service.worlds[id].people[kTom].first);
+        QTRY_COMPARE_WITH_TIMEOUT(service.asked.count("keep.let"), 3, kWait);
+        // Somebody who is taken out again stays out.
+        ann.keeper->unlet(id, kTom, {});
+        QTest::qWait(500);
+        ann.cut();
+        ann.start();
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        QCOMPARE(service.asked.count("keep.let"), 3);
+        QVERIFY(!service.worlds[id].people.contains(kTom));
     }
 
     void backToBefore()

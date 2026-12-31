@@ -21,6 +21,37 @@ Item {
         const rank = s => s === "failed" || s === "browser" ? 0 : s === "fetching" || s === "paused" || s === "queued" ? 1 : s === "staged" ? 2 : 3
         return job.files.map((f, i) => ({ f: f, i: i })).sort((a, b) => rank(a.f.state) - rank(b.f.state) || a.i - b.i).map(x => x.f)
     }
+    // The list holds the files by name only, and each row looks its file up. A run tells of itself twice a second, and
+    // rows made anew each time would throw the list back to its top and take a press away under the mouse.
+    readonly property var byKey: {
+        const out = {}
+        for (const f of rows)
+            out[f.key] = f
+        return out
+    }
+    readonly property var nothing: ({ key: "", title: "", state: "", from: "", to: "", size: 0, received: 0, isNew: false, fromPool: false, problem: "", problemText: "", fix: "", fixLabel: "", url: "", retryIn: 0 })
+    onRowsChanged: arrange()
+    Component.onCompleted: arrange()
+
+    // Moves, adds and takes out only what changed its place.
+    function arrange() {
+        for (let i = 0; i < rows.length; i++) {
+            let at = i
+            while (at < order.count && order.get(at).key !== rows[i].key)
+                at++
+            if (at === order.count)
+                order.insert(i, { key: rows[i].key })
+            else if (at !== i)
+                order.move(at, i, 1)
+        }
+        if (order.count > rows.length)
+            order.remove(rows.length, order.count - rows.length)
+    }
+
+    ListModel {
+        id: order
+    }
+
     readonly property int rowHeight: 50
     readonly property bool live: job !== null && (job.phase === "working" || job.phase === "queued" || job.phase === "blocked")
 
@@ -114,7 +145,7 @@ Item {
         width: parent.width
         height: Math.min(files.rows.length, files.visibleRows) * files.rowHeight
         clip: true
-        model: files.rows
+        model: order
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         interactive: files.rows.length > files.visibleRows
@@ -127,8 +158,8 @@ Item {
         delegate: Item {
             id: file
 
-            required property var modelData
-            readonly property var f: modelData
+            required property string key
+            readonly property var f: files.byKey[key] || files.nothing
             readonly property bool bad: f.state === "failed"
 
             width: list.width

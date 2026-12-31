@@ -36,6 +36,8 @@
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
 #include "logs/CrashAnalyzer.h"
+#include "logs/GameLogText.h"
+#include "launch/LaunchTask.h"
 #include "minecraft/LaunchProfile.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
@@ -54,7 +56,7 @@ QString tailOf(const QString& path, qint64 bytes)
         return {};
     if (file.size() > bytes)
         file.seek(file.size() - bytes);
-    return QString::fromUtf8(file.readAll());
+    return gameLogText(file.readAll());
 }
 
 // "accelerated_decay", "Accelerated Decay" and "accelerated-decay-neoforge-1.0.jar" all name the same thing.
@@ -93,8 +95,9 @@ Raw readLastRun(const QString& gameRoot, double launchedAt, double quietFrom, do
     Raw raw;
     if (launchedAt <= 0)
         return raw;
-    // A little before the launch time: the launcher stamps it when the game starts.
-    const double since = launchedAt - 60000;
+    // The stamp is made before the game does anything, so nothing older is of this run: a report from a minute ago is the
+    // run before. Two seconds, because some drives keep the time of a file no finer than that.
+    const double since = launchedAt - 2000;
     const auto quiet = [quietFrom, quietTo](const QFileInfo& file) {
         const double at = static_cast<double>(file.lastModified().toMSecsSinceEpoch());
         return quietFrom > 0 && at >= quietFrom && (quietTo <= 0 || at <= quietTo + 5000);
@@ -1041,7 +1044,9 @@ void InstanceHealth::copyNote()
         lines.append(tr("Portal found it runs without %1 %2.").arg(found, hunt.toMap().value(QStringLiteral("culpritVersion")).toString()));
     else if (!m_crash.value(QStringLiteral("suspect")).toString().isEmpty())
         lines.append(tr("The cause may be %1 %2.").arg(m_crash.value(QStringLiteral("suspect")).toString(), m_crash.value(QStringLiteral("suspectVersion")).toString()).trimmed());
-    const QString link = LogUpload::lastLink(m_item->instanceId());
+    // Only a log of the run that crashed, with the crash in it: not one from an earlier run or from while it ran, nor an old
+    // one picked from the list.
+    const QString link = LogUpload::linkOfEnd(m_item->instanceId(), m_item->instance() ? m_item->instance()->getLaunchTask() : nullptr);
     if (!link.isEmpty())
         lines.append(tr("The log: %1").arg(link));
     QGuiApplication::clipboard()->setText(lines.join(QLatin1Char('\n')));

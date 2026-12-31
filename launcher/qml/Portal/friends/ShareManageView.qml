@@ -64,7 +64,7 @@ Item {
         if (pack.pending.length > 0)
             out.push({ kind: "header", userId: "", name: qsTr("Invited, not joined yet"), avatar: "", role: "", you: false, via: "", version: 0, behind: 0, lastPlayed: 0, crash: null, launch: null, sentAt: 0 })
         for (const p of pack.pending)
-            out.push({ kind: "pending", userId: p.userId, name: p.name, avatar: String(p.avatar), role: "", you: false, via: "", version: 0, behind: 0, lastPlayed: 0, crash: null, launch: null, sentAt: p.sentAt })
+            out.push({ kind: "pending", userId: p.userId, name: p.name, avatar: String(p.avatar), role: "", you: false, via: "", version: 0, behind: 0, lastPlayed: 0, crash: null, launch: null, sentAt: p.sentAt, accepted: p.accepted === true })
         return out
     }
 
@@ -489,6 +489,8 @@ Item {
                             width: 186
                             text: {
                                 const m = person.modelData
+                                if (m.kind === "pending" && m.accepted)
+                                    return qsTr("Accepted your invite")
                                 if (m.kind === "pending")
                                     return qsTr("Invited %1").arg(Social.ago(m.sentAt))
                                 if (m.role === "owner")

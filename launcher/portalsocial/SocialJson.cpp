@@ -5,6 +5,9 @@
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonValue>
+#include <QVariantMap>
+
+#include <algorithm>
 
 namespace PortalSocial {
 
@@ -286,6 +289,32 @@ bool PresenceTable::apply(const QJsonObject& message)
 void PresenceTable::clear()
 {
     m_status.clear();
+}
+
+QHash<QString, QString> settleInvites(QVariantList& waiting, const QMap<QString, QString>& joined, double now)
+{
+    constexpr double week = 7.0 * 24 * 3600 * 1000;
+    const auto field = [](const QVariant& row, const char* name) { return row.toMap().value(QString::fromLatin1(name)); };
+    waiting.removeIf([&](const QVariant& row) { return !field(row, "inviteId").toString().isEmpty() && now - field(row, "sentAt").toDouble() > week; });
+
+    QHash<QString, QString> out;
+    // The names first: whoever is known by theirs leaves the rest to be told apart.
+    for (const bool byName : { true, false }) {
+        for (auto it = joined.begin(); it != joined.end(); ++it) {
+            if (out.contains(it.key()))
+                continue;
+            const auto at = std::find_if(waiting.begin(), waiting.end(), [&](const QVariant& row) {
+                if (field(row, "inviteId").toString().isEmpty())
+                    return false;
+                return byName ? field(row, "name").toString().compare(it.value(), Qt::CaseInsensitive) == 0 : field(row, "accepted").toBool();
+            });
+            if (at == waiting.end())
+                continue;
+            out.insert(it.key(), field(*at, "userId").toString());
+            waiting.erase(at);
+        }
+    }
+    return out;
 }
 
 }  // namespace PortalSocial
