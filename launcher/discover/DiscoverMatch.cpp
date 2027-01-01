@@ -74,17 +74,31 @@ QString projectKey(const QString& source, const QString& id)
 {
     if (source == QLatin1String("curseforge"))
         return QStringLiteral("cf:") + id;
+    if (source == QLatin1String("github"))
+        return QStringLiteral("gh:") + id;
     return id;
 }
 
 QString sourceOfKey(const QString& key)
 {
-    return key.startsWith(QLatin1String("cf:")) ? QStringLiteral("curseforge") : QStringLiteral("modrinth");
+    return key.startsWith(QLatin1String("cf:"))   ? QStringLiteral("curseforge")
+           : key.startsWith(QLatin1String("gh:")) ? QStringLiteral("github")
+                                                  : QStringLiteral("modrinth");
 }
 
 QString rawIdOfKey(const QString& key)
 {
-    return key.startsWith(QLatin1String("cf:")) ? key.mid(3) : key;
+    return key.startsWith(QLatin1String("cf:")) || key.startsWith(QLatin1String("gh:")) ? key.mid(3) : key;
+}
+
+QString sourceOfPack(const QString& packType)
+{
+    return packType == QLatin1String("flame") ? QStringLiteral("curseforge") : packType == QLatin1String("github") ? packType : QStringLiteral("modrinth");
+}
+
+QString packTypeOf(const QString& source)
+{
+    return source == QLatin1String("curseforge") ? QStringLiteral("flame") : source;
 }
 
 void InstalledSet::add(const Installed& entry)

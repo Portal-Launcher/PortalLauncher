@@ -70,6 +70,8 @@ class FlameCreationTask final : public InstanceTask {
     }
 
     bool abort() override;
+    // Where the pack is from when that is not the site its format belongs to, "github".
+    void setPackSite(const QString& site) { m_packSite = site; }
 
     void createInstance();
     void executeTask() override;
@@ -94,6 +96,7 @@ class FlameCreationTask final : public InstanceTask {
    private:
     QWidget* m_parent = nullptr;
     bool m_trustedSource;
+    QString m_packSite;
 
     shared_qobject_ptr<Flame::FileResolvingTask> m_modIdResolver;
     Flame::Manifest m_pack;

@@ -17,10 +17,13 @@
 namespace Discovery {
 
 // A project's key. Modrinth ids stand as they are and CurseForge ids carry a
-// prefix, so the two sites can never collide in one list.
+// prefix, so the two sites can never collide in one list. A pack from GitHub is "gh:<owner>/<name>".
 QString projectKey(const QString& source, const QString& id);
 QString sourceOfKey(const QString& key);
 QString rawIdOfKey(const QString& key);
+// The site a pack is from, by what its instance calls it ("modrinth", "flame" or "github"), and the other way round.
+QString sourceOfPack(const QString& packType);
+QString packTypeOf(const QString& source);
 
 // The project behind a pack as a friend's game names it, "modrinth:<project>:<version>". That comes from
 // somebody else's PC and ends up in addresses, so anything that does not look like an id gives nothing.

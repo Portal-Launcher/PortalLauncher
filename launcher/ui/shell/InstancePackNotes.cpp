@@ -12,6 +12,8 @@
 #include "InstanceItem.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverMatch.h"
+#include "packsource/GitHubAsk.h"
+#include "packsource/GitHubPacks.h"
 
 namespace Portal {
 
@@ -67,7 +69,7 @@ QString InstancePackNotes::projectKey() const
 {
     if (!m_item || m_item->packProject().isEmpty())
         return {};
-    return Discovery::projectKey(m_item->packType() == QLatin1String("flame") ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), m_item->packProject());
+    return Discovery::projectKey(Discovery::sourceOfPack(m_item->packType()), m_item->packProject());
 }
 
 void InstancePackNotes::set(const QString& state, const QString& notes)
@@ -84,7 +86,7 @@ void InstancePackNotes::refresh()
     BaseInstance* inst = m_item ? m_item->instance() : nullptr;
     const QString project = m_item ? m_item->packProject() : QString();
     const QString type = m_item ? m_item->packType() : QString();
-    if (!inst || project.isEmpty() || (type != QLatin1String("modrinth") && type != QLatin1String("flame"))) {
+    if (!inst || project.isEmpty() || (type != QLatin1String("modrinth") && type != QLatin1String("flame") && type != GitHubPacks::kType)) {
         m_key.clear();
         m_version.clear();
         m_forUpdate = false;
@@ -141,6 +143,25 @@ void InstancePackNotes::ask()
     const QString version = m_version;
     const bool modrinth = m_item->packType() == QLatin1String("modrinth");
     const QString versionId = m_forUpdate ? QString() : inst->getManagedPackVersionID();
+
+    if (m_item->packType() == GitHubPacks::kType) {
+        GitHubPacks::askReleases(this, project, GitHubPacks::Ask::Seldom, [this, key, project, version, versionId](const Discovery::Reply& reply) {
+            if (!reply.ok) {
+                if (key == m_key)
+                    set(QString(), QString());
+                return;
+            }
+            QString notes;
+            for (const Discovery::ParsedVersion& one : GitHubPacks::readReleases(reply.body, project).packs) {
+                if (versionId.isEmpty() ? one.indexed.version == version : one.indexed.fileId.toString() == versionId) {
+                    notes = one.indexed.changelog;
+                    break;
+                }
+            }
+            finish(key, notes);
+        });
+        return;
+    }
 
     if (modrinth) {
         if (!versionId.isEmpty()) {

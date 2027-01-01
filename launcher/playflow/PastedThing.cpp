@@ -8,6 +8,7 @@
 
 #include "BuildConfig.h"
 #include "modplatform/flame/FlameAPI.h"
+#include "packsource/GitHubPacks.h"
 #include "portalsocial/SocialLink.h"
 
 namespace PlayFlow {
@@ -80,6 +81,20 @@ Pasted fromCurseForgeSite(const QUrl& url)
     return out;
 }
 
+// A release is looked through for its pack. A zip that says it is something else, a server or an instance exported from
+// another launcher, is only a file to download.
+Pasted fromGitHub(const QUrl& url)
+{
+    const GitHubPacks::Link link = GitHubPacks::readLink(url);
+    if (!link.valid() || (isPackName(url.path()) && !GitHubPacks::canBePack(url.fileName())))
+        return {};
+    Pasted out = make(Pasted::Kind::GitHub, link.repo);
+    out.type = QStringLiteral("modpack");
+    out.tag = link.tag;
+    out.file = link.file;
+    return out;
+}
+
 Pasted fromSocial(const PortalSocial::Link& link)
 {
     using K = PortalSocial::Link::Kind;
@@ -114,6 +129,7 @@ QString Pasted::kindName() const
         case Kind::PackFile: return QStringLiteral("packFile");
         case Kind::PackUrl: return QStringLiteral("packUrl");
         case Kind::CurseForge: return QStringLiteral("curseforge");
+        case Kind::GitHub: return QStringLiteral("github");
         case Kind::CurseForgeId: return QStringLiteral("curseforgeId");
         case Kind::None: break;
     }
@@ -166,6 +182,8 @@ Pasted readUrl(const QUrl& url)
         if (own && (host == QLatin1String("import") || url.path().startsWith(QLatin1String("/import"), Qt::CaseInsensitive))) {
             const QUrl inner(query.queryItemValue(QStringLiteral("url"), QUrl::FullyDecoded));
             const QString innerScheme = inner.scheme().toLower();
+            if (const Pasted github = innerScheme == QLatin1String("https") ? fromGitHub(inner) : Pasted(); github.valid())
+                return github;
             return inner.isValid() && (innerScheme == QLatin1String("https") || innerScheme == QLatin1String("http")) ? make(Pasted::Kind::PackUrl, inner.toString())
                                                                                                                       : Pasted();
         }
@@ -194,6 +212,8 @@ Pasted readUrl(const QUrl& url)
         if (Pasted site = fromCurseForgeSite(url); site.valid())
             return site;
     }
+    if (Pasted github = fromGitHub(url); github.valid())
+        return github;
     // Any other address is only worth offering when it names a pack.
     if (isPackName(url.path()))
         return make(Pasted::Kind::PackUrl, url.toString());
@@ -235,7 +255,7 @@ Pasted readPasted(const QString& text)
 #endif
 
     // People and chat apps drop the scheme off a site address.
-    static const QRegularExpression bareSite(QStringLiteral("^(www\\.)?(modrinth\\.com|curseforge\\.com)/"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression bareSite(QStringLiteral("^(www\\.)?(modrinth\\.com|curseforge\\.com|github\\.com)/"), QRegularExpression::CaseInsensitiveOption);
     if (!typed.contains(QStringLiteral("://")) && bareSite.match(typed).hasMatch())
         typed.prepend(QStringLiteral("https://"));
     if (!typed.contains(QLatin1Char(':')))

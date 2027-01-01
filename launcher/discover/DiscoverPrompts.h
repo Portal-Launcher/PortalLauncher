@@ -30,6 +30,9 @@ class Prompts {
     // Files the pack brings that neither Modrinth nor CurseForge checked (Prism's "untrusted"
     // files). True to put them in; false stops the install. Always asked, never answered for the person.
     virtual bool trustFiles(const QStringList& files) = 0;
+    // The same for a pack from GitHub, which can also download from websites no pack is meant to. Each of `places` is one
+    // of those, in words.
+    virtual bool trustPlaces(const QStringList& places, const QStringList& files) { return trustFiles(places + files); }
 
     // Null unless a Discover install is running right now.
     static Prompts* active();

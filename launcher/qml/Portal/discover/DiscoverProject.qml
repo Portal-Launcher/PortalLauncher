@@ -62,6 +62,10 @@ FocusScope {
     readonly property real bodyWidth: narrow ? width : width - sideWidth - 28
     readonly property var rollback: hit && Discover.revision >= 0 ? Discover.canRollback(hit.id) : ({ available: false })
     readonly property bool pack: hit !== null && hit.type === "modpack"
+    // A pack from the releases of a GitHub repository: nobody has checked it, and Portal's own lists and reviews are
+    // about what is on the two sites.
+    readonly property bool github: projectId.startsWith("gh:")
+    readonly property bool nothingToInstall: github && versionsState === "ready" && versions.length === 0
     readonly property bool art: hit !== null && hit.cover !== "" && !bare
     // What a modpack holds, when its site says.
     readonly property var contents: versionsState === "ready" && pack && Discover.revision >= 0 ? Discover.packContents(hit.id, "") : ({ state: "none", count: 0 })
@@ -79,17 +83,20 @@ FocusScope {
     property bool flyingIcon: true
 
     // A tab the page does not offer (a CurseForge pack has no contents) shows the description.
-    readonly property string shownTab: tabList.some(t => t.key === tab) ? tab : "description"
+    readonly property string shownTab: tabList.some(t => t.key === tab) ? tab : tabList[0].key
 
     readonly property var tabList: {
-        const out = [{ key: "description", label: qsTr("Description"), icon: "file-text" }]
+        const out = []
+        // A repository without a README has nothing to say there.
+        if (!github || descriptionState !== "ready" || (project && project.description !== ""))
+            out.push({ key: "description", label: qsTr("Description"), icon: "file-text" })
         if (hasContents)
             out.push({ key: "contents", label: qsTr("Contents"), icon: "boxes", count: contentsCount })
         if (galleryCount !== 0)
             out.push({ key: "gallery", label: qsTr("Gallery"), icon: "images", count: galleryCount > 0 ? galleryCount : undefined })
         out.push({ key: "versions", label: qsTr("Versions"), icon: "tag", count: versionCount >= 0 ? versionCount : undefined })
         out.push({ key: "changelog", label: qsTr("Changelog"), icon: "scroll-text" })
-        if (Reviews.offered)
+        if (Reviews.offered && !github)
             out.push({ key: "reviews", label: qsTr("Reviews"), icon: "message-square" })
         // In a narrow window the facts beside the description get a tab of their own.
         if (narrow)
@@ -146,7 +153,7 @@ FocusScope {
         }
         if (actions.visible && projectAction.focusButton(Qt.TabFocusReason))
             return
-        if (actions.visible && projectStar.enabled) {
+        if (actions.visible && starRow.visible && projectStar.enabled) {
             projectStar.forceActiveFocus(Qt.TabFocusReason)
             return
         }
@@ -173,7 +180,7 @@ FocusScope {
     Keys.onPressed: event => {
         const plain = !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier | Qt.ShiftModifier))
         const arrow = event.key === Qt.Key_Down || event.key === Qt.Key_Up || event.key === Qt.Key_Left || event.key === Qt.Key_Right
-        if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier) && view.hit) {
+        if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier) && view.hit && !view.github) {
             projectStar.toggle()
             event.accepted = true
         } else if (Pad.active && arrow && view.Window.activeFocusItem === view) {
@@ -581,6 +588,7 @@ FocusScope {
             }
 
             Row {
+                visible: view.hit !== null && view.hit.downloads >= 0
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
                 Icon { name: "download"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
@@ -590,7 +598,7 @@ FocusScope {
                 visible: view.hit !== null && view.hit.follows >= 0
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
-                Icon { name: "heart"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Icon { name: view.github ? "star" : "heart"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
                 Label { text: view.hit && view.hit.follows >= 0 ? Util.shortCount(view.hit.follows) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
             }
             Row {
@@ -602,7 +610,7 @@ FocusScope {
             // What players on Portal think. Leads to the reviews.
             RatingMark {
                 objectName: "projectRating"
-                hit: view.hit
+                hit: view.github ? null : view.hit
                 worded: true
                 ink: identity.inkSoft
                 inkSoft: identity.inkSoft
@@ -634,7 +642,7 @@ FocusScope {
             // A friend's name says more than a number.
             Row {
                 objectName: "friendsSay"
-                readonly property string said: view.hit !== null && Reviews.revision >= 0 ? ReviewWords.friends(Reviews.friendsSay(view.hit)) : ""
+                readonly property string said: view.hit !== null && !view.github && Reviews.revision >= 0 ? ReviewWords.friends(Reviews.friendsSay(view.hit)) : ""
                 visible: said.length > 0
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
@@ -709,6 +717,7 @@ FocusScope {
         DiscoverAction {
             id: projectAction
             objectName: "projectAction"
+            visible: !view.nothingToInstall
             width: parent.width
             buttonWidth: parent.width
             card: card
@@ -718,10 +727,33 @@ FocusScope {
             // Here the button is a stop of its own: nothing else on the page opens it.
             takesFocus: true
             onInstallRequested: anchor => view.host.install(view.hit, anchor)
-            onKeyboardLost: projectStar.forceActiveFocus(Qt.TabFocusReason)
+            onKeyboardLost: (starRow.visible ? projectStar : back).forceActiveFocus(Qt.TabFocusReason)
+        }
+        Row {
+            objectName: "projectUnchecked"
+            visible: view.github && !view.nothingToInstall
+            width: parent.width
+            spacing: 8
+
+            Icon {
+                y: 2
+                name: "shield-alert"
+                size: 14
+                color: Theme.warning
+            }
+            Label {
+                width: parent.width - 22
+                text: qsTr("Packs on GitHub are not checked by Modrinth or CurseForge. Only install one from somebody you trust.")
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
         }
         // Kept for every instance, and the lists it is in.
         Row {
+            id: starRow
+            visible: !view.github
             width: parent.width
             spacing: 8
 
@@ -749,7 +781,7 @@ FocusScope {
         id: factsView
         visible: !view.narrow && !view.bare
         x: actions.x
-        y: actions.y + actions.height + 16
+        y: view.nothingToInstall ? actions.y : actions.y + actions.height + 16
         width: view.sideWidth
         height: Math.max(0, view.height - y)
         contentWidth: width
@@ -919,8 +951,9 @@ FocusScope {
         visible: view.failed
         iconName: view.missing ? "search-x" : Discover.projectError === "rateLimited" ? "hourglass" : Discover.projectError === "server" ? "server-crash" : "wifi-off"
         art: true
-        title: view.missing ? qsTr("Project not found") : qsTr("Can't load this page")
-        detail: view.missing ? qsTr("It may have been removed or renamed, or the link points to the wrong place.")
+        title: view.missing && view.github ? qsTr("Repository not found") : view.missing ? qsTr("Project not found") : qsTr("Can't load this page")
+        readonly property string said: view.failed ? Discover.siteProblem(view.projectId, Discover.projectError) : ""
+        detail: said !== "" ? said : view.missing ? qsTr("It may have been removed or renamed, or the link points to the wrong place.")
             : Discover.projectError === "rateLimited" ? qsTr("The site asked us to slow down. Try again in a moment.")
             : Discover.projectError === "server" ? qsTr("The site had an error. Try again in a few minutes.")
             : view.bare ? qsTr("Check your connection and try again.") : qsTr("Check your connection. Only the basics from the search are shown.")

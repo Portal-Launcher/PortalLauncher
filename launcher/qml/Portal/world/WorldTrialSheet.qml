@@ -246,6 +246,7 @@ Dialog {
                     lineHeight: 1.3
                     text: view.packState === "ready" ? (String(view.pack.minecraft || "").length > 0 ? qsTr("The newest version of the pack, for Minecraft %1. The mods you added yourself are included.").arg(view.pack.minecraft)
                                                                                                     : qsTr("The newest version of the pack. The mods you added yourself are included."))
+                        : view.packState === "github" ? qsTr("Portal can't try a new version of a pack from GitHub, because nobody has checked what is in it.")
                         : view.packState === "newest" ? qsTr("You have the newest version of the pack, so there is nothing to try yet.")
                         : qsTr("The versions of the pack could not be fetched. Check the connection.")
                 }

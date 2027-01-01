@@ -1159,7 +1159,7 @@ Item {
                 Flow {
                     id: packRating
                     objectName: "packRating"
-                    readonly property var hit: packNotes.projectKey.length > 0 ? ({ id: packNotes.projectKey, type: "modpack" }) : null
+                    readonly property var hit: packNotes.projectKey.length > 0 && !packNotes.projectKey.startsWith("gh:") ? ({ id: packNotes.projectKey, type: "modpack" }) : null
                     visible: hit !== null && (packMark.known || Reviews.thumbs)
                     width: parent.width
                     spacing: 14
@@ -1232,7 +1232,7 @@ Item {
                         x: -10
                         variant: "ghost"
                         size: "sm"
-                        text: packNotesText.all ? qsTr("Show less") : qsTr("Zoom out")
+                        text: packNotesText.all ? qsTr("Show less") : qsTr("Show more")
                         onClicked: packNotesText.all = !packNotesText.all
                     }
                 }

@@ -2146,6 +2146,20 @@ This may be permanent.</numerusform>
             <numerusform>%Ln files were missing or damaged and have been downloaded again.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>It also brings %Ln unchecked files of its own.</source>
+        <translation>
+            <numerusform>It also brings %Ln unchecked file of its own.</numerusform>
+            <numerusform>It also brings %Ln unchecked files of its own.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download from %Ln other websites?</source>
+        <translation>
+            <numerusform>Download from %Ln other website?</numerusform>
+            <numerusform>Download from %Ln other websites?</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>Portal::PackCrew</name>
@@ -3970,6 +3984,43 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln setting you changed in %1 stayed yours</numerusform>
             <numerusform>%Ln settings you changed in %1 stayed yours</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>GitHubPacks</name>
+    <message numerus="yes">
+        <source>%1 (%Ln files)</source>
+        <translation>
+            <numerusform>%1 (%Ln file)</numerusform>
+            <numerusform>%1 (%Ln files)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceRecipesTab</name>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln recipe</numerusform>
+            <numerusform>%Ln recipes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>%Ln more can&apos;t be shown</numerusform>
+            <numerusform>%Ln more can&apos;t be shown</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::RecipeLookup</name>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>and %Ln more</numerusform>
+            <numerusform>and %Ln more</numerusform>
         </translation>
     </message>
 </context>

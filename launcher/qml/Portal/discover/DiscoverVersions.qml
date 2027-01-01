@@ -36,13 +36,41 @@ Item {
     // Every version is wanted and only the instance's are here: the rest are asked for.
     readonly property bool needAll: hit !== null && hasContext && ready && scope === "fit" && (wantAll || !anyFit)
     onNeedAllChanged: if (needAll) Discover.loadAllVersions(hit.id)
-    Component.onCompleted: if (needAll) Discover.loadAllVersions(hit.id)
+    Component.onCompleted: {
+        if (needAll)
+            Discover.loadAllVersions(hit.id)
+        showLinked()
+    }
 
     readonly property bool hasContext: host.context !== null
     readonly property var status: Discover.revision >= 0 && hit ? Discover.status(hit.id, hasContext ? host.contextId : "") : ({ state: "available" })
     readonly property int installedAt: all.findIndex(v => status.installedId ? v.id === status.installedId : status.installed && v.number === status.installed)
     readonly property var rows: all.filter(v => (channel === "all" || v.channel === channel) && (!fitsOnly || v.compatible))
     readonly property real rowWidth: Math.min(width - gutter * 2, 1000)
+    readonly property bool github: hit !== null && hit.source === "github"
+
+    // A link to one release, or to the pack in it, opens the list on that one.
+    readonly property string linkedTag: github ? host.args.release || "" : ""
+    readonly property string linkedFile: github ? host.args.file || "" : ""
+    readonly property bool linked: linkedTag !== "" || linkedFile !== ""
+    function isLinked(v) {
+        return linked && (linkedTag === "" || v.number === linkedTag) && (linkedFile === "" || v.file === linkedFile)
+    }
+    // One release can hold the pack for Fabric and for NeoForge, and the one is no update for the other.
+    readonly property var mineLoaders: github && installedAt >= 0 ? all[installedAt].loaders : []
+    function otherLoader(v) {
+        return mineLoaders.length > 0 && v.loaders.length > 0 && !v.loaders.some(l => mineLoaders.indexOf(l) >= 0)
+    }
+    readonly property int linkedAt: ready && linked ? all.findIndex(v => isLinked(v)) : -1
+    readonly property bool linkedMissing: ready && linked && all.length > 0 && linkedAt < 0
+    function showLinked() {
+        if (linkedAt < 0)
+            return
+        if (!rows.some(v => isLinked(v)))
+            picked = "all"
+        Qt.callLater(() => list.positionViewAtIndex(rows.findIndex(v => isLinked(v)), ListView.Contain))
+    }
+    onLinkedAtChanged: showLinked()
 
     Item {
         id: bar
@@ -114,7 +142,21 @@ Item {
         y: bar.height + 8
         title: qsTr("The versions could not be loaded.")
         problem: versions.problem
+        said: versions.hit ? Discover.siteProblem(versions.hit.id, versions.problem) : ""
         onRetryRequested: versions.retryRequested()
+    }
+
+    Label {
+        id: missingNote
+        visible: versions.linkedMissing
+        x: versions.gutter
+        y: bar.height + 8
+        width: versions.rowWidth
+        text: versions.linkedFile === "" ? qsTr("The release %1 has no modpack in it. These do.").arg(versions.linkedTag)
+            : qsTr("%1 is not there any more. These are.").arg(versions.linkedFile)
+        color: Theme.textMuted
+        wrapMode: Text.WordWrap
+        maximumLineCount: 2
     }
 
     // Waiting for the versions to arrive.
@@ -138,7 +180,7 @@ Item {
     ListView {
         id: list
         objectName: "versionList"
-        y: bar.height + 4
+        y: bar.height + 4 + (missingNote.visible ? missingNote.height + 16 : 0)
         width: parent.width
         height: parent.height - y
         clip: true
@@ -163,8 +205,10 @@ Item {
             visible: versions.ready && list.count === 0 && !versions.needAll
             anchors.centerIn: parent
             iconName: "tag"
-            title: qsTr("No versions match")
-            detail: versions.fitsOnly ? qsTr("None of the versions fit this instance. Turn the filter off to see all of them.") : qsTr("Nothing has been published on this channel.")
+            readonly property bool none: versions.github && versions.all.length === 0
+            title: !none ? qsTr("No versions match") : Discover.project && Discover.project.releases > 0 ? qsTr("No modpack in its releases") : qsTr("No releases yet")
+            detail: none ? (Discover.project && Discover.project.releases > 0 ? qsTr("None of them has a .mrpack or a CurseForge pack in it.") : qsTr("Packs are installed from a repository's releases, and this one has none."))
+                : versions.fitsOnly ? qsTr("None of the versions fit this instance. Turn the filter off to see all of them.") : qsTr("Nothing has been published on this channel.")
         }
 
         delegate: Item {
@@ -185,7 +229,7 @@ Item {
             readonly property string verb: {
                 if (pack) {
                     if (versions.status.state === "installed" || versions.status.state === "update")
-                        return current ? "installed" : newer ? "update" : "none"
+                        return current ? "installed" : newer && !versions.otherLoader(version) ? "update" : "none"
                     return "install"
                 }
                 if (versions.hasContext)
@@ -207,7 +251,7 @@ Item {
                     radius: Theme.radiusLg
                     color: rowHover.hovered ? Theme.raised : Theme.surface
                     border.width: 1
-                    border.color: entry.current ? Theme.accentLine : rowHover.hovered ? Theme.lineStrong : Theme.line
+                    border.color: entry.current || versions.isLinked(entry.version) ? Theme.accentLine : rowHover.hovered ? Theme.lineStrong : Theme.line
                     opacity: entry.fits ? 1 : 0.6
 
                     Behavior on color {
@@ -260,7 +304,8 @@ Item {
                         const v = entry.version
                         const here = entry.pack && Friends.packsRevision >= 0 ? Friends.inPack(versions.hit.id).filter(f => f.version === v.id) : []
                         const bits = here.length === 0 ? [] : ["<font color=\"" + Theme.accentText + "\">" + (here.length === 1 ? qsTr("%1 plays this one") : qsTr("%1 play this one")).arg(Util.plain(here.map(f => f.name).join(", "))) + "</font>"]
-                        bits.push(Util.versionRange(v.gameVersions))
+                        if (v.gameVersions.length > 0)
+                            bits.push(Util.versionRange(v.gameVersions))
                         for (const l of v.loaders)
                             bits.push("<font color=\"" + Theme.loaderColor(l) + "\">" + Discover.loaderLabel(l) + "</font>")
                         bits.push(Format.ago(v.published))

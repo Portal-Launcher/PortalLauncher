@@ -29,6 +29,7 @@
 #include "Version.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "packsource/GitHubPacks.h"
 
 PackUpdateChecker* PackUpdateChecker::get()
 {
@@ -172,6 +173,8 @@ int installedIn(const QVector<ModPlatform::IndexedVersion>& versions, const QStr
         if (versions[i].fileId.toString() == versionId)
             return i;
     }
+    if (type == "github")
+        return GitHubPacks::named(versions, versionName);
     // The version id in a Modrinth pack's own index is unreliable, so its name counts too, as on the Managed Pack page.
     if (type != "modrinth" || versionName.isEmpty())
         return -1;
@@ -229,6 +232,9 @@ int PackUpdateChecker::newerVersion(const QVector<ModPlatform::IndexedVersion>& 
         if (i == installed || channelOf(versions[i]) > channel || (installed >= 0 && !cameLater(versions, i, installed)))
             continue;
         if (!loaders.isEmpty() && !versions[i].loaders.isEmpty() && !loaders.intersects(versions[i].loaders))
+            continue;
+        // A release on GitHub can hold one pack for each loader, and only the file's name tells them apart.
+        if (type == "github" && !GitHubPacks::follows(versions, i, installed))
             continue;
         // With the installed file out of the list, one that does not say its Minecraft is a guess too.
         if (installed < 0 && versions[i].mcVersion.isEmpty())

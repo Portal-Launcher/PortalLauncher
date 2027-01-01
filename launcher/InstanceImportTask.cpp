@@ -38,6 +38,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "InstanceList.h"
 #include "InstanceCfgRules.h"
 #include "NullInstance.h"
 #include "PlayStats.h"
@@ -59,7 +60,10 @@
 #include "tasks/WorkerTask.h"
 #include "ui/shell/ShellCovers.h"
 
+#include "modplatform/helpers/HashUtils.h"
 #include "net/ApiRequest.h"
+#include "packsource/GitHubPacks.h"
+#include "packsource/PackPiecesTask.h"
 
 #include <QDateTime>
 #include <QDirListing>
@@ -70,6 +74,12 @@
 InstanceImportTask::InstanceImportTask(QUrl sourceUrl, bool trustedSource, QWidget* parent, QMap<QString, QString> extraInfo)
     : m_sourceUrl(std::move(sourceUrl)), m_trustedSource(trustedSource), m_extraInfo(std::move(extraInfo)), m_parent(parent)
 {}
+
+InstanceImportTask::~InstanceImportTask()
+{
+    if (!m_piecedPath.isEmpty())
+        QFile::remove(m_piecedPath);
+}
 
 bool InstanceImportTask::abort()
 {
@@ -98,8 +108,40 @@ void InstanceImportTask::executeTask()
     }
 }
 
+// An update of a pack has most of its files in the instance already, so only what is new in it is asked for. Whenever that
+// doesn't work out the pack is downloaded whole, and that one is checked against its published hash.
 void InstanceImportTask::downloadFromUrl()
 {
+    const auto* instance = APPLICATION->instances()->getInstanceById(m_extraInfo.value("original_instance_id"));
+    const QString kept = APPLICATION->metacache()->resolveEntry("general", m_sourceUrl.host() + '/' + m_sourceUrl.path())->getFullPath();
+    if (!instance || !PackPiecesTask::canAsk(m_sourceUrl) || QFileInfo::exists(kept)) {
+        downloadWhole();
+        return;
+    }
+    m_piecedPath = m_stagingPath + QStringLiteral(".zip");
+    auto pieces = makeShared<PackPiecesTask>(m_sourceUrl, instance->gameRoot(), m_piecedPath);
+    connect(pieces.get(), &Task::succeeded, this, [this, task = pieces.get()] {
+        m_archivePath = m_piecedPath;
+        // The hash is the whole file's. Here every file in the pack was checked by itself.
+        m_extraInfo.remove("pack_hash");
+        emit fetchedPart(task->received(), task->whole());
+        processZipPack();
+    });
+    connect(pieces.get(), &Task::failed, this, [this](const QString& reason) {
+        qDebug() << "Downloading the pack whole:" << reason;
+        downloadWhole();
+    });
+    connect(pieces.get(), &Task::aborted, this, &InstanceImportTask::emitAborted);
+    connect(pieces.get(), &Task::status, this, &InstanceImportTask::setStatus);
+    connect(pieces.get(), &Task::progress, this, &InstanceImportTask::setProgress);
+    connect(pieces.get(), &Task::stepProgress, this, &InstanceImportTask::propagateStepProgress);
+    m_task.reset(pieces);
+    pieces->start();
+}
+
+void InstanceImportTask::downloadWhole()
+{
+    setStatus(tr("Downloading modpack:\n%1").arg(m_sourceUrl.toString()));
     const QString path(m_sourceUrl.host() + '/' + m_sourceUrl.path());
 
     auto entry = APPLICATION->metacache()->resolveEntry("general", path);
@@ -143,7 +185,15 @@ void InstanceImportTask::processZipPack()
         QString root;
     };
     auto found = std::make_shared<Found>();
-    auto look = makeShared<WorkerTask>([found, archive = m_archivePath](WorkerTask::Job& job) -> Result<> {
+    auto look = makeShared<WorkerTask>([found, archive = m_archivePath, sum = m_extraInfo.value("pack_hash"),
+                                        kind = m_extraInfo.value("pack_hash_type")](WorkerTask::Job& job) -> Result<> {
+        // What the site says the file is. Also one that was still here from before, which nobody looked at on the way in.
+        if (const auto type = Hashing::algorithmFromString(kind); !sum.isEmpty() && type != Hashing::Algorithm::Unknown) {
+            if (Hashing::hash(archive, type).compare(sum, Qt::CaseInsensitive) != 0) {
+                QFile::remove(archive);
+                return std::unexpected(InstanceImportTask::tr("The pack did not arrive in one piece. Try again."));
+            }
+        }
         // NOTE: Prioritize modpack platforms that aren't searched for recursively.
         // Especially Flame has a very common filename for its manifest, which may appear inside overrides for example
         // https://docs.modrinth.com/docs/modpacks/format_definition/#storage
@@ -184,10 +234,29 @@ void InstanceImportTask::processZipPack()
     connect(look.get(), &Task::aborted, this, &InstanceImportTask::emitAborted);
     connect(look.get(), &Task::succeeded, this, [this, found] {
         m_modpackType = found->type;
+        if (const QString why = whyNotFromGitHub(); !why.isEmpty()) {
+            emitFailed(why);
+            return;
+        }
         extract(found->root);
     });
     m_task.reset(look);
     look->start();
+}
+
+// A pack from GitHub is followed there from now on, which takes one of the two formats that say what is in them, and
+// an update has to be in the one the installed version came in.
+QString InstanceImportTask::whyNotFromGitHub() const
+{
+    if (m_extraInfo.value("pack_site") != GitHubPacks::kType)
+        return {};
+    if (m_modpackType != ModpackType::Modrinth && m_modpackType != ModpackType::Flame)
+        return tr("This file is neither a .mrpack nor a CurseForge pack. If you trust it, download it from GitHub and add it from the file.");
+    const auto* instance = APPLICATION->instances()->getInstanceById(m_extraInfo.value("original_instance_id"));
+    const bool flame = m_modpackType == ModpackType::Flame;
+    if (instance && QFileInfo::exists(FS::PathCombine(instance->instanceRoot(), flame ? "mrpack" : "flame")))
+        return tr("The new version comes in another pack format than the one you have, so it can't be put over it. Install it as a new instance instead.");
+    return {};
 }
 
 void InstanceImportTask::extract(const QString& root)
@@ -392,6 +461,7 @@ void InstanceImportTask::processFlame()
     instCreationTask->setIcon(m_instIcon);
     instCreationTask->setGroup(m_instGroup);
     instCreationTask->setConfirmUpdate(shouldConfirmUpdate());
+    instCreationTask->setPackSite(m_extraInfo.value("pack_site"));
 
     auto weak = instCreationTask.toWeakRef();
     connect(instCreationTask.get(), &Task::succeeded, this, [this, weak] {
@@ -509,6 +579,7 @@ void InstanceImportTask::processModrinth()
     instCreationTask->setIcon(m_instIcon);
     instCreationTask->setGroup(m_instGroup);
     instCreationTask->setConfirmUpdate(shouldConfirmUpdate());
+    instCreationTask->setPackSite(m_extraInfo.value("pack_site"));
 
     auto weak = instCreationTask.toWeakRef();
     connect(instCreationTask.get(), &Task::succeeded, this, [this, weak] {

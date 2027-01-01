@@ -162,6 +162,11 @@ QVariantMap WayIn::describe(const Pasted& read) const
             out["icon"] = QStringLiteral("compass");
             actions.append(action(QStringLiteral("search"), tr("Find %1 in Discover").arg(shortName(read.searchWords())), tr("CurseForge"), QStringLiteral("compass")));
             break;
+        case Pasted::Kind::GitHub:
+            out["title"] = tr("%1 on GitHub").arg(read.id);
+            out["icon"] = QStringLiteral("compass");
+            actions.append(action(QStringLiteral("discover"), tr("Open %1").arg(shortName(read.id)), tr("See the modpacks in its releases"), QStringLiteral("compass")));
+            break;
         case Pasted::Kind::CurseForgeId:
             out["title"] = tr("A project on CurseForge");
             out["icon"] = QStringLiteral("compass");
@@ -232,9 +237,9 @@ bool WayIn::paste()
     if (m_app)
         m_app->toast(QStringLiteral("info"), tr("Nothing to add from the clipboard"),
 #ifdef Q_OS_MACOS
-                     tr("Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then paste again."));
+                     tr("Copy a pack file, a link to Modrinth, CurseForge or GitHub, an invite link or a share code, then paste again."));
 #else
-                     tr("Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then paste again."));
+                     tr("Copy a pack file, a link to Modrinth, CurseForge or GitHub, an invite link or a share code, then paste again."));
 #endif
     return false;
 }
@@ -328,6 +333,16 @@ bool WayIn::run(const Pasted& read, const QString& actionKey)
             QVariantMap args{ { "query", read.searchWords() } };
             if (!read.type.isEmpty())
                 args["type"] = read.type;
+            emit navigateRequested(QStringLiteral("discover"), args);
+            return true;
+        }
+        case Pasted::Kind::GitHub: {
+            // Somebody with the address knows what it is. They are here for its releases.
+            QVariantMap args{ { "projectId", QStringLiteral("gh:") + read.id }, { "type", "modpack" }, { "projectTab", "versions" } };
+            if (!read.tag.isEmpty())
+                args["release"] = read.tag;
+            if (!read.file.isEmpty())
+                args["file"] = read.file;
             emit navigateRequested(QStringLiteral("discover"), args);
             return true;
         }

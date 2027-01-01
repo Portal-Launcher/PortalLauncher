@@ -281,6 +281,8 @@ QString Discover::sourceName(const QString& source) const
 {
     if (source == QLatin1String("curseforge"))
         return QStringLiteral("CurseForge");
+    if (source == QLatin1String("github"))
+        return QStringLiteral("GitHub");
     if (source == QLatin1String("modrinth"))
         return QStringLiteral("Modrinth");
     return {};

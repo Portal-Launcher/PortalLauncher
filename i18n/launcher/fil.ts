@@ -4546,6 +4546,18 @@ Sa direktang koneksiyon, makikita ninyo ang internet address ng isa’t isa, gay
         <source>Create</source>
         <translation>Gumawa</translation>
     </message>
+    <message>
+        <source>It is at a step that has to finish. Try again in a moment.</source>
+        <translation>Nasa hakbang ito na kailangang matapos. Subukan ulit maya-maya.</translation>
+    </message>
+    <message>
+        <source>Pick the release on its page.</source>
+        <translation>Piliin ang release sa page nito.</translation>
+    </message>
+    <message>
+        <source>Creating the instance</source>
+        <translation>Ginagawa ang instance</translation>
+    </message>
 </context>
 <context>
     <name>CreateShortcutDialog</name>
@@ -5105,6 +5117,14 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
         <translation>Hindi gumagana ang %1 sa %2 mo, kaya %3 %4 ang pinili.</translation>
+    </message>
+    <message>
+        <source>Repository on GitHub</source>
+        <translation>Repository sa GitHub</translation>
+    </message>
+    <message>
+        <source>All releases</source>
+        <translation>Lahat ng release</translation>
     </message>
 </context>
 <context>
@@ -6486,6 +6506,14 @@ Sigurado ka ba?</numerusform>
         <source>Join %1</source>
         <translation>Sumali kay %1</translation>
     </message>
+    <message>
+        <source>Packs on GitHub are not checked by Modrinth or CurseForge. Only install one from somebody you trust.</source>
+        <translation>Hindi sinusuri ng Modrinth o CurseForge ang mga pack sa GitHub. Mag-install lang mula sa pinagkakatiwalaan mo.</translation>
+    </message>
+    <message>
+        <source>Repository not found</source>
+        <translation>Hindi nahanap ang repository</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6560,6 +6588,10 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>Links</source>
         <translation>Mga link</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation>Mga star</translation>
     </message>
 </context>
 <context>
@@ -7021,6 +7053,10 @@ Sigurado ka ba?</numerusform>
             <numerusform>Nakatago ang %Ln na nasa %2 na</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Links to a project on Modrinth or CurseForge open here, and so do a GitHub repository with a modpack and a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
+        <translation>Bumubukas dito ang mga link sa project sa Modrinth o CurseForge, sa GitHub repository na may modpack, at ang nagtatapos sa .mrpack o .zip. Para sa iba, hanapin sa pangalan.</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverSearchField</name>
@@ -7296,6 +7332,26 @@ Sigurado ka ba?</numerusform>
         <source>Done</source>
         <translation>Tapos na</translation>
     </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>Palitan ng %1</translation>
+    </message>
+    <message>
+        <source>Now on %1</source>
+        <translation>Nasa %1 na ngayon</translation>
+    </message>
+    <message>
+        <source>Your worlds and the mods you added yourself weren&apos;t changed.</source>
+        <translation>Hindi nabago ang mga world mo at ang mga mod na idinagdag mo.</translation>
+    </message>
+    <message>
+        <source>Up to %1 to download</source>
+        <translation>Hanggang %1 ang ida-download</translation>
+    </message>
+    <message>
+        <source>What %1 changes</source>
+        <translation>Mga babaguhin ng %1</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverUtil</name>
@@ -7412,6 +7468,30 @@ Sigurado ka ba?</numerusform>
             <numerusform>%Ln bersyon</numerusform>
             <numerusform>%Ln bersyon</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The release %1 has no modpack in it. These do.</source>
+        <translation>Walang modpack ang release na %1. Mayroon ang mga ito.</translation>
+    </message>
+    <message>
+        <source>%1 is not there any more. These are.</source>
+        <translation>Wala na ang %1. Narito pa ang mga ito.</translation>
+    </message>
+    <message>
+        <source>No modpack in its releases</source>
+        <translation>Walang modpack sa mga release nito</translation>
+    </message>
+    <message>
+        <source>No releases yet</source>
+        <translation>Wala pang release</translation>
+    </message>
+    <message>
+        <source>None of them has a .mrpack or a CurseForge pack in it.</source>
+        <translation>Wala sa mga ito ang may .mrpack o CurseForge pack.</translation>
+    </message>
+    <message>
+        <source>Packs are installed from a repository&apos;s releases, and this one has none.</source>
+        <translation>Ini-install ang mga pack mula sa mga release ng repository, at wala ang isang ito.</translation>
     </message>
 </context>
 <context>
@@ -19627,6 +19707,18 @@ Ano ang gusto mong gawin sa %2?</translation>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
         <translation>Hindi nabasa ang mga setting sa zip na ito (instance.cfg), kaya walang na-import.</translation>
     </message>
+    <message>
+        <source>The pack did not arrive in one piece. Try again.</source>
+        <translation>Hindi buo ang dumating na pack. Subukan ulit.</translation>
+    </message>
+    <message>
+        <source>This file is neither a .mrpack nor a CurseForge pack. If you trust it, download it from GitHub and add it from the file.</source>
+        <translation>Hindi .mrpack o CurseForge pack ang file na ito. Kung pinagkakatiwalaan mo, i-download ito sa GitHub at idagdag mula sa file.</translation>
+    </message>
+    <message>
+        <source>The new version comes in another pack format than the one you have, so it can&apos;t be put over it. Install it as a new instance instead.</source>
+        <translation>Iba ang pack format ng bagong bersyon kaysa sa nasa iyo, kaya hindi ito maipapatong. I-install ito bilang bagong instance.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceLaunchButton</name>
@@ -20800,6 +20892,10 @@ May update ang pack: %1</translation>
         <source>Where you left off</source>
         <translation>Kung saan ka tumigil</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>Magpakita pa</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20946,6 +21042,10 @@ May update ang pack: %1</translation>
             <numerusform>ginagamit din ang mga iyon ng %Ln iba pang instance</numerusform>
             <numerusform>ginagamit din ang mga iyon ng %Ln iba pang instance</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Recipes</source>
+        <translation>Mga recipe</translation>
     </message>
 </context>
 <context>
@@ -29583,6 +29683,10 @@ I-update ang %1.</translation>
         <translation>Hindi maintindihan ang index ng pack:
 </translation>
     </message>
+    <message>
+        <source>This pack downloads %1 over a connection that isn&apos;t encrypted, so it was not installed.</source>
+        <translation>Dina-download ng pack na ito ang %1 sa koneksyong hindi naka-encrypt, kaya hindi ito na-install.</translation>
+    </message>
 </context>
 <context>
     <name>ModrinthFriends</name>
@@ -35336,6 +35440,10 @@ Ituloy?</translation>
         <source>Checking what fits</source>
         <translation>Tinitingnan kung ano ang babagay</translation>
     </message>
+    <message>
+        <source>Downloaded %1 instead of %2</source>
+        <translation>%1 ang na-download sa halip na %2</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -36355,6 +36463,18 @@ Ituloy?</translation>
     <message>
         <source>%1, %2 changes</source>
         <translation>%1, %2 pagbabago</translation>
+    </message>
+    <message>
+        <source>%1 off</source>
+        <translation>%1 naka-off</translation>
+    </message>
+    <message>
+        <source>%1 on</source>
+        <translation>%1 naka-on</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
     </message>
 </context>
 <context>
@@ -37970,6 +38090,28 @@ Ituloy?</translation>
     <message>
         <source>The game saves and closes first.</source>
         <translation>Magse-save at magsasara muna ang laro.</translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge has checked this pack, and it downloads files from websites a modpack normally doesn&apos;t use. Only go on if you trust whoever made it.</source>
+        <translation>Hindi sinuri ng Modrinth o CurseForge ang pack na ito, at nagda-download ito mula sa mga website na karaniwang hindi ginagamit ng modpack. Magpatuloy lang kung pinagkakatiwalaan mo ang gumawa.</translation>
+    </message>
+    <message numerus="yes">
+        <source>It also brings %Ln unchecked files of its own.</source>
+        <translation>
+            <numerusform>May dala rin itong %Ln sariling file na hindi nasuri.</numerusform>
+            <numerusform>May dala rin itong %Ln sariling file na hindi nasuri.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download from %Ln other websites?</source>
+        <translation>
+            <numerusform>Mag-download mula sa %Ln ibang website?</numerusform>
+            <numerusform>Mag-download mula sa %Ln ibang website?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Download them</source>
+        <translation>I-download ang mga ito</translation>
     </message>
 </context>
 <context>
@@ -41083,6 +41225,18 @@ Ituloy?</translation>
         <source>%1. Close anything that has the mods folder open and try again.</source>
         <translation>%1. Isara ang anumang gumagamit ng mods folder, tapos subukan ulit.</translation>
     </message>
+    <message>
+        <source>Switched on %1, which it needs.</source>
+        <translation>In-on ang %1, na kailangan nito.</translation>
+    </message>
+    <message>
+        <source>Switched on %1, which they need.</source>
+        <translation>In-on ang %1, na kailangan ng mga ito.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buksan</translation>
+    </message>
 </context>
 <context>
     <name>Portal::WardrobeBackend</name>
@@ -41507,6 +41661,18 @@ Ituloy?</translation>
     <message>
         <source>The link may be old, or the version was taken down.</source>
         <translation>Baka luma na ang link, o tinanggal na ang bersyon.</translation>
+    </message>
+    <message>
+        <source>%1 on GitHub</source>
+        <translation>%1 sa GitHub</translation>
+    </message>
+    <message>
+        <source>See the modpacks in its releases</source>
+        <translation>Tingnan ang mga modpack sa mga release nito</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a link to Modrinth, CurseForge or GitHub, an invite link or a share code, then paste again.</source>
+        <translation>Kopyahin ang pack file, link sa Modrinth, CurseForge o GitHub, invite link, o share code, tapos i-paste ulit.</translation>
     </message>
 </context>
 <context>
@@ -66282,6 +66448,10 @@ Sigurado ka ba?</translation>
         <source>%1, drop to start</source>
         <translation>%1, i-drop para magsimula</translation>
     </message>
+    <message>
+        <source>GitHub repository</source>
+        <translation>GitHub repository</translation>
+    </message>
 </context>
 <context>
     <name>WelcomeStep</name>
@@ -67993,6 +68163,10 @@ Gusto mo bang magpatuloy?</translation>
         <source>Try it</source>
         <translation>Subukan</translation>
     </message>
+    <message>
+        <source>Portal can&apos;t try a new version of a pack from GitHub, because nobody has checked what is in it.</source>
+        <translation>Hindi masubukan ng Portal ang bagong bersyon ng pack mula sa GitHub, dahil walang sumuri sa laman nito.</translation>
+    </message>
 </context>
 <context>
     <name>WorldWords</name>
@@ -69133,6 +69307,237 @@ I-set up ang account mo ayon sa %1.</translation>
     <message>
         <source>Nearest to the middle</source>
         <translation>Pinakamalapit sa gitna</translation>
+    </message>
+</context>
+<context>
+    <name>GitHubPacks</name>
+    <message>
+        <source>GitHub could not be reached. Check your connection.</source>
+        <translation>Hindi maabot ang GitHub. Tingnan ang koneksyon mo.</translation>
+    </message>
+    <message>
+        <source>GitHub is getting too many requests. Try again in a minute.</source>
+        <translation>Masyadong maraming request ang GitHub. Subukan ulit pagkalipas ng isang minuto.</translation>
+    </message>
+    <message>
+        <source>GitHub only answers 60 questions an hour from one connection. Portal can ask again at %1.</source>
+        <translation>60 tanong lang kada oras ang sinasagot ng GitHub mula sa isang koneksyon. Makakapagtanong ulit ang Portal sa %1.</translation>
+    </message>
+    <message>
+        <source>There is no public repository at this address. It may be private, renamed or deleted.</source>
+        <translation>Walang pampublikong repository sa address na ito. Baka pribado, pinalitan ang pangalan, o binura.</translation>
+    </message>
+    <message>
+        <source>GitHub answered with an error. It usually clears up within minutes.</source>
+        <translation>Nagbigay ng error ang GitHub. Kadalasan naaayos ito sa loob ng ilang minuto.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%Ln files)</source>
+        <translation>
+            <numerusform>%1 (%Ln file)</numerusform>
+            <numerusform>%1 (%Ln file)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PackPiecesTask</name>
+    <message>
+        <source>Modpack download</source>
+        <translation>Pag-download ng modpack</translation>
+    </message>
+    <message>
+        <source>Comparing the pack with what is here</source>
+        <translation>Ikinukumpara ang pack sa narito na</translation>
+    </message>
+    <message>
+        <source>Downloading what changed in the pack</source>
+        <translation>Dina-download ang nabago sa pack</translation>
+    </message>
+    <message>
+        <source>Putting the pack together</source>
+        <translation>Binubuo ang pack</translation>
+    </message>
+</context>
+<context>
+    <name>PlaySetup::Words</name>
+    <message>
+        <source>off</source>
+        <translation>naka-off</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceRecipesTab</name>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>Binabasa ang mga recipe</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%1 sa %2 file</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>Walang recipe na matitingnan</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>Wala pang recipe</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>Matitingnan ang mga recipe mula Minecraft 1.13. Iba ang paraan ng mas lumang bersyon.</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>Wala pa sa PC na ito ang mga file ng laro. Ida-download ang mga ito sa unang laro mo ng instance na ito.</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>Maghanap ng item</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>Lahat ng item</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Mga item</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>Walang nahanap na item</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>Sumubok ng ibang salita. Ipinapakita ng &quot;@create&quot; kung ano ang nasa isang mod.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln recipe</numerusform>
+            <numerusform>%Ln recipe</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>%Ln pa ang hindi maipapakita</numerusform>
+            <numerusform>%Ln pa ang hindi maipapakita</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>May mga mod na may sariling paraan ng pagsulat ng recipe na hindi mabasa ng Portal.</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>May %1 ang instance na ito. Maaaring baguhin ng mga script nito ang mga recipe sa laro, na hindi ipinapakita rito.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>Wala ang mga recipe ng Minecraft mismo hangga&apos;t hindi mo pa nalalaro ang instance na ito.</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>Pumili ng item</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>Tingnan kung paano ito ginagawa at saan ginagamit, nang hindi binubuksan ang laro.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Bumalik</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>Paano ginagawa</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>Ginagamit sa</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>Hindi ginagamit sa anumang recipe</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>Walang recipe na gumagawa nito</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>Maaaring matagpuan ito sa world, ihulog ng nilalang, o makuha sa trade.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::RecipeLookup</name>
+    <message>
+        <source>Any of these: %1</source>
+        <translation>Alinman sa mga ito: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>at %Ln pa</numerusform>
+            <numerusform>at %Ln pa</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Amount: %1</source>
+        <translation>Dami: %1</translation>
+    </message>
+    <message>
+        <source>Chance: %1%</source>
+        <translation>Tsansa: %1%</translation>
+    </message>
+    <message>
+        <source>Crafting</source>
+        <translation>Crafting</translation>
+    </message>
+    <message>
+        <source>in any order</source>
+        <translation>kahit anong ayos</translation>
+    </message>
+    <message>
+        <source>Furnace</source>
+        <translation>Furnace</translation>
+    </message>
+    <message>
+        <source>Blast furnace</source>
+        <translation>Blast furnace</translation>
+    </message>
+    <message>
+        <source>Smoker</source>
+        <translation>Smoker</translation>
+    </message>
+    <message>
+        <source>Campfire</source>
+        <translation>Campfire</translation>
+    </message>
+    <message>
+        <source>Stonecutter</source>
+        <translation>Stonecutter</translation>
+    </message>
+    <message>
+        <source>Smithing table</source>
+        <translation>Smithing table</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>%1 XP</source>
+        <translation>%1 XP</translation>
+    </message>
+    <message>
+        <source>Only in the world %1</source>
+        <translation>Sa world na %1 lang</translation>
+    </message>
+    <message>
+        <source>Any of these fits</source>
+        <translation>Puwede ang alinman sa mga ito</translation>
     </message>
 </context>
 </TS>

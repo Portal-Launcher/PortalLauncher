@@ -30,10 +30,18 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 4
 
+        Icon {
+            visible: mark.source === "github"
+            name: "folder-git-2"
+            size: mark.size
+            color: mark.labelColor
+            anchors.verticalCenter: parent.verticalCenter
+        }
         Image {
+            visible: mark.source !== "github"
             width: mark.size
             height: mark.size
-            source: mark.source !== "" ? mark.logo(mark.source) : ""
+            source: mark.source !== "" && mark.source !== "github" ? mark.logo(mark.source) : ""
             sourceSize: Qt.size(32, 32)
             asynchronous: true
         }

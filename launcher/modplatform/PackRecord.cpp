@@ -20,6 +20,14 @@ bool flame(const QString& type)
     return type == QLatin1String("flame");
 }
 
+// A pack from GitHub is in the format of one of the two sites, and the list it brought says which.
+QString formatOf(const QString& root, const QString& type)
+{
+    if (type != QLatin1String("github"))
+        return type;
+    return QFileInfo::exists(FS::PathCombine(root, QStringLiteral("flame"), QStringLiteral("manifest.json"))) ? QStringLiteral("flame") : QStringLiteral("modrinth");
+}
+
 QString folderOf(const QString& root, const QString& type)
 {
     return FS::PathCombine(root, flame(type) ? QStringLiteral("flame") : QStringLiteral("mrpack"));
@@ -48,13 +56,19 @@ QJsonObject readIndex(const QByteArray& bytes, const QString& type)
 
 bool keeps(const QString& type)
 {
-    return flame(type) || type == QLatin1String("modrinth");
+    return flame(type) || type == QLatin1String("modrinth") || type == QLatin1String("github");
 }
 
-bool whole(const QString& instanceRoot, const QString& type)
+QString folder(const QString& instanceRoot, const QString& type)
 {
-    if (!keeps(type))
+    return folderOf(instanceRoot, formatOf(instanceRoot, type));
+}
+
+bool whole(const QString& instanceRoot, const QString& kind)
+{
+    if (!keeps(kind))
         return true;
+    const QString type = formatOf(instanceRoot, kind);
     const QString folder = folderOf(instanceRoot, type);
     return QFileInfo(FS::PathCombine(folder, indexName(type))).isFile() && !QFileInfo::exists(halfMark(folder));
 }
@@ -73,13 +87,17 @@ bool takeManifest(const QString& manifestFile, const QString& instanceRoot)
     return FS::write(halfMark(folder), QByteArray()) && FS::write(FS::PathCombine(folder, indexName(type)), bytes);
 }
 
-bool takeArchive(const QString& archive, const QString& instanceRoot, const QString& type)
+bool takeArchive(const QString& archive, const QString& instanceRoot, const QString& kind)
 {
-    if (!keeps(type))
+    if (!keeps(kind))
         return false;
     MMCZip::ArchiveReader reader(archive);
     if (!reader.collectFiles())
         return false;
+    // With no list in the instance, the file itself says what it is.
+    const QString type = kind != QLatin1String("github")                          ? kind
+                         : reader.getFiles().contains(indexName(QStringLiteral("modrinth"))) ? QStringLiteral("modrinth")
+                                                                                             : QStringLiteral("flame");
     const auto bytes = reader.readFile(indexName(type));
     if (!bytes)
         return false;
@@ -139,7 +157,7 @@ bool takeArchive(const QString& archive, const QString& instanceRoot, const QStr
 void settled(const QString& instanceRoot, const QString& type)
 {
     if (keeps(type))
-        QFile::remove(halfMark(folderOf(instanceRoot, type)));
+        QFile::remove(halfMark(folder(instanceRoot, type)));
 }
 
 }  // namespace PackRecord

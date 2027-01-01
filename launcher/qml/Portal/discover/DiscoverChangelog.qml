@@ -95,6 +95,7 @@ ListView {
         y: 4
         title: qsTr("The versions could not be loaded.")
         problem: log.problem
+        said: log.hit ? Discover.siteProblem(log.hit.id, log.problem) : ""
         onRetryRequested: log.retryRequested()
     }
     EmptyState {
@@ -235,6 +236,7 @@ ListView {
                     visible: entry.words.state === "error"
                     title: qsTr("What changed could not be loaded.")
                     problem: log.problem
+                    said: log.hit ? Discover.siteProblem(log.hit.id, log.problem) : ""
                     onRetryRequested: Discover.retryChangelog(log.hit.id, entry.modelData.id)
                 }
                 Label {

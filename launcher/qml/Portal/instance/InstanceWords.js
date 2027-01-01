@@ -4,7 +4,7 @@
 function packProjectKey(pack) {
     if (!pack || !pack.project)
         return ""
-    return (pack.type === "flame" ? "cf:" : "") + String(pack.project)
+    return (pack.type === "flame" ? "cf:" : pack.type === "github" ? "gh:" : "") + String(pack.project)
 }
 
 // Words and number formats the instance page uses in more than one tab.

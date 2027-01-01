@@ -73,13 +73,14 @@ Item {
     property var visited: ({})
     property var shownFor: null
 
-    readonly property var tabKeys: ["overview", "content", "worlds", "servers", "screenshots", "stats", "logs", "settings"]
+    readonly property var tabKeys: ["overview", "content", "worlds", "servers", "screenshots", "recipes", "stats", "logs", "settings"]
     readonly property var tabSources: ({
         "overview": "InstanceOverviewTab.qml",
         "content": "InstanceContentTab.qml",
         "worlds": "InstanceWorldsTab.qml",
         "servers": "InstanceServersTab.qml",
         "screenshots": "InstanceScreenshotsTab.qml",
+        "recipes": "InstanceRecipesTab.qml",
         "stats": "InstanceStatsTab.qml",
         "logs": "InstanceLogsTab.qml",
         "settings": "InstanceSettingsTab.qml"
@@ -956,6 +957,7 @@ Item {
                 { key: "worlds", label: qsTr("Worlds"), count: info.ready.worlds && info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
                 { key: "servers", label: qsTr("Servers"), count: info.ready.servers && info.servers.all.length > 0 ? info.servers.all.length : undefined },
                 { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.count > 0 ? info.screenshots.count : undefined },
+                { key: "recipes", label: qsTr("Recipes") },
                 { key: "stats", label: qsTr("Statistics") },
                 { key: "logs", label: qsTr("Logs") },
                 { key: "settings", label: qsTr("Settings") }

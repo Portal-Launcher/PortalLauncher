@@ -84,6 +84,7 @@
 #include "NoticesBackend.h"
 #include "SeedView.h"
 #include "WorldMapImages.h"
+#include "RecipeLookup.h"
 #include "WorldSpaceBackend.h"
 #include "WorldTrialBackend.h"
 #include "UpdatesBackend.h"
@@ -151,6 +152,7 @@ void registerBackend()
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
     WorldSpaceView::registerTypes(uri);
     SeedView::registerTypes(uri);
+    RecipeLookup::registerTypes(uri);
     WorldTrialView::registerTypes(uri);
     qmlRegisterType<InstancePackNotes>(uri, 1, 0, "InstancePackNotes");
     qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
@@ -364,6 +366,7 @@ void Window::makeEngine()
     m_discoverImages = new DiscoverImageProvider;
     m_engine->addImageProvider(QStringLiteral("discover"), m_discoverImages);
     m_engine->addImageProvider(QStringLiteral("worldmap"), new WorldMapImages);
+    m_engine->addImageProvider(QStringLiteral("recipe"), new RecipeImages);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.

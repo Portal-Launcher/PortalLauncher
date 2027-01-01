@@ -32,6 +32,7 @@ Item {
         case "packFile": return qsTr("Pack file")
         case "packUrl": return qsTr("Pack address")
         case "curseforge": return qsTr("CurseForge page")
+        case "github": return qsTr("GitHub repository")
         }
         return ""
     }

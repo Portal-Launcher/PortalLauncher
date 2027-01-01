@@ -154,7 +154,7 @@ Item {
         text: action.captionText
         role: "caption"
         font.weight: Font.Normal
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
         maximumLineCount: action.captionLines
         color: action.kind === "failed" ? Theme.danger : action.kind === "pick" && action.card && (action.card.ownedCount > 0 || action.card.justAdded) ? Theme.accentText : action.inkDim
     }

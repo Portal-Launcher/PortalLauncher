@@ -173,8 +173,15 @@ Rectangle {
         Rule { visible: side.needs.length > 0 }
         Item { width: 1; height: 8; visible: side.needs.length > 0 }
 
-        Heading { text: qsTr("Works with") }
+        // Nobody says it for a pack on GitHub, unless its file is named after it.
+        readonly property bool runsKnown: side.hit !== null && (side.hit.gameVersions.length > 0 || side.hit.loaders.length > 0)
+
+        Heading {
+            visible: column.runsKnown
+            text: qsTr("Works with")
+        }
         Fact {
+            visible: column.runsKnown
             iconName: "box"
             label: qsTr("Minecraft")
             value: side.hit ? Util.versionRange(side.hit.gameVersions) : ""
@@ -217,9 +224,9 @@ Rectangle {
             tone: side.hit && side.hit.serverSide === "unsupported" ? Theme.textDim : Theme.text
         }
 
-        Item { width: 1; height: 8 }
-        Rule {}
-        Item { width: 1; height: 8 }
+        Item { width: 1; height: 8; visible: column.runsKnown }
+        Rule { visible: column.runsKnown }
+        Item { width: 1; height: 8; visible: column.runsKnown }
 
         Heading { text: qsTr("Details") }
         Fact {
@@ -229,6 +236,7 @@ Rectangle {
             value: side.hit ? side.hit.license : ""
         }
         Fact {
+            visible: side.hit !== null && side.hit.downloads >= 0
             iconName: "download"
             label: qsTr("Downloads")
             value: side.hit ? Util.fullCount(side.hit.downloads) : ""
@@ -236,8 +244,8 @@ Rectangle {
         Fact {
             visible: side.hit !== null && side.hit.follows >= 0
             height: visible ? 26 : 0
-            iconName: "heart"
-            label: qsTr("Follows")
+            iconName: side.hit && side.hit.source === "github" ? "star" : "heart"
+            label: side.hit && side.hit.source === "github" ? qsTr("Stars") : qsTr("Follows")
             value: side.hit && side.hit.follows >= 0 ? Util.fullCount(side.hit.follows) : ""
         }
         Fact {

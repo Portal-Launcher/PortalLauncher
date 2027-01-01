@@ -590,3 +590,12 @@ ecm_add_test(ModConfig_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 
 ecm_add_test(Translations_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Translations)
+
+ecm_add_test(GitHubPacks_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME GitHubPacks)
+
+ecm_add_test(PackPieces_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test ${ZLIB_LIBRARIES}
+    TEST_NAME PackPieces)
+
+ecm_add_test(Recipes_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Recipes)

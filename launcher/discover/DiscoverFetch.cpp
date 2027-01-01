@@ -28,7 +28,9 @@ QString classify(QNetworkReply* reply, int status, int* retryAfter)
 {
     if (reply->error() == QNetworkReply::NoError && ((status >= 200 && status < 300) || status == 304))
         return {};
-    if (status == 429) {
+    // GitHub says "forbidden" when the hour's questions are used up, and only its headers tell that from a real one.
+    const bool usedUp = status == 403 && (reply->rawHeader("X-RateLimit-Remaining") == "0" || reply->hasRawHeader("Retry-After"));
+    if (status == 429 || usedUp) {
         int seconds = reply->rawHeader("Retry-After").toInt();
         if (seconds <= 0)
             seconds = reply->rawHeader("X-Ratelimit-Reset").toInt();
@@ -128,6 +130,9 @@ QPointer<QNetworkReply> finish(QObject* owner, QNetworkReply* reply, std::functi
         out.ok = out.problem.isEmpty();
         out.text = reply->errorString();
         out.tag = reply->rawHeader("ETag");
+        // A time of day rather than a number of seconds: nobody waits fifty years.
+        if (const qint64 reset = reply->rawHeader("X-RateLimit-Reset").toLongLong(); reset > 1'000'000'000 && reply->rawHeader("X-RateLimit-Remaining") == "0")
+            out.freeAt = reset * 1000;
         const bool aborted = reply->error() == QNetworkReply::OperationCanceledError && !*given;
         reply->deleteLater();
         // A request that was cancelled on purpose says nothing to anybody.

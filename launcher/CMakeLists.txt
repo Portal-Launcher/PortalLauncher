@@ -189,6 +189,8 @@ set(NET_SOURCES
     net/Request.cpp
     net/Request.h
     net/RPCSink.h
+    net/RangeSink.cpp
+    net/RangeSink.h
     net/ResumableSink.cpp
     net/ResumableSink.h
 )
@@ -356,6 +358,14 @@ set(MINECRAFT_SOURCES
     modconfig/ConfigFile.h
     modconfig/ModSettings.cpp
     modconfig/ModSettings.h
+    packsource/GitHubAsk.cpp
+    packsource/GitHubAsk.h
+    packsource/GitHubPacks.cpp
+    packsource/GitHubPacks.h
+    packsource/PackPieces.cpp
+    packsource/PackPieces.h
+    packsource/PackPiecesTask.cpp
+    packsource/PackPiecesTask.h
     minecraft/InstanceReady.cpp
     minecraft/InstanceReady.h
     minecraft/PackProfile.h
@@ -2152,6 +2162,14 @@ set(LAUNCHER_SOURCES
     linkcheck/UpdateFit.h
     linkcheck/ZipWalk.cpp
     linkcheck/ZipWalk.h
+    recipes/ItemPictures.cpp
+    recipes/ItemPictures.h
+    recipes/JarReader.cpp
+    recipes/JarReader.h
+    recipes/RecipeBook.cpp
+    recipes/RecipeBook.h
+    recipes/RecipeFile.cpp
+    recipes/RecipeFile.h
     modkeep/ChunkKeep.cpp
     modkeep/ChunkKeep.h
     modkeep/NbtTree.cpp
@@ -2202,6 +2220,8 @@ set(LAUNCHER_SOURCES
     ui/shell/WorldMove.h
     ui/shell/WorldMapImages.cpp
     ui/shell/WorldMapImages.h
+    ui/shell/RecipeLookup.cpp
+    ui/shell/RecipeLookup.h
     ui/shell/WorldSpaceBackend.cpp
     ui/shell/WorldSpaceBackend.h
     ui/shell/SeedView.cpp

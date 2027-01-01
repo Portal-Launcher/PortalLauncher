@@ -349,7 +349,7 @@ void FlameCreationTask::setManagedPack(BaseInstance* instance)
 {
     // Don't add managed info to packs without an ID (most likely imported from ZIP)
     if (!m_managedId.isEmpty()) {
-        instance->setManagedPack("flame", m_managedId, m_pack.name, m_managedVersionId, m_pack.version);
+        instance->setManagedPack(m_packSite.isEmpty() ? QStringLiteral("flame") : m_packSite, m_managedId, m_pack.name, m_managedVersionId, m_pack.version);
     } else {
         instance->setManagedPack("flame", "", name(), "", "");
     }
@@ -375,6 +375,14 @@ bool FlameCreationTask::promptForUntrustedMods()
 
     if (untrustedMods.empty()) {
         return true;
+    }
+
+    // An update of a pack that brought mods of its own before: that was agreed to when it was installed.
+    if (const BaseInstance* inst = !m_packSite.isEmpty() && shouldOverride() ? instanceToOverride() : nullptr) {
+        const QStringList old = Override::readOverrides("overrides", FS::PathCombine(inst->instanceRoot(), "flame"));
+        if (std::any_of(old.cbegin(), old.cend(), [](const QString& path) { return path.startsWith("mods/"); })) {
+            return true;
+        }
     }
 
     // A pack the new window installs asks there, not in a dialog of its own.
@@ -565,7 +573,7 @@ void FlameCreationTask::continueCreateInstance(const QString& loaderVersion)
             m_newInstance->setIconKey("steve");
         } else if (m_pack.name.contains("FTB") || m_pack.name.contains("Feed The Beast")) {
             m_newInstance->setIconKey("ftb_logo");
-        } else {
+        } else if (m_packSite.isEmpty()) {
             m_newInstance->setIconKey("flame");
         }
     }
