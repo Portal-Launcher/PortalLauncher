@@ -46,6 +46,7 @@
 #include "minecraft/LaunchProfile.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "playflow/ProvedMods.h"
 #include "settings/SettingsObject.h"
 #include "tasks/Task.h"
 #include "updates/UpdateFacts.h"
@@ -302,6 +303,7 @@ void InstanceHealth::setInstance(QObject* instance)
     m_problems.clear();
     m_crash.clear();
     m_stops = {};
+    m_gaps = {};
     m_fixing.clear();
     m_lastGood.clear();
     m_lastGoodDiff.clear();
@@ -748,6 +750,18 @@ void InstanceHealth::rebuild()
                                          { "fixLabel", one.fixLabel } });
         }
         readMods();
+        // The crash, when there is one, is told in full above.
+        if (m_crash.isEmpty() && !m_gaps.list.isEmpty()) {
+            const LinkCheck::PlayedGap& one = m_gaps.list.first();
+            const int more = static_cast<int>(m_gaps.list.size()) - 1;
+            problems.append(QVariantMap{ { "problemId", "gaps" },
+                                         { "kind", "gaps" },
+                                         { "severity", "warning" },
+                                         { "title", tr("%1 doesn't work with this version of %2").arg(one.from, one.to) },
+                                         { "detail", more > 0 ? tr("This caused errors in your last game, and so did %Ln other mods. Another version may fix it.", "", more)
+                                                              : tr("This caused errors in your last game. Another version of either mod may fix it.") },
+                                         { "fixLabel", tr("Check for updates") } });
+        }
         if (!wrong.isEmpty()) {
             QStringList names;
             for (ContentItem* item : std::as_const(wrong))
@@ -1369,6 +1383,7 @@ void InstanceHealth::readMods()
     // While a search for a broken mod is on, mods are off on purpose.
     if (!instance || m_hunt->live() || ModHold::held(instance->instanceRoot())) {
         m_stops = {};
+        m_gaps = {};
         return;
     }
     if (m_readingMods) {
@@ -1376,16 +1391,25 @@ void InstanceHealth::readMods()
         return;
     }
     m_readingMods = true;
-    (void)QtConcurrent::run([id = m_item->instanceId(), mods = instance->modsRoot(), game = instance->gameRoot(), facts = gameFactsOf(m_item), known = m_stops] {
-        return std::make_pair(id, modTroubles(id, mods, game, facts, known));
-    }).then(this, [this](const std::pair<QString, ModTroubles>& read) {
+    struct Read {
+        QString first;
+        ModTroubles second;
+        LinkCheck::PlayedGaps gaps;
+    };
+    // A log that is still being written is read once the game is over.
+    const bool playing = m_item->running() || m_item->launching();
+    (void)QtConcurrent::run([id = m_item->instanceId(), mods = instance->modsRoot(), game = instance->gameRoot(), facts = gameFactsOf(m_item), known = m_stops, gaps = m_gaps, playing] {
+        return Read{ id, modTroubles(id, mods, game, facts, known),
+                     playing ? gaps : LinkCheck::playedGaps(QDir(game).filePath(QStringLiteral("logs/latest.log")), mods, PlayFlow::modsMark(mods, facts), gaps) };
+    }).then(this, [this](const Read& read) {
         m_readingMods = false;
         const bool again = std::exchange(m_readModsAgain, false);
         if (!m_item || m_item->instanceId() != read.first) {
             m_soon.start();
             return;
         }
-        const bool same = read.second.mark == m_stops.mark && read.second.list.size() == m_stops.list.size();
+        const bool same = read.second.mark == m_stops.mark && read.second.list.size() == m_stops.list.size() && read.gaps.mark == m_gaps.mark;
+        m_gaps = read.gaps;
         m_stops = read.second;
         // Only a new answer needs the rows again: they ask for it themselves.
         if (!same || again)
@@ -1498,6 +1522,10 @@ void InstanceHealth::fix(const QString& problemId)
             m_content->setEnabled(off, true);
         }
         m_soon.start();
+        return;
+    }
+    if (problemId == QLatin1String("gaps")) {
+        m_content->check();
         return;
     }
     if (problemId.startsWith(QLatin1String("stops:"))) {

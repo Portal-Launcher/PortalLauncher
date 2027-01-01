@@ -249,6 +249,11 @@ function(portal_runtime_test name)
     target_compile_definitions(Runtime${name} PRIVATE TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/testdata/runtime")
 endfunction()
 
+ecm_add_test(ModLinks_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ModLinks)
+ecm_add_test(ModKeep_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ModKeep)
+
 portal_runtime_test(McVersion)
 portal_runtime_test(JvmFlags)
 portal_runtime_test(JvmPolicy)

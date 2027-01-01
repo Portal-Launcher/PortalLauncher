@@ -36294,6 +36294,25 @@ Ituloy?</translation>
         <source>Java %1 for this instance</source>
         <translation>Java %1 para sa instance na ito</translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work with this version of %2</source>
+        <translation>Hindi gumagana ang %1 sa bersyong ito ng %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>This caused errors in your last game, and so did %Ln other mods. Another version may fix it.</source>
+        <translation>
+            <numerusform>Nagdulot ito ng mga error sa huli mong laro, pati ang %Ln pang mod. Baka maayos ito ng ibang bersyon.</numerusform>
+            <numerusform>Nagdulot ito ng mga error sa huli mong laro, pati ang %Ln pang mod. Baka maayos ito ng ibang bersyon.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This caused errors in your last game. Another version of either mod may fix it.</source>
+        <translation>Nagdulot ito ng mga error sa huli mong laro. Baka maayos ito ng ibang bersyon ng alinman sa dalawang mod.</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Mag-check ng update</translation>
+    </message>
 </context>
 <context>
     <name>Portal::InstanceHunt</name>
@@ -40246,6 +40265,58 @@ Ituloy?</translation>
             <numerusform>%Ln file ang nasa PC na ito na</numerusform>
             <numerusform>%Ln file ang nasa PC na ito na</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>another mod doesn&apos;t work with that version</source>
+        <translation>hindi gumagana ang isa pang mod sa bersyong iyon</translation>
+    </message>
+    <message>
+        <source>The old version was kept.</source>
+        <translation>Pinanatili ang lumang bersyon.</translation>
+    </message>
+    <message>
+        <source>Update anyway</source>
+        <translation>I-update pa rin</translation>
+    </message>
+    <message>
+        <source>Another mod doesn&apos;t work with this version</source>
+        <translation>Hindi gumagana ang isa pang mod sa bersyong ito</translation>
+    </message>
+    <message>
+        <source>This version doesn&apos;t work with %1</source>
+        <translation>Hindi gumagana ang bersyong ito sa %1</translation>
+    </message>
+    <message>
+        <source>It was left out.</source>
+        <translation>Hindi ito isinama.</translation>
+    </message>
+    <message>
+        <source>Install anyway</source>
+        <translation>I-install pa rin</translation>
+    </message>
+    <message>
+        <source>that version can do more on this PC than the old one</source>
+        <translation>mas marami ang kayang gawin ng bersyong iyon sa PC na ito kaysa sa luma</translation>
+    </message>
+    <message>
+        <source>The old version was kept. If you didn&apos;t expect this, look at the mod&apos;s page first.</source>
+        <translation>Pinanatili ang lumang bersyon. Kung hindi mo ito inaasahan, tingnan muna ang page ng mod.</translation>
+    </message>
+    <message>
+        <source>This version can do more on this PC than the old one</source>
+        <translation>Mas marami ang kayang gawin ng bersyong ito sa PC na ito kaysa sa luma</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can start other programs on this PC</source>
+        <translation>Hindi tulad ng luma, kaya ng bersyong ito na magbukas ng ibang program sa PC na ito</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can read your Minecraft sign-in</source>
+        <translation>Hindi tulad ng luma, kayang basahin ng bersyong ito ang sign-in mo sa Minecraft</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can run code from outside the mod</source>
+        <translation>Hindi tulad ng luma, kaya ng bersyong ito na magpatakbo ng code mula sa labas ng mod</translation>
     </message>
 </context>
 <context>
@@ -67587,6 +67658,76 @@ I-set up ang account mo ayon sa %1.</translation>
     <message>
         <source>Got Xbox user token</source>
         <translation>Nakuha ang token ng Xbox user</translation>
+    </message>
+</context>
+<context>
+    <name>KeepWorlds</name>
+    <message>
+        <source>Keeping what removed mods left in %1</source>
+        <translation>Itinatago ang naiwan ng mga tinanggal na mod sa %1</translation>
+    </message>
+</context>
+<context>
+    <name>ModKeep</name>
+    <message numerus="yes">
+        <source>%Ln blocks</source>
+        <translation>
+            <numerusform>%Ln block</numerusform>
+            <numerusform>%Ln block</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>%Ln item</numerusform>
+            <numerusform>%Ln item</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln creatures</source>
+        <translation>
+            <numerusform>%Ln nilalang</numerusform>
+            <numerusform>%Ln nilalang</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Put back into %1: %2 (%3)</source>
+        <translation>Ibinalik sa %1: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything could be put back into %1. What is left stays kept in the world folder.</source>
+        <translation>Hindi naibalik ang lahat sa %1. Nakatago pa rin sa folder ng world ang natira.</translation>
+    </message>
+    <message>
+        <source>Kept from %1: %2 (%3)</source>
+        <translation>Itinago mula sa %1: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything in %1 could be kept. Blocks and items of removed mods may be lost there.</source>
+        <translation>Hindi naitago ang lahat sa %1. Maaaring mawala roon ang mga block at item ng mga tinanggal na mod.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln other mods</source>
+        <translation>
+            <numerusform>%1 at %Ln pang mod</numerusform>
+            <numerusform>%1 at %Ln pang mod</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is back in your worlds</source>
+        <translation>Nakabalik na sa mga world mo: %1</translation>
+    </message>
+    <message>
+        <source>Put back: %1.</source>
+        <translation>Ibinalik: %1.</translation>
+    </message>
+    <message>
+        <source>Kept what %1 left in your worlds</source>
+        <translation>Itinago mula sa mga world mo: %1</translation>
+    </message>
+    <message>
+        <source>%1. Add the mod again to get it back.</source>
+        <translation>%1. Idagdag ulit ang mod para maibalik ito.</translation>
     </message>
 </context>
 </TS>

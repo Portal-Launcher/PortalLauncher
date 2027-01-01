@@ -22,6 +22,8 @@
 #include "UpdatesBackend.h"
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
+#include "linkcheck/NewReach.h"
+#include "linkcheck/UpdateFit.h"
 #include "minecraft/FolderSwap.h"
 #include "modplatform/helpers/HashUtils.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
@@ -97,6 +99,10 @@ QString clauseFor(const QString& problem)
         return UpdateRun::tr("something it needs is not in yet");
     if (problem == QLatin1String("held"))
         return UpdateRun::tr("an older version of it is pinned");
+    if (problem == QLatin1String("unfit"))
+        return UpdateRun::tr("another mod doesn't work with that version");
+    if (problem == QLatin1String("reach"))
+        return UpdateRun::tr("that version can do more on this PC than the old one");
     return UpdateRun::tr("it could not be installed");
 }
 
@@ -828,13 +834,37 @@ void UpdateRun::swap()
         watcher->deleteLater();
         swapped(result);
     });
-    watcher->setFuture(QtConcurrent::run([journal, fileOps, order, loader, held] {
+    const QString mods = item ? item->instance()->modsRoot() : QString();
+    watcher->setFuture(QtConcurrent::run([journal, fileOps, order, loader, held, mods, anyway = m_anyway, trusted = m_trusted] {
         Placed out;
         out.journal = journal;
         // What did not go in, and what therefore does not either.
         QStringList without;
+        QList<LinkCheck::Change> changes;
+        for (const int at : order) {
+            const Updates::SwapStep& step = journal.steps.at(at);
+            if (!mods.isEmpty() && QDir(step.folder) == QDir(mods) && step.state == QLatin1String("staged")) {
+                if (!step.oldName.isEmpty() && !trusted.contains(step.key)) {
+                    const LinkCheck::Reaches more = LinkCheck::newReach(QDir(mods).filePath(step.oldName), step.staged);
+                    if (more) {
+                        out.reach.insert(step.key, more.testFlag(LinkCheck::Reach::Programs) ? QStringLiteral("programs")
+                                                   : more.testFlag(LinkCheck::Reach::SignIn) ? QStringLiteral("signin")
+                                                                                             : QStringLiteral("code"));
+                        without.append(step.key);
+                        continue;
+                    }
+                }
+                changes.append({ step.key, step.oldName, step.staged, step.newName });
+            }
+        }
+        for (const LinkCheck::Hold& hold : changes.isEmpty() ? QList<LinkCheck::Hold>() : LinkCheck::holdsFor(mods, changes, anyway)) {
+            out.unfit.insert(hold.key, hold.other);
+            without.append(hold.key);
+        }
         for (const int at : order) {
             const QString key = out.journal.steps.at(at).key;
+            if (out.unfit.contains(key) || out.reach.contains(key))
+                continue;
             const QStringList needs = out.journal.steps.at(at).needs();
             if (std::any_of(needs.cbegin(), needs.cend(), [&without](const QString& need) { return without.contains(need); })) {
                 without.append(key);
@@ -897,6 +927,14 @@ void UpdateRun::swapped(const Placed& placed)
         } else if (placed.held.contains(step.key)) {
             item.state = QStringLiteral("failed");
             item.problem = QStringLiteral("held");
+        } else if (placed.unfit.contains(step.key)) {
+            item.state = QStringLiteral("failed");
+            item.problem = QStringLiteral("unfit");
+            item.detail = placed.unfit.value(step.key);
+        } else if (placed.reach.contains(step.key)) {
+            item.state = QStringLiteral("failed");
+            item.problem = QStringLiteral("reach");
+            item.detail = placed.reach.value(step.key);
         } else if (!placed.problems.contains(step.key)) {
             // It was its turn after something it needs, and that did not go in.
             item.state = QStringLiteral("staged");
@@ -1043,6 +1081,10 @@ void UpdateRun::retryFile(const QString& key)
     if (!item || (item->state != QLatin1String("failed") && item->state != QLatin1String("cancelled") && item->state != QLatin1String("browser")))
         return;
     const int at = indexOf(key);
+    if (item->problem == QLatin1String("unfit"))
+        m_anyway.insert(key);
+    if (item->problem == QLatin1String("reach"))
+        m_trusted.insert(key);
     item->retryIn = 0;
     item->problem.clear();
     item->state = again(at);
@@ -1236,6 +1278,16 @@ QString UpdateRun::describe(const QString& problem, QString* fix, QString* fixLa
         *fixLabel = tr("Try again");
         return tr("An older version of it is pinned");
     }
+    if (problem == QLatin1String("unfit")) {
+        *fix = tr("The old version was kept.");
+        *fixLabel = tr("Update anyway");
+        return tr("Another mod doesn't work with this version");
+    }
+    if (problem == QLatin1String("reach")) {
+        *fix = tr("The old version was kept. If you didn't expect this, look at the mod's page first.");
+        *fixLabel = tr("Update anyway");
+        return tr("This version can do more on this PC than the old one");
+    }
     *fix = tr("Nothing was changed. Try again.");
     *fixLabel = tr("Try again");
     return tr("It could not be installed");
@@ -1257,7 +1309,18 @@ void UpdateRun::publish()
         const Updates::SwapStep& step = m_journal.steps.at(at);
         QString fix;
         QString fixLabel;
-        const QString problemText = item.problem.isEmpty() ? QString() : describe(item.problem, &fix, &fixLabel);
+        QString problemText = item.problem.isEmpty() ? QString() : describe(item.problem, &fix, &fixLabel);
+        if (item.problem == QLatin1String("unfit")) {
+            problemText = tr("This version doesn't work with %1").arg(item.detail);
+            if (step.oldName.isEmpty()) {
+                fix = tr("It was left out.");
+                fixLabel = tr("Install anyway");
+            }
+        } else if (item.problem == QLatin1String("reach")) {
+            problemText = item.detail == QLatin1String("programs") ? tr("Unlike the old one, this version can start other programs on this PC")
+                          : item.detail == QLatin1String("signin") ? tr("Unlike the old one, this version can read your Minecraft sign-in")
+                                                                   : tr("Unlike the old one, this version can run code from outside the mod");
+        }
         files.append(QVariantMap{ { "key", item.key },
                                   { "title", step.title },
                                   { "from", step.fromVersion },
