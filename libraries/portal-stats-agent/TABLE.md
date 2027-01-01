@@ -6,8 +6,8 @@ every version from 1.7.10, whatever this table says.
 
 | Minecraft | Vanilla | Fabric | Quilt | Forge | NeoForge |
 |---|---|---|---|---|---|
-| 26.4.1 | yes | yes |  | yes | yes |
-| 26.4 | yes | yes |  | yes | yes |
+| 26.4.1 | yes | yes | yes | yes | yes |
+| 26.4 | yes | yes | yes | yes | yes |
 | 26.3 | yes | yes | yes | yes | yes |
 | 26.2 | yes | yes | yes | yes | yes |
 | 26.1.2 | as 26.1 | yes | yes | yes | yes |

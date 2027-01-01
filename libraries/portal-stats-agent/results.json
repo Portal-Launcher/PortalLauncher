@@ -2888,6 +2888,50 @@
   "ok": true
  },
  {
+  "loader": "quilt",
+  "version": "26.4",
+  "java": 25,
+  "build": "0.30.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 18,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 25.18,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 155,
+   "most": 162
+  },
+  "ok": true
+ },
+ {
+  "loader": "quilt",
+  "version": "26.4.1",
+  "java": 25,
+  "build": "0.30.1",
+  "figures": {
+   "jumps": 3,
+   "walked_cm": 904,
+   "blocks": 3,
+   "mobs": 1,
+   "deaths": 1,
+   "compared": 17,
+   "advancements": 2
+  },
+  "agent_cpu_ms": 20.48,
+  "game_thread_us": {
+   "tasks": 4,
+   "median": 113,
+   "most": 121
+  },
+  "ok": true
+ },
+ {
   "loader": "forge",
   "version": "1.7.10",
   "java": 8,
