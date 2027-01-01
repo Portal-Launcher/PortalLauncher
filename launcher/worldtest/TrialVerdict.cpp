@@ -101,6 +101,32 @@ QString spaceName(const QByteArray& space)
     return words.join(QLatin1Char(' '));
 }
 
+QList<Line> lossesOf(const WorldSpace::WorldIds& world, const QHash<QByteArray, QString>& away)
+{
+    QMap<QString, Loss> losses;
+    const auto weigh = [&](const QHash<QByteArray, int>& there, auto list) {
+        for (auto it = there.constBegin(); it != there.constEnd(); ++it) {
+            if (const auto mod = away.constFind(spaceOf(it.key())); mod != away.constEnd())
+                (losses[*mod].*list).append({ it.value(), it.key() });
+        }
+    };
+    weigh(world.blocks, &Loss::blocks);
+    weigh(world.things, &Loss::things);
+    weigh(world.carried, &Loss::carried);
+    weigh(world.places, &Loss::places);
+    weigh(world.creatures, &Loss::creatures);
+    for (Loss& loss : losses) {
+        for (auto* list : { &loss.blocks, &loss.things, &loss.carried, &loss.places, &loss.creatures })
+            std::sort(list->begin(), list->end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    }
+    QStringList order = losses.keys();
+    std::stable_sort(order.begin(), order.end(), [&losses](const QString& a, const QString& b) { return losses.value(a).weight() > losses.value(b).weight(); });
+    QList<Line> out;
+    for (const QString& mod : std::as_const(order))
+        out.append({ QStringLiteral("loss"), mod, whatOf(losses.value(mod)), {} });
+    return out;
+}
+
 Verdict judge(const Facts& facts)
 {
     Verdict out;

@@ -6514,6 +6514,14 @@ Tem certeza?</numerusform>
         <source>Repository not found</source>
         <translation>Repositório não encontrado</translation>
     </message>
+    <message>
+        <source>Items</source>
+        <translation>Itens</translation>
+    </message>
+    <message>
+        <source>From %1 for Minecraft %2</source>
+        <translation>De %1 para Minecraft %2</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -10684,6 +10692,45 @@ Iniciar mesmo assim? Isso pode deixar o jogo e o sistema lentos.</translation>
     <message>
         <source>Choose where to save</source>
         <translation>Escolher onde salvar</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 e mais %2</translation>
+    </message>
+    <message>
+        <source>For a server: leave out what only players need</source>
+        <translation>Para um servidor: deixar de fora o que só os jogadores precisam</translation>
+    </message>
+    <message>
+        <source>Mods that only players need are marked, so a server that installs this pack skips them.</source>
+        <translation>Os mods de que só os jogadores precisam são marcados, e um servidor que instale este pacote os ignora.</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>Lendo os mods</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods stay out: %1.</source>
+        <translation>
+            <numerusform>%Ln mod fica de fora: %1.</numerusform>
+            <numerusform>%Ln mods ficam de fora: %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod says that only players need it.</source>
+        <translation>Nenhum mod diz que só os jogadores precisam dele.</translation>
+    </message>
+    <message>
+        <source>Resource packs and shaders stay out too.</source>
+        <translation>Pacotes de recursos e shaders também ficam de fora.</translation>
+    </message>
+    <message>
+        <source>Not certain, so they stay in: %1. If the server doesn&apos;t start, try it without them.</source>
+        <translation>Sem certeza, então ficam: %1. Se o servidor não iniciar, tente sem eles.</translation>
+    </message>
+    <message>
+        <source>The other mods and the configs are included. Logs, crash reports and caches aren&apos;t.</source>
+        <translation>Os outros mods e as configurações são incluídos. Logs, relatórios de falha e caches não.</translation>
     </message>
 </context>
 <context>
@@ -20896,6 +20943,41 @@ Atualização do pack disponível: %1</translation>
         <source>Show more</source>
         <translation>Mostrar mais</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off since the move to Minecraft %1</source>
+        <translation>
+            <numerusform>%Ln mod está desligado desde a mudança para o Minecraft %1</numerusform>
+            <numerusform>%Ln mods estão desligados desde a mudança para o Minecraft %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Moved from Minecraft %1 to %2</source>
+        <translation>Mudou do Minecraft %1 para %2</translation>
+    </message>
+    <message>
+        <source>If something doesn&apos;t work, you can go back. World backups are in the Worlds tab.</source>
+        <translation>Se algo não funcionar, você pode voltar. Os backups dos mundos estão na aba Mundos.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more. They had no version for it yet.</source>
+        <translation>%1 e mais %2. Ainda não tinham versão.</translation>
+    </message>
+    <message>
+        <source>%1. They had no version for it yet.</source>
+        <translation>%1. Ainda não tinham versão.</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>Verificar de novo</translation>
+    </message>
+    <message>
+        <source>Go back to %1</source>
+        <translation>Voltar para %1</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -21046,6 +21128,18 @@ Atualização do pack disponível: %1</translation>
     <message>
         <source>Recipes</source>
         <translation>Receitas</translation>
+    </message>
+    <message>
+        <source>Go back to Minecraft %1?</source>
+        <translation>Voltar para o Minecraft %1?</translation>
+    </message>
+    <message>
+        <source>The mods and settings from before the change come back. Worlds you have opened in %1 can&apos;t be opened in %2 any more. Their backups from before the change are in the Worlds tab.</source>
+        <translation>Os mods e configurações de antes voltam. Mundos que você abriu no %1 não podem mais ser abertos no %2. Os backups de antes da mudança estão na aba Mundos.</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>Voltar</translation>
     </message>
 </context>
 <context>
@@ -22538,6 +22632,29 @@ Atualização do pack disponível: %1</translation>
     <message>
         <source>Restart the game</source>
         <translation>Reiniciar o jogo</translation>
+    </message>
+    <message>
+        <source>Before either changes, you see which mods have a version for it and what happens to your worlds.</source>
+        <translation>Antes de qualquer mudança, você vê quais mods têm versão e o que acontece com seus mundos.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods wait for a version for Minecraft %1</source>
+        <translation>
+            <numerusform>%Ln mod espera uma versão para o Minecraft %1</numerusform>
+            <numerusform>%Ln mods esperam uma versão para o Minecraft %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They were switched off when the version changed: %1</source>
+        <translation>Foram desligados quando a versão mudou: %1</translation>
+    </message>
+    <message>
+        <source> and %1 more</source>
+        <translation> e mais %1</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>Verificar de novo</translation>
     </message>
 </context>
 <context>
@@ -69537,6 +69654,811 @@ Configure sua conta conforme %1.</translation>
     <message>
         <source>Any of these fits</source>
         <translation>Qualquer um destes serve</translation>
+    </message>
+    <message>
+        <source>Looking into a mod</source>
+        <translation>Olhando dentro de um mod</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceMoveDialog</name>
+    <message>
+        <source>There is no connection to Modrinth and CurseForge, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>Sem conexão com o Modrinth e o CurseForge, o Portal não sabe quais mods têm uma versão.</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>Os sites de mods pediram uma pausa. Tente de novo daqui a alguns minutos.</translation>
+    </message>
+    <message>
+        <source>The mod sites don&apos;t answer right now, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>Os sites de mods não respondem agora, então o Portal não sabe quais mods têm uma versão.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to download yourself</source>
+        <translation>
+            <numerusform>%Ln para você baixar</numerusform>
+            <numerusform>%Ln para você baixar</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The author only allows downloads from the page. Get the file there, then press Check downloads. Without it the mod is switched off.</source>
+        <translation>O autor só permite baixar pela página. Pegue o arquivo lá e pressione Verificar downloads. Sem ele, o mod é desligado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: they don&apos;t work with the others</source>
+        <translation>
+            <numerusform>%Ln desligado: não funciona com os outros</numerusform>
+            <numerusform>%Ln desligados: não funcionam com os outros</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: a mod they need has no version yet</source>
+        <translation>
+            <numerusform>%Ln desligado: um mod de que precisa ainda não tem versão</numerusform>
+            <numerusform>%Ln desligados: um mod de que precisam ainda não tem versão</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: no version yet</source>
+        <translation>
+            <numerusform>%Ln desligado: ainda sem versão</numerusform>
+            <numerusform>%Ln desligados: ainda sem versão</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files stay in the instance. Portal can look for them again later.</source>
+        <translation>Os arquivos ficam na instância. O Portal pode procurá-los de novo depois.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln not certain</source>
+        <translation>
+            <numerusform>%Ln sem certeza</numerusform>
+            <numerusform>%Ln sem certeza</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge knows these files. They stay switched on. If the game doesn&apos;t start, try without them first.</source>
+        <translation>Nem o Modrinth nem o CurseForge conhecem esses arquivos. Eles continuam ligados. Se o jogo não iniciar, tente primeiro sem eles.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln come along</source>
+        <translation>
+            <numerusform>%Ln vem junto</numerusform>
+            <numerusform>%Ln vêm junto</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The new versions need them.</source>
+        <translation>As novas versões precisam deles.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln get a new version</source>
+        <translation>
+            <numerusform>%Ln recebe uma nova versão</numerusform>
+            <numerusform>%Ln recebem uma nova versão</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln were off already and have no version</source>
+        <translation>
+            <numerusform>%Ln já estava desligado e não tem versão</numerusform>
+            <numerusform>%Ln já estavam desligados e não têm versão</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln already fit</source>
+        <translation>
+            <numerusform>%Ln já serve</numerusform>
+            <numerusform>%Ln já servem</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln packs stay as they are</source>
+        <translation>
+            <numerusform>%Ln pacote fica como está</numerusform>
+            <numerusform>%Ln pacotes ficam como estão</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>There is no version of them marked for this Minecraft. Many still work. The game warns about the ones it doubts.</source>
+        <translation>Nenhuma versão deles está marcada para este Minecraft. Muitos ainda funcionam. O jogo avisa sobre os duvidosos.</translation>
+    </message>
+    <message>
+        <source>Making the copy for %1</source>
+        <translation>Criando a cópia para %1</translation>
+    </message>
+    <message>
+        <source>Changing to %1</source>
+        <translation>Mudando para %1</translation>
+    </message>
+    <message>
+        <source>Ready on Minecraft %1</source>
+        <translation>Pronto no Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Interrompido</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>Isso não deu certo</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1 para o Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1 a %2</translation>
+    </message>
+    <message>
+        <source>Minecraft version and loader</source>
+        <translation>Versão do Minecraft e carregador</translation>
+    </message>
+    <message>
+        <source>%1 with %2</source>
+        <translation>%1 com %2</translation>
+    </message>
+    <message>
+        <source>%1 is on %2. Nothing changes before you have seen what happens to its mods and worlds.</source>
+        <translation>%1 está no %2. Nada muda antes de você ver o que acontece com os mods e mundos.</translation>
+    </message>
+    <message>
+        <source>%1 is on %2.</source>
+        <translation>%1 está no %2.</translation>
+    </message>
+    <message>
+        <source>Mod loader</source>
+        <translation>Carregador de mods</translation>
+    </message>
+    <message>
+        <source>No loader</source>
+        <translation>Sem loader</translation>
+    </message>
+    <message>
+        <source>Without %1 the game loads no mods.</source>
+        <translation>Sem %1 o jogo não carrega mods.</translation>
+    </message>
+    <message>
+        <source>Mods made for %1 need a version for %2. Portal looks for one of each.</source>
+        <translation>Mods feitos para %1 precisam de uma versão para %2. O Portal procura uma de cada.</translation>
+    </message>
+    <message>
+        <source>Minecraft version</source>
+        <translation>Versão do Minecraft</translation>
+    </message>
+    <message>
+        <source>Find a version</source>
+        <translation>Encontrar uma versão</translation>
+    </message>
+    <message>
+        <source>%1 (now)</source>
+        <translation>%1 (agora)</translation>
+    </message>
+    <message>
+        <source>%1 (snapshot)</source>
+        <translation>%1 (snapshot)</translation>
+    </message>
+    <message>
+        <source>%1 (old)</source>
+        <translation>%1 (antiga)</translation>
+    </message>
+    <message>
+        <source>%1 version</source>
+        <translation>Versão do %1</translation>
+    </message>
+    <message>
+        <source>%1 (recommended)</source>
+        <translation>%1 (recomendada)</translation>
+    </message>
+    <message>
+        <source>Loader version</source>
+        <translation>Versão do carregador</translation>
+    </message>
+    <message>
+        <source>Snapshots and old versions</source>
+        <translation>Snapshots e versões antigas</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>Lendo os mods</translation>
+    </message>
+    <message numerus="yes">
+        <source>How many of its %Ln mods are ready for each version</source>
+        <translation>
+            <numerusform>Se o %Ln mod dela está pronto para cada versão</numerusform>
+            <numerusform>Quantos dos %Ln mods dela estão prontos para cada versão</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Loading versions</source>
+        <translation>Carregando versões</translation>
+    </message>
+    <message>
+        <source>Could not load versions</source>
+        <translation>Não foi possível carregar as versões</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
+    </message>
+    <message>
+        <source>Minecraft %1, %2 of %3 mods ready</source>
+        <translation>Minecraft %1, %2 de %3 mods prontos</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>Most mods</source>
+        <translation>Mais mods</translation>
+    </message>
+    <message>
+        <source>Older</source>
+        <translation>Mais antigas</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are on neither site and are not counted.</source>
+        <translation>
+            <numerusform>%Ln mod não está em nenhum dos sites e não é contado.</numerusform>
+            <numerusform>%Ln mods não estão em nenhum dos sites e não são contados.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Looking for a version of each mod</source>
+        <translation>Procurando uma versão de cada mod</translation>
+    </message>
+    <message numerus="yes">
+        <source>All %Ln mods work on it</source>
+        <translation>
+            <numerusform>O %Ln mod funciona nela</numerusform>
+            <numerusform>Todos os %Ln mods funcionam nela</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 of %2 mods stay switched on</source>
+        <translation>%1 de %2 mods continuam ligados</translation>
+    </message>
+    <message>
+        <source>%1 to download.</source>
+        <translation>%1 para baixar.</translation>
+    </message>
+    <message>
+        <source>It runs on %1 %2.</source>
+        <translation>Roda com %1 %2.</translation>
+    </message>
+    <message>
+        <source>This instance follows a pack, and the pack sets its versions. The copy is on its own: it no longer gets updates of the pack.</source>
+        <translation>Esta instância segue um pacote, que define as versões. A cópia fica independente: não recebe mais atualizações do pacote.</translation>
+    </message>
+    <message>
+        <source>This instance follows a friend&apos;s shared pack. The copy is on its own and no longer gets their updates.</source>
+        <translation>Esta instância segue o pacote compartilhado de um amigo. A cópia fica independente e não recebe mais as atualizações dele.</translation>
+    </message>
+    <message>
+        <source>Make a copy</source>
+        <translation>Fazer uma cópia</translation>
+    </message>
+    <message>
+        <source>Change this instance</source>
+        <translation>Mudar esta instância</translation>
+    </message>
+    <message>
+        <source>This instance itself changes. Its worlds are backed up, and the old mods are kept so that you can go back.</source>
+        <translation>Esta própria instância muda. Os mundos ganham backup e os mods antigos são guardados para você poder voltar.</translation>
+    </message>
+    <message>
+        <source>This instance stays as it is, and you can keep playing it.</source>
+        <translation>Esta instância fica como está, e você pode continuar jogando nela.</translation>
+    </message>
+    <message>
+        <source>Name of the copy</source>
+        <translation>Nome da cópia</translation>
+    </message>
+    <message>
+        <source>Worlds</source>
+        <translation>Mundos</translation>
+    </message>
+    <message>
+        <source>Each world gets a backup first. Once the newer Minecraft has opened a world, the older one can&apos;t open it any more.</source>
+        <translation>Cada mundo ganha um backup antes. Depois que o Minecraft mais novo abre um mundo, o antigo não consegue mais abri-lo.</translation>
+    </message>
+    <message>
+        <source>The copy gets worlds of its own. Yours stay in this instance and keep working here.</source>
+        <translation>A cópia ganha mundos próprios. Os seus ficam nesta instância e continuam funcionando aqui.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln worlds were played in a newer Minecraft than %1, which can&apos;t open them. They stay here and don&apos;t come along: %2.</source>
+        <translation>
+            <numerusform>%Ln mundo foi jogado em um Minecraft mais novo que %1, que não consegue abri-lo. Ele fica aqui: %2.</numerusform>
+            <numerusform>%Ln mundos foram jogados em um Minecraft mais novo que %1, que não consegue abri-los. Eles ficam aqui: %2.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln worlds too</source>
+        <translation>
+            <numerusform>Copiar também %Ln mundo</numerusform>
+            <numerusform>Copiar também %Ln mundos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reading what the worlds have from the mods that are switched off, %1%</source>
+        <translation>Lendo o que os mundos têm dos mods desligados, %1%</translation>
+    </message>
+    <message>
+        <source>Parts of the worlds could not be read, so Portal can&apos;t say what they have from the mods that are switched off.</source>
+        <translation>Partes dos mundos não puderam ser lidas, então o Portal não sabe o que eles têm dos mods desligados.</translation>
+    </message>
+    <message>
+        <source>The worlds have nothing in them from the mods that are switched off.</source>
+        <translation>Os mundos não têm nada dos mods desligados.</translation>
+    </message>
+    <message>
+        <source>%1 loses what these mods put in it:</source>
+        <translation>%1 perde o que estes mods colocaram nele:</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1 (switched off now)</source>
+        <translation>%1 (desligado agora)</translation>
+    </message>
+    <message>
+        <source>Open page</source>
+        <translation>Abrir página</translation>
+    </message>
+    <message>
+        <source>Open the page of %1</source>
+        <translation>Abrir a página de %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>Mostrar mais %Ln</numerusform>
+            <numerusform>Mostrar mais %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Check downloads</source>
+        <translation>Verificar downloads</translation>
+    </message>
+    <message>
+        <source>Getting ready</source>
+        <translation>Preparando</translation>
+    </message>
+    <message>
+        <source>You can close this window. It goes on, and the activity list shows how far it is.</source>
+        <translation>Você pode fechar esta janela. O processo continua, e a lista de atividades mostra o andamento.</translation>
+    </message>
+    <message>
+        <source>No copy was made, and this instance is as it was.</source>
+        <translation>Nenhuma cópia foi feita, e esta instância está como antes.</translation>
+    </message>
+    <message>
+        <source>This instance is as it was.</source>
+        <translation>Esta instância está como antes.</translation>
+    </message>
+    <message>
+        <source>The copy is in your library. Start it once before you throw anything away here.</source>
+        <translation>A cópia está na sua biblioteca. Inicie-a uma vez antes de jogar algo fora aqui.</translation>
+    </message>
+    <message>
+        <source>Start it once to see that everything works. You can go back from the Overview tab.</source>
+        <translation>Inicie uma vez para ver se tudo funciona. Você pode voltar pela aba Visão geral.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off</source>
+        <translation>
+            <numerusform>%Ln mod está desligado</numerusform>
+            <numerusform>%Ln mods estão desligados</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The Overview tab of the instance can look for them again later.</source>
+        <translation>A aba Visão geral da instância pode procurá-los de novo depois.</translation>
+    </message>
+    <message>
+        <source>Checking that the new versions work together</source>
+        <translation>Verificando se as novas versões funcionam juntas</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version can&apos;t change while Minecraft is open.</source>
+        <translation>Feche o jogo primeiro. A versão não pode mudar com o Minecraft aberto.</translation>
+    </message>
+    <message>
+        <source>Other version</source>
+        <translation>Outra versão</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>See what happens</source>
+        <translation>Ver o que acontece</translation>
+    </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>Mudar para %1</translation>
+    </message>
+    <message>
+        <source>Install %1</source>
+        <translation>Instalar %1</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Aplicar</translation>
+    </message>
+    <message>
+        <source>Make the copy</source>
+        <translation>Criar a cópia</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>Open the copy</source>
+        <translation>Abrir a cópia</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveBack</name>
+    <message>
+        <source>A mod could not be taken out again: another program has it open. Close it, then try again.</source>
+        <translation>Um mod não pôde ser removido: outro programa está com ele aberto. Feche-o e tente de novo.</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveCopy</name>
+    <message>
+        <source>Checking that there is room</source>
+        <translation>Verificando se há espaço</translation>
+    </message>
+    <message>
+        <source>The folder %1 is a link to somewhere else, and what is in it could not be copied.</source>
+        <translation>A pasta %1 é um link para outro lugar, e o conteúdo não pôde ser copiado.</translation>
+    </message>
+    <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>O Portal não conseguiu gravar na nova instância. Veja se há espaço na unidade e tente de novo.</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveHere</name>
+    <message>
+        <source>Nothing can be written beside the instance. Check that the drive has room, then try again.</source>
+        <translation>Não é possível gravar ao lado da instância. Veja se o disco tem espaço e tente de novo.</translation>
+    </message>
+    <message>
+        <source>Backing up the worlds</source>
+        <translation>Fazendo backup dos mundos</translation>
+    </message>
+    <message>
+        <source>%1 could not be backed up, so nothing was changed. %2</source>
+        <translation>Não foi possível fazer backup de %1, então nada mudou. %2</translation>
+    </message>
+    <message>
+        <source>Minecraft %1 to %2</source>
+        <translation>Minecraft %1 para %2</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveLook</name>
+    <message>
+        <source>It does not start beside %1.</source>
+        <translation>Não inicia junto com %1.</translation>
+    </message>
+    <message>
+        <source>It needs %1 %2.</source>
+        <translation>Precisa de %1 %2.</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::Remake</name>
+    <message>
+        <source>This needs %1, and the drive has %2 left. Free some space, then try again. Nothing was changed.</source>
+        <translation>Isso precisa de %1, e restam %2 no disco. Libere espaço e tente de novo. Nada foi alterado.</translation>
+    </message>
+    <message>
+        <source>Only you can download it, from its own page.</source>
+        <translation>Só você pode baixá-lo, pela página dele.</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>Precisa de um mod que ainda não tem versão para isso.</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>Precisa de %1, que ainda não tem versão para isso.</translation>
+    </message>
+    <message>
+        <source>Setting it to Minecraft %1</source>
+        <translation>Definindo para o Minecraft %1</translation>
+    </message>
+    <message>
+        <source>What the instance is made of (mmc-pack.json) cannot be read.</source>
+        <translation>Não é possível ler a lista de componentes da instância (mmc-pack.json).</translation>
+    </message>
+    <message>
+        <source>%1 is edited by hand in this instance, so its version cannot change. Revert it in the component list under Settings first.</source>
+        <translation>%1 foi editado à mão nesta instância, então a versão não pode mudar. Reverta-o antes na lista de componentes em Configurações.</translation>
+    </message>
+    <message>
+        <source>The details of Minecraft %1 could not be fetched. Check your connection, then try again. Nothing was changed.</source>
+        <translation>Não foi possível obter os dados do Minecraft %1. Verifique a conexão e tente de novo. Nada foi alterado.</translation>
+    </message>
+    <message>
+        <source>Downloading the new versions</source>
+        <translation>Baixando as novas versões</translation>
+    </message>
+    <message>
+        <source>%1 is needed by another mod and its site does not hand it out. Nothing was changed.</source>
+        <translation>Outro mod precisa de %1 e o site não o fornece. Nada foi alterado.</translation>
+    </message>
+    <message>
+        <source>%1 could not be switched off: another program has it open. Nothing was changed.</source>
+        <translation>Não foi possível desligar %1: outro programa está com ele aberto. Nada foi alterado.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceMove</name>
+    <message>
+        <source>Nothing new in your downloads</source>
+        <translation>Nada de novo nos seus downloads</translation>
+    </message>
+    <message>
+        <source>Get the file from its page first. Portal looks in the downloads folder that is set in Settings.</source>
+        <translation>Pegue o arquivo na página dele primeiro. O Portal procura na pasta de downloads definida em Configurações.</translation>
+    </message>
+    <message>
+        <source>There is a version, and its author only lets you download it from the page itself.</source>
+        <translation>Existe uma versão, mas o autor só permite baixá-la pela própria página.</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>Precisa de um mod que ainda não tem versão para isso.</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>Precisa de %1, que ainda não tem versão para isso.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Needed by %1 and %Ln more</source>
+        <translation>
+            <numerusform>Necessário para %1 e mais %Ln</numerusform>
+            <numerusform>Necessário para %1 e mais %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Needed by %1</source>
+        <translation>Necessário para %1</translation>
+    </message>
+    <message>
+        <source>Nothing was changed</source>
+        <translation>Nada foi alterado</translation>
+    </message>
+    <message>
+        <source>Portal could not look</source>
+        <translation>O Portal não conseguiu procurar</translation>
+    </message>
+    <message>
+        <source>There is no connection to the mod sites.</source>
+        <translation>Não há conexão com os sites de mods.</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>Os sites de mods pediram uma pausa. Tente de novo daqui a alguns minutos.</translation>
+    </message>
+    <message>
+        <source>The mod sites do not answer right now.</source>
+        <translation>Os sites de mods não estão respondendo agora.</translation>
+    </message>
+    <message>
+        <source>Nothing new yet</source>
+        <translation>Nada de novo ainda</translation>
+    </message>
+    <message>
+        <source>None of the mods that are waiting has a version for Minecraft %1.</source>
+        <translation>Nenhum dos mods em espera tem versão para o Minecraft %1.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::MoveJobs</name>
+    <message>
+        <source>The instance is no longer there.</source>
+        <translation>A instância não existe mais.</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version cannot change while Minecraft is open.</source>
+        <translation>Feche o jogo primeiro. A versão não pode mudar com o Minecraft aberto.</translation>
+    </message>
+    <message>
+        <source>Making %1</source>
+        <translation>Criando %1</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1 para o Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 back to Minecraft %2</source>
+        <translation>%1 de volta ao Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 is on Minecraft %2 again</source>
+        <translation>%1 está de novo no Minecraft %2</translation>
+    </message>
+    <message>
+        <source>Its mods are the ones from before.</source>
+        <translation>Os mods são os de antes.</translation>
+    </message>
+    <message>
+        <source>The mods %1 was waiting for</source>
+        <translation>Os mods que %1 esperava</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are back on</source>
+        <translation>
+            <numerusform>%Ln mod está ligado de novo</numerusform>
+            <numerusform>%Ln mods estão ligados de novo</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln still have no version for this.</source>
+        <translation>
+            <numerusform>%Ln ainda não tem versão para isso.</numerusform>
+            <numerusform>%Ln ainda não têm versão para isso.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RecipeBrowser</name>
+    <message>
+        <source>Looking inside</source>
+        <translation>Olhando dentro</translation>
+    </message>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>Lendo as receitas</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%1 de %2 arquivos</translation>
+    </message>
+    <message>
+        <source>Can&apos;t look inside</source>
+        <translation>Não dá para olhar dentro</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>Nenhuma receita para consultar</translation>
+    </message>
+    <message>
+        <source>No items</source>
+        <translation>Sem itens</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>Nenhuma receita ainda</translation>
+    </message>
+    <message>
+        <source>The file could not be read from its site. It can still be installed.</source>
+        <translation>Não foi possível ler o arquivo do site. Ainda dá para instalar.</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>Dá para consultar receitas a partir do Minecraft 1.13. Versões antigas as guardam de outro jeito.</translation>
+    </message>
+    <message>
+        <source>This version adds no items and no recipes.</source>
+        <translation>Esta versão não adiciona itens nem receitas.</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>Os arquivos do jogo ainda não estão neste PC. Eles são baixados na primeira vez que você joga esta instância.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>Buscar itens</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>Todos os itens</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Itens</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>Nenhum item encontrado</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>Tente outra palavra. &quot;@create&quot; mostra o que um mod tem.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln receita</numerusform>
+            <numerusform>%Ln receitas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>Mais %Ln não pode ser mostrada</numerusform>
+            <numerusform>Mais %Ln não podem ser mostradas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>Alguns mods escrevem receitas de um jeito próprio que o Portal não consegue ler.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own items have no pictures here until you have played once.</source>
+        <translation>Os itens do próprio Minecraft não têm imagem aqui até você jogar uma vez.</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>Esta instância tem %1. Os scripts dele podem mudar receitas no jogo, o que não aparece aqui.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>As receitas do próprio Minecraft faltam até você jogar esta instância pela primeira vez.</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>Escolha um item</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, before you install anything.</source>
+        <translation>Veja como é feito e para que serve, antes de instalar qualquer coisa.</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>Veja como é feito e onde é usado, sem abrir o jogo.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>Como é feito</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>Usado em</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>Não é usado em nenhuma receita</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>Nenhuma receita faz isto</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>Pode ser encontrado no mundo, solto por uma criatura ou obtido em troca.</translation>
     </message>
 </context>
 </TS>

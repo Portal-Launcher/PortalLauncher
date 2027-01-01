@@ -25,6 +25,7 @@
 #include "MMCZip.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/ModSides.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
 #include "tasks/Task.h"
@@ -83,6 +84,8 @@ class ModrinthPackExportTask : public Task {
     QStringList m_leftOut;
     QMap<QString, QString> pendingHashes;
     QMap<QString, ResolvedFile> resolvedFiles;
+    // where each mod says itself that it is for
+    QHash<QString, Runtime::Side> m_sides;
     Task::Ptr task;
 
     void collectFiles();

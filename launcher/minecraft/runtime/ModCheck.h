@@ -24,6 +24,9 @@
 
 namespace Runtime {
 
+/** Where a mod has something to do, in its own words. Unknown is one that does not say. */
+enum class Side { Unknown, Players, Server, Both };
+
 /** One mod, as its own metadata has it. */
 struct ModSays {
     QString id;
@@ -47,6 +50,8 @@ struct JarSays {
     /** What the jars inside it are. They count as there; what they need is theirs to sort out. */
     QMap<QString, QList<ModSays>> inside;
     LoaderNeeds loader;
+    /** What each metadata file says about where the jar is for, Quilt's included. */
+    QMap<QString, Side> sides;
     /** The folders its code is in, those of the jars inside it included: whose a line of a crash report is. */
     QSet<QString> packages;
     /** False when part of it could not be read, so what it brings along is not known in full. */
@@ -55,6 +60,9 @@ struct JarSays {
 
 JarSays readJar(const RangeReader& read, qint64 size);
 JarSays readJar(const QString& path);
+
+/** Where a jar is for when this loader ("fabric", "quilt", "forge", "neoforge") reads it. */
+Side sideOf(const JarSays& jar, const QString& loader);
 
 struct ModFile {
     /** As it lies in the folder, without ".disabled". */

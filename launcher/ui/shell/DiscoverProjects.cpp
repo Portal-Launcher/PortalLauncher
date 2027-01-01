@@ -1712,6 +1712,34 @@ QVariantMap Discover::packContents(const QString& projectId, const QString& vers
     return out;
 }
 
+QVariantMap Discover::fileToLookInto(const QString& projectId, const QString& instanceId) const
+{
+    const auto data = m_projects.constFind(projectId);
+    if (data == m_projects.constEnd() || !data.value().versionsLoaded)
+        return {};
+    const QString type = typeOf(projectId);
+    const InstanceItem* item = instanceId.isEmpty() ? nullptr : m_library->itemFor(instanceId);
+    const Discovery::Target target = targetOf(item);
+    const QVariantList rows = versionRows(projectId, item);
+    if (rows.isEmpty())
+        return {};
+    // With none for this instance, the newest one still shows what the project is.
+    const QVariantMap row = rows.at(std::max(0, Discovery::pickVersion(rows, type, target))).toMap();
+    const QString id = row.value(QStringLiteral("id")).toString();
+    const auto& versions = data.value().versions;
+    const auto version = std::find_if(versions.cbegin(), versions.cend(), [&id](const Discovery::ParsedVersion& one) { return one.row.value(QStringLiteral("id")).toString() == id; });
+    if (version == versions.cend() || row.value(QStringLiteral("thirdPartyBlocked")).toBool())
+        return {};
+    const bool packed = type == QLatin1String("datapack") && !version->packed.downloadUrl.isEmpty();
+    const QStringList games = row.value(QStringLiteral("gameVersions")).toStringList();
+    const QStringList loaders = row.value(QStringLiteral("loaders")).toStringList();
+    return { { "url", QUrl(packed ? version->packed.downloadUrl : version->indexed.downloadUrl).toString() },
+             { "size", row.value(QStringLiteral("size")) },
+             { "number", row.value(QStringLiteral("number")) },
+             { "gameVersion", games.contains(target.mcVersion) ? target.mcVersion : games.value(0) },
+             { "loader", loaders.contains(target.loader) ? target.loader : loaders.value(0) } };
+}
+
 void Discover::retryPackContents()
 {
     if (m_packContents.removeIf([](std::pair<const QString&, PackContents&> one) { return one.second.failed; }) > 0)

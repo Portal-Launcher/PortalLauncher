@@ -418,28 +418,12 @@ void WorldTrial::changeVersion()
         finish(tr("What the instance is made of (mmc-pack.json) cannot be read."), false);
         return;
     }
-    QList<Portal::InstanceGame::Component> now;
-    for (int row = 0; row < profile->rowCount(); row++) {
-        if (const ComponentPtr component = profile->getComponent(static_cast<size_t>(row)))
-            now.append({ component->getID(), component->getVersion() });
-    }
     // The same steps the change itself takes, see InstanceGame::change.
-    const auto steps = Portal::InstanceGame::plan(now, m_target.minecraft, m_target.loaderUid, m_target.loaderVersion);
-    for (const auto& component : steps.set) {
-        const ComponentPtr there = profile->getComponent(component.uid);
-        if (there && there->isCustom()) {
-            finish(tr("%1 is edited by hand in this instance, so its version cannot change.").arg(there->getName()), false);
-            return;
-        }
+    const auto steps = Portal::InstanceGame::plan(Portal::InstanceGame::partsOf(profile), m_target.minecraft, m_target.loaderUid, m_target.loaderVersion);
+    if (const QString edited = Portal::InstanceGame::putIn(profile, steps); !edited.isEmpty()) {
+        finish(tr("%1 is edited by hand in this instance, so its version cannot change.").arg(edited), false);
+        return;
     }
-    for (const QString& uid : steps.remove)
-        profile->remove(uid);
-    for (const auto& component : steps.set) {
-        profile->setComponentVersion(component.uid, component.version, component.uid == GAME);
-        if (const ComponentPtr there = profile->getComponent(component.uid); there && !there->isEnabled())
-            there->setEnabled(true);
-    }
-    profile->saveNow();
     profile->resolve(Net::Mode::Online);
     m_task = profile->getCurrentTask();
     if (!m_task || !m_task->isRunning()) {

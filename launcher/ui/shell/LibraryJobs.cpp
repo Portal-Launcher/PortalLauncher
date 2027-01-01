@@ -16,10 +16,12 @@
 #include "InstanceExportFiles.h"
 #include "InstanceItem.h"
 #include "InstanceTransfer.h"
+#include "PlayMods.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellNotice.h"
 #include "archive/ExportToZipTask.h"
+#include "discover/DiscoverFetch.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
@@ -104,8 +106,54 @@ QObject* LibraryJobs::secrets() const
     return m_secrets;
 }
 
+QVariantMap LibraryJobs::serverMods() const
+{
+    QStringList left;
+    QStringList unsure;
+    for (const ModSides::Mod& mod : m_mods) {
+        if (mod.side == Runtime::Side::Players)
+            left.append(mod.name);
+        else if (mod.side == Runtime::Side::Unknown)
+            unsure.append(mod.name);
+    }
+    return { { "state", m_modsState }, { "left", left }, { "unsure", unsure } };
+}
+
+void LibraryJobs::lookAtMods(QObject* object)
+{
+    auto* instance = dynamic_cast<MinecraftInstance*>(instanceOf(object));
+    if (!instance || m_modsFor == instance->id())
+        return;
+    m_modsFor = instance->id();
+    m_modsState = QStringLiteral("reading");
+    m_mods.clear();
+    emit serverModsChanged();
+    Discovery::offThread<QList<ModSides::Mod>>(
+        this, [folder = instance->modsRoot(), loader = Runtime::loaderId(gameFactsOf(qobject_cast<InstanceItem*>(object)).loader)] { return ModSides::of(folder, loader); },
+        [this, id = m_modsFor](const QList<ModSides::Mod>& mods) {
+            if (m_modsFor != id)
+                return;
+            m_mods = mods;
+            m_modsState = QStringLiteral("done");
+            QStringList files;
+            for (const ModSides::Mod& mod : mods) {
+                if (mod.side == Runtime::Side::Players)
+                    files.append(mod.fileName);
+            }
+            m_files->setPlayerMods(files);
+            emit serverModsChanged();
+        });
+}
+
 void LibraryJobs::forgetFiles()
 {
+    if (!m_modsFor.isEmpty()) {
+        m_modsFor.clear();
+        m_modsState.clear();
+        m_mods.clear();
+        m_files->setPlayerMods({});
+        emit serverModsChanged();
+    }
     m_secrets->forget();
     if (m_filesFor.isEmpty())
         return;

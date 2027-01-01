@@ -30,24 +30,25 @@ constexpr int kSavingMs = 30 * 1000;
 // What waited for the game to close is put in place within seconds.
 constexpr int kPlacingMs = 60 * 1000;
 
-bool scripted()
+qint64 pidOf(MinecraftInstance* instance)
+{
+    LaunchTask* task = instance && instance->isRunning() ? instance->getLaunchTask() : nullptr;
+    return task ? task->pid() : 0;
+}
+
+// A scripted run mostly only plays at having a game up. When it did start one, that one is closed for real.
+bool pretended([[maybe_unused]] MinecraftInstance* instance)
 {
 #ifdef LAUNCHER_UI_DRIVER
-    return UiDriver::requested();
+    return UiDriver::requested() && pidOf(instance) <= 0;
 #else
     return false;
 #endif
 }
 
-qint64 pidOf(MinecraftInstance* instance)
-{
-    LaunchTask* task = instance->isRunning() ? instance->getLaunchTask() : nullptr;
-    return task ? task->pid() : 0;
-}
-
 bool canClose(MinecraftInstance* instance)
 {
-    return scripted() || PlayFlow::canAskToClose(pidOf(instance));
+    return pretended(instance) || PlayFlow::canAskToClose(pidOf(instance));
 }
 
 struct Spot {
@@ -144,7 +145,7 @@ void Library::stopAnswered(InstanceItem* item, const QString& answer)
     } else if (answer == QLatin1String("stop")) {
         if (PlayFlow::PlayRun* run = m_runs.value(item->instanceId()))
             run->cancel();
-        else if (!scripted())
+        else if (!pretended(item->instance()))
             APPLICATION->stopQuietly(item->instance());
         else
             item->stageLaunch(QStringLiteral("closed"), 0, QString());
@@ -239,7 +240,7 @@ void Library::closeGame(InstanceItem* item, bool again)
         ready->start();
     });
 
-    if (scripted()) {
+    if (pretended(item->instance())) {
         item->stageLaunch(QStringLiteral("closed"), 0, QString());
         return;
     }

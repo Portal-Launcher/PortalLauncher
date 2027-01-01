@@ -142,6 +142,7 @@ QStringList ownWorkFiles()
         QStringLiteral("portal-frames.txt"),      // and the one before they were counted
         QStringLiteral("portal-crashes.json"),    // what crashed it on this PC, and what was tried
         QStringLiteral("portal-missing.json"),    // files it came back from its archive without, and where to look for them
+        QStringLiteral("portal-move.json"),       // which version it was moved from, and which mods wait for one
         QStringLiteral("friend-world.json"),      // whose world it was made for, and which files came from there
     };
 }

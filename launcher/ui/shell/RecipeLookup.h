@@ -6,6 +6,7 @@
 #include <QQuickAsyncImageProvider>
 #include <QThreadPool>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -14,6 +15,7 @@
 
 #include "recipes/ItemPictures.h"
 #include "recipes/RecipeBook.h"
+#include "tasks/Task.h"
 
 namespace Portal {
 
@@ -57,14 +59,17 @@ class RecipeItems : public QAbstractListModel {
     QList<int> m_items;
 };
 
-// How things are made in one instance. Read by the tab that shows it, the first time it is opened.
+// How things are made in one instance, or what one mod would bring. Read by the tab that shows it, the first time it is
+// opened.
 class RecipeLookup : public QObject {
     Q_OBJECT
     Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY targetChanged)
+    // In place of an instance: a file on a mod site, see Discover.fileToLookInto. Only what is about its items is fetched.
+    Q_PROPERTY(QVariantMap file READ file WRITE setFile NOTIFY targetChanged)
     // On while the tab is on screen: that is when the files are looked at again.
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY targetChanged)
 
-    // "none", "reading", "ready", "empty", "old" (before 1.13 the game has no such files)
+    // "none", "fetching", "reading", "ready", "empty", "old" (before 1.13 the game has no such files), "failed"
     Q_PROPERTY(QString state READ state NOTIFY changed)
     Q_PROPERTY(int read READ read NOTIFY progressed)
     Q_PROPERTY(int files READ files NOTIFY progressed)
@@ -97,13 +102,15 @@ class RecipeLookup : public QObject {
 
     QObject* instance() const;
     void setInstance(QObject* instance);
+    QVariantMap file() const { return m_file; }
+    void setFile(const QVariantMap& file);
     bool active() const { return m_active; }
     void setActive(bool active);
 
     QString state() const { return m_state; }
     int read() const { return m_read; }
     int files() const { return m_files; }
-    int recipes() const { return m_book ? m_book->recipes() : 0; }
+    int recipes() const { return !m_book ? 0 : m_file.isEmpty() ? m_book->recipes() : m_book->ofMods(); }
     int leftOut() const { return m_book ? m_book->unreadable() : 0; }
     QString scripts() const;
     bool gameMissing() const { return m_gameMissing; }
@@ -121,6 +128,7 @@ class RecipeLookup : public QObject {
     int used() const { return static_cast<int>(m_used.size()); }
     bool canGoBack() const { return !m_back.isEmpty(); }
 
+    Q_INVOKABLE void retry();
     Q_INVOKABLE void open(int item);
     // To the item before, or to none.
     Q_INVOKABLE void back();
@@ -143,6 +151,11 @@ class RecipeLookup : public QObject {
    private:
     struct Job;
     void begin();
+    void beginFile();
+    void fetch(const QString& to, bool whole);
+    void readFile(const QString& jar);
+    void run(const std::shared_ptr<Job>& job);
+    void setState(const QString& state);
     void drop();
     void take(const std::shared_ptr<Job>& job);
     void show(int item);
@@ -150,6 +163,8 @@ class RecipeLookup : public QObject {
     QVariantMap placeOf(const Recipes::Slot& slot) const;
 
     QPointer<InstanceItem> m_instance;
+    QVariantMap m_file;
+    Task::Ptr m_fetch;
     bool m_active = false;
     QString m_state = QStringLiteral("none");
     int m_read = 0;

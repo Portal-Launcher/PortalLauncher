@@ -71,6 +71,10 @@ struct Verdict {
 
 Verdict judge(const Facts& facts);
 
+// What a world has in it of mods that will not be there: a line for each, the one with the most first. `away` is the
+// namespaces that are theirs and the names of the mods.
+QList<Line> lossesOf(const WorldSpace::WorldIds& world, const QHash<QByteArray, QString>& away);
+
 // "twilightforest" -> "Twilightforest", for a mod whose name nobody knows.
 QString spaceName(const QByteArray& space);
 

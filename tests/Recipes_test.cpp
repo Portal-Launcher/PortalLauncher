@@ -8,6 +8,7 @@
 #include <QTest>
 
 #include "recipes/ItemPictures.h"
+#include "recipes/JarPick.h"
 #include "recipes/RecipeBook.h"
 #include "recipes/RecipeFile.h"
 
@@ -40,6 +41,8 @@ class RecipesTest : public QObject {
     void ofMods();
     void conditions();
     void book();
+    void ofOneMod();
+    void whatIsFetched();
     void realPack();
 };
 
@@ -195,6 +198,70 @@ void RecipesTest::book()
     QFile file(cache);
     QVERIFY(file.resize(file.size() / 2));
     QCOMPARE(Book::open(places, cache, nullptr)->recipes(), 3);
+}
+
+// A mod nobody has yet: the list is what it brings, and the game is only there for what goes in.
+void RecipesTest::ofOneMod()
+{
+    QTemporaryDir folder;
+    const QString game = folder.filePath("game");
+    put(game + "/data/minecraft/recipe/stick.json", R"({"type":"minecraft:crafting_shaped","key":{"#":"minecraft:oak_planks"},"pattern":["#","#"],"result":{"id":"minecraft:stick","count":4}})");
+    put(game + "/assets/minecraft/lang/en_us.json", R"({"item.minecraft.stick":"Stick"})");
+    const QString mod = folder.filePath("mod");
+    put(mod + "/fabric.mod.json", R"({"id":"birch","name":"Birch Things"})");
+    put(mod + "/assets/birch/lang/en_us.json", R"({"item.birch.wand":"Wand","block.birch.lamp":"Lamp"})");
+    put(mod + "/assets/birch/models/item/wand.json", "{\"parent\":\"item/generated\"}");
+    put(mod + "/assets/birch/models/item/lamp.json", "{\"parent\":\"item/generated\"}");
+    put(mod + "/assets/birch/models/item/lamp_glowing.json", "{\"parent\":\"item/generated\"}");
+    put(mod + "/data/birch/recipe/wand.json", R"({"type":"minecraft:crafting_shapeless","ingredients":["minecraft:stick","#c:ingots/tin"],"result":{"id":"birch:wand"}})");
+    put(mod + "/data/birch/recipe/stick.json", R"({"type":"minecraft:stonecutting","ingredient":"birch:wand","result":{"id":"minecraft:stick"}})");
+
+    Places places;
+    places.gameJar = game;
+    places.mods = { mod };
+    places.modsOnly = true;
+    places.language = "en_us";
+    auto book = Book::open(places, folder.filePath("x.book"), nullptr);
+    QVERIFY(book);
+    // The lamp has no recipe and is there all the same, and its model for being switched on is no item.
+    QCOMPARE(book->listed(), (QList<int>{ book->find("birch:lamp"), book->find("birch:wand") }));
+    QCOMPARE(book->ofMods(), 2);
+    QCOMPARE(book->recipes(), 3);
+    // Tin comes from some other mod, so nothing is known about it, and that is no reason to leave the wand out.
+    QCOMPARE(book->madeBy(book->find("birch:wand")).size(), 1);
+    QCOMPARE(book->madeBy(book->find("minecraft:stick")).size(), 2);
+
+    // A data pack has no items, only ways to make them.
+    const QString pack = folder.filePath("pack");
+    put(pack + "/data/more/recipe/planks.json", R"({"type":"minecraft:crafting_shapeless","ingredients":["minecraft:stick"],"result":{"id":"minecraft:oak_planks"}})");
+    places.mods = { pack };
+    book = Book::open(places, folder.filePath("x.book"), nullptr);
+    QVERIFY(book);
+    QCOMPARE(book->listed(), QList<int>{ book->find("minecraft:oak_planks") });
+}
+
+void RecipesTest::whatIsFetched()
+{
+    const auto entry = [](const QByteArray& name, qint64 size = 100) {
+        PackPieces::Entry out;
+        out.name = name;
+        out.size = size;
+        return out;
+    };
+    const auto names = [](const QList<PackPieces::Entry>& all) {
+        QList<QByteArray> out;
+        for (const PackPieces::Entry& one : all)
+            out.append(one.name);
+        return out;
+    };
+    const QList<PackPieces::Entry> jar{ entry("META-INF/neoforge.mods.toml"), entry("META-INF/jarjar/library.jar", 900000), entry("a/Code.class"), entry("assets/a/lang/en_us.json"),
+                                        entry("assets/a/lang/fr_fr.json"), entry("assets/a/lang/de_de.json"), entry("assets/a/models/item/x.json"), entry("assets/a/models/block/x.obj"),
+                                        entry("assets/a/textures/item/x.png"), entry("assets/a/textures/item/huge.png", 9000000), entry("assets/a/textures/entity/x.png"), entry("assets/a/sounds/x.ogg"),
+                                        entry("data/a/recipe/x.json"), entry("data/a/loot_table/x.json"), entry("data/c/tags/item/x.json"), entry("data/a/tags/block/x.json") };
+    QCOMPARE(names(aboutItems(jar, "de_de")), (QList<QByteArray>{ "META-INF/neoforge.mods.toml", "assets/a/lang/en_us.json", "assets/a/lang/de_de.json", "assets/a/models/item/x.json", "assets/a/textures/item/x.png",
+                                                                 "data/a/recipe/x.json", "data/c/tags/item/x.json" }));
+    // Nothing but mods inside: those are what it is.
+    QCOMPARE(names(aboutItems({ entry("fabric.mod.json"), entry("META-INF/jars/real.jar"), entry("a/Code.class") }, "en_us")), (QList<QByteArray>{ "fabric.mod.json", "META-INF/jars/real.jar" }));
 }
 
 // RECIPES_MODS=<mods folder> RECIPES_GAME=<client jar>: how long a real pack takes. Nothing is written but the cache in the temporary folder.

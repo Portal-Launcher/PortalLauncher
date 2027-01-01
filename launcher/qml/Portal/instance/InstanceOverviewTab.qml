@@ -98,6 +98,15 @@ Item {
     readonly property var missing: inst ? Storage.missingFiles[inst.instanceId] || [] : []
     readonly property bool gettingMissing: missing.length > 0 && Storage.working[inst.instanceId] !== undefined
 
+    // Its last move to another version: the mods that wait for one, and the way back.
+    readonly property InstanceMove move: InstanceMove {
+        instance: tab.inst
+    }
+    readonly property var moveNote: move.note
+    readonly property var waitingMods: moveNote.waiting || []
+    readonly property bool moving: move.job.state === "working"
+    readonly property bool moved: inst !== null && moveNote.to !== undefined && moveNote.seen !== true && (waitingMods.length > 0 || moveNote.canBack === true)
+
     // What friends' help changed here and can still be undone.
     readonly property var helped: inst && HelpDesk.revision >= 0 ? HelpDesk.changesIn(inst.instanceId) : []
 
@@ -112,6 +121,8 @@ Item {
         // wrong the first line says it, so it is a row only when that line gives way to the problems.
         if (signInNeeded && problems.length > 0)
             keys.push("signIn")
+        if (moved)
+            keys.push("moved")
         if (tested)
             keys.push("test")
         if (toldCrashes.length > 0)
@@ -622,6 +633,57 @@ Item {
                     }
 
                     // What friends told about this pack, one row for each version and mod, the newest version alone.
+                    InstanceAttentionRow {
+                        id: movedRow
+                        objectName: "movedRow"
+                        visible: tab.moved
+                        width: rows.width
+                        first: tab.rowKeys[0] === "moved"
+                        iconName: "package"
+                        tone: tab.host.tint
+                        title: !tab.moved ? "" : tab.waitingMods.length > 0 ? qsTr("%Ln mods are switched off since the move to Minecraft %1", "", tab.waitingMods.length).arg(tab.moveNote.to.minecraft)
+                                                                         : qsTr("Moved from Minecraft %1 to %2").arg(tab.moveNote.from.minecraft).arg(tab.moveNote.to.minecraft)
+                        detail: {
+                            if (!tab.moved)
+                                return ""
+                            if (tab.moving)
+                                return tab.move.job.stage
+                            if (tab.waitingMods.length === 0)
+                                return qsTr("If something doesn't work, you can go back. World backups are in the Worlds tab.")
+                            const names = tab.waitingMods.slice(0, 3).map(m => m.title).join(", ")
+                            return tab.waitingMods.length > 3 ? qsTr("%1 and %2 more. They had no version for it yet.").arg(names).arg(tab.waitingMods.length - 3) : qsTr("%1. They had no version for it yet.").arg(names)
+                        }
+                        actions: [
+                            Button {
+                                objectName: "movedLook"
+                                visible: tab.waitingMods.length > 0
+                                size: "sm"
+                                busy: tab.move.lookingAgain || tab.moving
+                                enabled: !tab.gameOpen
+                                tip: enabled ? "" : qsTr("Close the game first")
+                                text: qsTr("Look again")
+                                onClicked: tab.move.lookAgain()
+                            },
+                            Button {
+                                objectName: "movedBack"
+                                visible: tab.moveNote.canBack === true && !tab.moving
+                                size: "sm"
+                                variant: "ghost"
+                                enabled: !tab.gameOpen && !tab.move.lookingAgain
+                                text: tab.moved ? qsTr("Go back to %1").arg(tab.moveNote.from.minecraft) : ""
+                                onClicked: tab.host.askMoveBack(tab.move)
+                            },
+                            Button {
+                                objectName: "movedSeen"
+                                visible: !tab.moving && !tab.move.lookingAgain
+                                size: "sm"
+                                variant: "ghost"
+                                text: qsTr("Hide")
+                                onClicked: tab.move.markSeen()
+                            }
+                        ]
+                    }
+
                     InstanceAttentionRow {
                         id: toldRow
                         objectName: "toldRow"

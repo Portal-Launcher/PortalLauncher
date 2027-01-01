@@ -415,6 +415,36 @@ QList<Ask> flameFileAsks(const QStringList& fileIds, int batch)
     return out;
 }
 
+QList<Build> parseModrinthVersions(const QByteArray& body)
+{
+    QList<Build> out;
+    for (const QJsonValue& value : QJsonDocument::fromJson(body).array())
+        out.append(modrinthBuild(value.toObject()));
+    return out;
+}
+
+QList<Have> unknownByHash(const QList<Have>& haves, const QHash<QString, Build>& currentByHash)
+{
+    QList<Have> out;
+    for (const Have& have : haves) {
+        if (!have.key.isEmpty() && Discovery::sourceOfKey(have.key) != QLatin1String("curseforge") && !currentByHash.contains(have.hash))
+            out.append(have);
+    }
+    return out;
+}
+
+Build newestThatFits(const QList<Build>& builds, const QString& type, const Discovery::Target& target, const QStringList& channels)
+{
+    Build best;
+    for (const Build& build : builds) {
+        if (!build.valid() || !build.listed() || build.fileName.isEmpty() || !accepts(channels, build.channel) || !Discovery::versionFits(type, build.gameVersions, build.loaders, target))
+            continue;
+        if (!best.valid() || build.published > best.published)
+            best = build;
+    }
+    return best;
+}
+
 QHash<QString, Build> parseModrinthByHash(const QByteArray& body)
 {
     QHash<QString, Build> out;

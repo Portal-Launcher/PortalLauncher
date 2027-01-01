@@ -85,7 +85,7 @@ void PackPiecesTask::executeTask()
 
 void PackPiecesTask::askTail()
 {
-    if (m_file->size < SMALL) {
+    if (!m_pick && m_file->size < SMALL) {
         emitFailed(QStringLiteral("small enough to fetch whole"));
         return;
     }
@@ -116,13 +116,13 @@ void PackPiecesTask::readTail()
 void PackPiecesTask::plan(const QByteArray& list, const PackPieces::End& end)
 {
     setStatus(tr("Comparing the pack with what is here"));
-    run(new WorkerTask([plan = m_plan, list, end, folder = m_gameFolder, whole = m_file->size](WorkerTask::Job& job) -> Result<> {
+    run(new WorkerTask([plan = m_plan, list, end, folder = m_gameFolder, pick = m_pick, whole = m_file->size](WorkerTask::Job& job) -> Result<> {
             const auto entries = PackPieces::readList(list, end);
             if (!entries)
                 return std::unexpected(QStringLiteral("the list in the zip can't be used"));
-            *plan = PackPieces::planFor(*entries, folder, [&job] { return job.stopped(); });
+            *plan = PackPieces::planFor(pick ? pick(*entries) : *entries, folder, [&job] { return job.stopped(); });
             // With nearly all of it new, one whole file with its own hash is the better deal.
-            if (plan->fetch > whole / 10 * 9)
+            if (!pick && plan->fetch > whole / 10 * 9)
                 return std::unexpected(QStringLiteral("nearly all of it is new"));
             return {};
         }),

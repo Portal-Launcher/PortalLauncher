@@ -36,6 +36,14 @@ Column {
         wanted()
     }
 
+    // The same without showing them, for a choice that depends on what is there.
+    function take() {
+        if (started)
+            return
+        started = true
+        wanted()
+    }
+
     function setGroups(names, on) {
         for (const name of names)
             files.setGroup(name, on)

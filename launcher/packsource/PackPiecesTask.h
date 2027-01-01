@@ -30,6 +30,10 @@ class PackPiecesTask : public Task {
     // Smaller packs are fetched whole: two more questions take longer than the file.
     static constexpr qint64 SMALL = 2 * 1024 * 1024;
 
+    // Only these of its files are wanted, whatever the size. What is put together then holds nothing else.
+    using Pick = std::function<QList<PackPieces::Entry>(const QList<PackPieces::Entry>&)>;
+    void only(Pick pick) { m_pick = std::move(pick); }
+
     // What really came in, and what the whole file would have been.
     qint64 received() const { return m_file->received; }
     qint64 whole() const { return m_file->size; }
@@ -50,6 +54,7 @@ class PackPiecesTask : public Task {
     QString m_gameFolder;
     QString m_out;
     QString m_parts;
+    Pick m_pick;
     std::shared_ptr<Net::RangeSink::File> m_file = std::make_shared<Net::RangeSink::File>();
     std::shared_ptr<PackPieces::Plan> m_plan = std::make_shared<PackPieces::Plan>();
     qint64 m_tailFrom = 0;

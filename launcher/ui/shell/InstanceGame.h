@@ -10,6 +10,8 @@
 
 #include "tasks/Task.h"
 
+class PackProfile;
+
 namespace Portal {
 
 class InstanceItem;
@@ -54,6 +56,12 @@ class InstanceGame : public QObject {
     // An instance has one loader: any other one goes, and what differs from the target is set.
     // `loaderUid` empty means no loader.
     static Plan plan(const QList<Component>& now, const QString& mcVersion, const QString& loaderUid, const QString& loaderVersion);
+
+    // Makes the change in the component list and saves it. Nothing is done when one of them had its description edited by hand,
+    // which keeps its version whatever is asked of it: then its name comes back.
+    static QString putIn(PackProfile* profile, const Plan& plan);
+    // What a profile has now, for plan().
+    static QList<Component> partsOf(PackProfile* profile);
 
    signals:
     void instanceChanged();

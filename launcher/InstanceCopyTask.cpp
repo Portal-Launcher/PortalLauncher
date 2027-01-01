@@ -53,6 +53,20 @@ void InstanceCopyTask::setTestNote(const QByteArray& note)
         m_matcher = [chosen = m_matcher, worlds = Filters::regexp(QRegularExpression(QStringLiteral("^backups[\\\\/]worlds(?:[\\\\/]|$)"), QRegularExpression::CaseInsensitiveOption))](const QString& path) { return chosen(path) || worlds(path); };
 }
 
+void InstanceCopyTask::leaveOut(const QStringList& paths)
+{
+    QStringList ways;
+    for (const QString& path : paths) {
+        QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+        for (QString& part : parts)
+            part = QRegularExpression::escape(part);
+        ways.append(parts.join(QStringLiteral("[\\\\/]")));
+    }
+    if (ways.isEmpty())
+        return;
+    m_matcher = [chosen = m_matcher, more = Filters::regexp(QRegularExpression(QStringLiteral("^(?:%1)(?:[\\\\/]|$)").arg(ways.join(QLatin1Char('|'))), QRegularExpression::CaseInsensitiveOption))](const QString& path) { return chosen(path) || more(path); };
+}
+
 namespace {
 // Everything a copy needs, by value: the original can be removed and Portal closed while it is under way.
 struct Copying {
@@ -255,7 +269,7 @@ void InstanceCopyTask::copyFinished()
         }
     }
 
-    emitSucceeded();
+    afterCopy();
 }
 
 bool InstanceCopyTask::abort()

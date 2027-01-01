@@ -6489,6 +6489,14 @@ Are you sure?</source>
         <source>Repository not found</source>
         <translation>저장소를 찾을 수 없어요</translation>
     </message>
+    <message>
+        <source>Items</source>
+        <translation>아이템</translation>
+    </message>
+    <message>
+        <source>From %1 for Minecraft %2</source>
+        <translation>Minecraft %2용 %1 기준</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -10648,6 +10656,44 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>Choose where to save</source>
         <translation>저장 위치 선택</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 외 %2개</translation>
+    </message>
+    <message>
+        <source>For a server: leave out what only players need</source>
+        <translation>서버용: 플레이어에게만 필요한 것 제외</translation>
+    </message>
+    <message>
+        <source>Mods that only players need are marked, so a server that installs this pack skips them.</source>
+        <translation>플레이어에게만 필요한 모드는 표시되어, 이 팩을 설치하는 서버는 건너뜁니다.</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>모드 읽는 중</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods stay out: %1.</source>
+        <translation>
+            <numerusform>모드 %Ln개 제외: %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod says that only players need it.</source>
+        <translation>플레이어에게만 필요하다고 밝힌 모드가 없습니다.</translation>
+    </message>
+    <message>
+        <source>Resource packs and shaders stay out too.</source>
+        <translation>리소스 팩과 셰이더도 제외됩니다.</translation>
+    </message>
+    <message>
+        <source>Not certain, so they stay in: %1. If the server doesn&apos;t start, try it without them.</source>
+        <translation>확실하지 않아 그대로 둡니다: %1. 서버가 시작되지 않으면 이것들 없이 해 보세요.</translation>
+    </message>
+    <message>
+        <source>The other mods and the configs are included. Logs, crash reports and caches aren&apos;t.</source>
+        <translation>다른 모드와 설정은 포함됩니다. 로그, 충돌 보고서, 캐시는 포함되지 않습니다.</translation>
     </message>
 </context>
 <context>
@@ -20755,6 +20801,40 @@ Pack update available: %1</source>
         <source>Show more</source>
         <translation>더 보기</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off since the move to Minecraft %1</source>
+        <translation>
+            <numerusform>Minecraft %1(으)로 옮긴 뒤 모드 %Ln개가 꺼져 있음</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Moved from Minecraft %1 to %2</source>
+        <translation>Minecraft %1에서 %2(으)로 옮김</translation>
+    </message>
+    <message>
+        <source>If something doesn&apos;t work, you can go back. World backups are in the Worlds tab.</source>
+        <translation>작동하지 않으면 되돌릴 수 있습니다. 월드 백업은 월드 탭에 있습니다.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more. They had no version for it yet.</source>
+        <translation>%1 외 %2개. 아직 해당 버전이 없었습니다.</translation>
+    </message>
+    <message>
+        <source>%1. They had no version for it yet.</source>
+        <translation>%1. 아직 해당 버전이 없었습니다.</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>다시 찾기</translation>
+    </message>
+    <message>
+        <source>Go back to %1</source>
+        <translation>%1(으)로 되돌리기</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>숨기기</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20901,6 +20981,18 @@ Pack update available: %1</source>
     <message>
         <source>Recipes</source>
         <translation>제작법</translation>
+    </message>
+    <message>
+        <source>Go back to Minecraft %1?</source>
+        <translation>Minecraft %1(으)로 되돌릴까요?</translation>
+    </message>
+    <message>
+        <source>The mods and settings from before the change come back. Worlds you have opened in %1 can&apos;t be opened in %2 any more. Their backups from before the change are in the Worlds tab.</source>
+        <translation>변경 전의 모드와 설정이 돌아옵니다. %1에서 연 월드는 %2에서 더는 열 수 없습니다. 변경 전 백업은 월드 탭에 있습니다.</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>되돌리기</translation>
     </message>
 </context>
 <context>
@@ -22382,6 +22474,28 @@ Pack update available: %1</source>
     <message>
         <source>Restart the game</source>
         <translation>게임 다시 시작</translation>
+    </message>
+    <message>
+        <source>Before either changes, you see which mods have a version for it and what happens to your worlds.</source>
+        <translation>바꾸기 전에 어떤 모드에 버전이 있는지, 월드가 어떻게 되는지 볼 수 있습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods wait for a version for Minecraft %1</source>
+        <translation>
+            <numerusform>모드 %Ln개가 Minecraft %1용 버전을 기다리는 중</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They were switched off when the version changed: %1</source>
+        <translation>버전이 바뀔 때 꺼졌습니다: %1</translation>
+    </message>
+    <message>
+        <source> and %1 more</source>
+        <translation> 외 %1개</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>다시 찾기</translation>
     </message>
 </context>
 <context>
@@ -69030,6 +69144,789 @@ Please set up your account according to %1.</source>
     <message>
         <source>Any of these fits</source>
         <translation>이 중 아무거나 돼요</translation>
+    </message>
+    <message>
+        <source>Looking into a mod</source>
+        <translation>모드 안을 살펴보는 중</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceMoveDialog</name>
+    <message>
+        <source>There is no connection to Modrinth and CurseForge, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>Modrinth와 CurseForge에 연결되지 않아 어떤 모드에 버전이 있는지 알 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>모드 사이트에 요청이 너무 많았어요. 몇 분 뒤에 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The mod sites don&apos;t answer right now, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>모드 사이트가 응답하지 않아 어떤 모드에 버전이 있는지 알 수 없습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to download yourself</source>
+        <translation>
+            <numerusform>직접 다운로드할 것 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The author only allows downloads from the page. Get the file there, then press Check downloads. Without it the mod is switched off.</source>
+        <translation>제작자가 페이지에서만 다운로드를 허용합니다. 거기서 파일을 받은 뒤 다운로드 확인을 누르세요. 없으면 모드가 꺼집니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: they don&apos;t work with the others</source>
+        <translation>
+            <numerusform>%Ln개 꺼짐: 다른 모드와 맞지 않음</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: a mod they need has no version yet</source>
+        <translation>
+            <numerusform>%Ln개 꺼짐: 필요한 모드의 버전이 아직 없음</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: no version yet</source>
+        <translation>
+            <numerusform>%Ln개 꺼짐: 아직 버전 없음</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files stay in the instance. Portal can look for them again later.</source>
+        <translation>파일은 인스턴스에 남습니다. 나중에 Portal이 다시 찾아볼 수 있습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln not certain</source>
+        <translation>
+            <numerusform>불확실 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge knows these files. They stay switched on. If the game doesn&apos;t start, try without them first.</source>
+        <translation>Modrinth도 CurseForge도 모르는 파일입니다. 켜진 채로 둡니다. 게임이 시작되지 않으면 먼저 이것들 없이 해 보세요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln come along</source>
+        <translation>
+            <numerusform>%Ln개 추가됨</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The new versions need them.</source>
+        <translation>새 버전에 필요합니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln get a new version</source>
+        <translation>
+            <numerusform>%Ln개 새 버전으로 바뀜</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln were off already and have no version</source>
+        <translation>
+            <numerusform>%Ln개는 이미 꺼져 있었고 버전 없음</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln already fit</source>
+        <translation>
+            <numerusform>%Ln개는 이미 맞음</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln packs stay as they are</source>
+        <translation>
+            <numerusform>팩 %Ln개는 그대로 유지</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>There is no version of them marked for this Minecraft. Many still work. The game warns about the ones it doubts.</source>
+        <translation>이 Minecraft용으로 표시된 버전이 없습니다. 그래도 대부분 작동합니다. 의심스러운 것은 게임이 경고합니다.</translation>
+    </message>
+    <message>
+        <source>Making the copy for %1</source>
+        <translation>%1용 복사본 만드는 중</translation>
+    </message>
+    <message>
+        <source>Changing to %1</source>
+        <translation>%1(으)로 변경 중</translation>
+    </message>
+    <message>
+        <source>Ready on Minecraft %1</source>
+        <translation>Minecraft %1 준비 완료</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>중지됨</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>처리하지 못했어요</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1을(를) Minecraft %2(으)로</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1~%2</translation>
+    </message>
+    <message>
+        <source>Minecraft version and loader</source>
+        <translation>Minecraft 버전과 로더</translation>
+    </message>
+    <message>
+        <source>%1 with %2</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>%1 is on %2. Nothing changes before you have seen what happens to its mods and worlds.</source>
+        <translation>%1은(는) %2에 있습니다. 모드와 월드가 어떻게 되는지 보기 전에는 아무것도 바뀌지 않습니다.</translation>
+    </message>
+    <message>
+        <source>%1 is on %2.</source>
+        <translation>%1은(는) %2에 있습니다.</translation>
+    </message>
+    <message>
+        <source>Mod loader</source>
+        <translation>모드 로더</translation>
+    </message>
+    <message>
+        <source>No loader</source>
+        <translation>로더 없음</translation>
+    </message>
+    <message>
+        <source>Without %1 the game loads no mods.</source>
+        <translation>%1이(가) 없으면 게임이 모드를 불러오지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Mods made for %1 need a version for %2. Portal looks for one of each.</source>
+        <translation>%1용 모드는 %2용 버전이 필요합니다. Portal이 각각 찾아봅니다.</translation>
+    </message>
+    <message>
+        <source>Minecraft version</source>
+        <translation>Minecraft 버전</translation>
+    </message>
+    <message>
+        <source>Find a version</source>
+        <translation>버전 찾기</translation>
+    </message>
+    <message>
+        <source>%1 (now)</source>
+        <translation>%1(현재)</translation>
+    </message>
+    <message>
+        <source>%1 (snapshot)</source>
+        <translation>%1 (스냅샷)</translation>
+    </message>
+    <message>
+        <source>%1 (old)</source>
+        <translation>%1 (구버전)</translation>
+    </message>
+    <message>
+        <source>%1 version</source>
+        <translation>%1 버전</translation>
+    </message>
+    <message>
+        <source>%1 (recommended)</source>
+        <translation>%1 (권장)</translation>
+    </message>
+    <message>
+        <source>Loader version</source>
+        <translation>로더 버전</translation>
+    </message>
+    <message>
+        <source>Snapshots and old versions</source>
+        <translation>스냅샷과 옛 버전</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>모드 읽는 중</translation>
+    </message>
+    <message numerus="yes">
+        <source>How many of its %Ln mods are ready for each version</source>
+        <translation>
+            <numerusform>모드 %Ln개 중 각 버전에 준비된 수</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Loading versions</source>
+        <translation>버전 불러오는 중</translation>
+    </message>
+    <message>
+        <source>Could not load versions</source>
+        <translation>버전을 불러오지 못했어요</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>Minecraft %1, %2 of %3 mods ready</source>
+        <translation>Minecraft %1, 모드 %3개 중 %2개 준비됨</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1/%2</translation>
+    </message>
+    <message>
+        <source>Most mods</source>
+        <translation>모드 가장 많음</translation>
+    </message>
+    <message>
+        <source>Older</source>
+        <translation>이전</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are on neither site and are not counted.</source>
+        <translation>
+            <numerusform>모드 %Ln개는 두 사이트 모두에 없어 세지 않았습니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Looking for a version of each mod</source>
+        <translation>모드마다 버전을 찾는 중</translation>
+    </message>
+    <message numerus="yes">
+        <source>All %Ln mods work on it</source>
+        <translation>
+            <numerusform>모드 %Ln개 모두 작동함</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 of %2 mods stay switched on</source>
+        <translation>모드 %2개 중 %1개가 켜진 채로 유지</translation>
+    </message>
+    <message>
+        <source>%1 to download.</source>
+        <translation>다운로드 %1.</translation>
+    </message>
+    <message>
+        <source>It runs on %1 %2.</source>
+        <translation>%1 %2에서 실행됩니다.</translation>
+    </message>
+    <message>
+        <source>This instance follows a pack, and the pack sets its versions. The copy is on its own: it no longer gets updates of the pack.</source>
+        <translation>이 인스턴스는 팩을 따르며 팩이 버전을 정합니다. 복사본은 독립적이며 더는 팩 업데이트를 받지 않습니다.</translation>
+    </message>
+    <message>
+        <source>This instance follows a friend&apos;s shared pack. The copy is on its own and no longer gets their updates.</source>
+        <translation>이 인스턴스는 친구가 공유한 팩을 따릅니다. 복사본은 독립적이며 더는 그 업데이트를 받지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Make a copy</source>
+        <translation>복사본 만들기</translation>
+    </message>
+    <message>
+        <source>Change this instance</source>
+        <translation>이 인스턴스 변경</translation>
+    </message>
+    <message>
+        <source>This instance itself changes. Its worlds are backed up, and the old mods are kept so that you can go back.</source>
+        <translation>이 인스턴스 자체가 바뀝니다. 월드는 백업되고, 되돌릴 수 있도록 이전 모드도 보관합니다.</translation>
+    </message>
+    <message>
+        <source>This instance stays as it is, and you can keep playing it.</source>
+        <translation>이 인스턴스는 그대로 남아 계속 플레이할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Name of the copy</source>
+        <translation>사본 이름</translation>
+    </message>
+    <message>
+        <source>Worlds</source>
+        <translation>세계</translation>
+    </message>
+    <message>
+        <source>Each world gets a backup first. Once the newer Minecraft has opened a world, the older one can&apos;t open it any more.</source>
+        <translation>먼저 월드마다 백업합니다. 새 Minecraft가 월드를 열고 나면 이전 버전에서는 더는 열 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The copy gets worlds of its own. Yours stay in this instance and keep working here.</source>
+        <translation>복사본은 자체 월드를 갖습니다. 원래 월드는 이 인스턴스에 남아 계속 작동합니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln worlds were played in a newer Minecraft than %1, which can&apos;t open them. They stay here and don&apos;t come along: %2.</source>
+        <translation>
+            <numerusform>월드 %Ln개는 %1보다 새로운 Minecraft에서 플레이해 %1에서 열 수 없습니다. 여기에 남습니다: %2.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln worlds too</source>
+        <translation>
+            <numerusform>월드 %Ln개도 복사</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reading what the worlds have from the mods that are switched off, %1%</source>
+        <translation>꺼지는 모드의 것이 월드에 있는지 읽는 중, %1%</translation>
+    </message>
+    <message>
+        <source>Parts of the worlds could not be read, so Portal can&apos;t say what they have from the mods that are switched off.</source>
+        <translation>월드의 일부를 읽지 못해 꺼지는 모드의 것이 있는지 알 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The worlds have nothing in them from the mods that are switched off.</source>
+        <translation>월드에 꺼지는 모드의 것이 없습니다.</translation>
+    </message>
+    <message>
+        <source>%1 loses what these mods put in it:</source>
+        <translation>%1에서 다음 모드가 넣은 것이 사라집니다:</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1 (switched off now)</source>
+        <translation>%1(현재 꺼짐)</translation>
+    </message>
+    <message>
+        <source>Open page</source>
+        <translation>페이지 열기</translation>
+    </message>
+    <message>
+        <source>Open the page of %1</source>
+        <translation>%1 페이지 열기</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>%Ln개 더 보기</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Check downloads</source>
+        <translation>다운로드 확인</translation>
+    </message>
+    <message>
+        <source>Getting ready</source>
+        <translation>준비 중</translation>
+    </message>
+    <message>
+        <source>You can close this window. It goes on, and the activity list shows how far it is.</source>
+        <translation>이 창을 닫아도 됩니다. 계속 진행되며 활동 목록에서 진행 상황을 볼 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>No copy was made, and this instance is as it was.</source>
+        <translation>복사본은 만들어지지 않았고 이 인스턴스는 그대로입니다.</translation>
+    </message>
+    <message>
+        <source>This instance is as it was.</source>
+        <translation>이 인스턴스는 그대로입니다.</translation>
+    </message>
+    <message>
+        <source>The copy is in your library. Start it once before you throw anything away here.</source>
+        <translation>복사본이 라이브러리에 있습니다. 여기서 무언가를 버리기 전에 한 번 실행해 보세요.</translation>
+    </message>
+    <message>
+        <source>Start it once to see that everything works. You can go back from the Overview tab.</source>
+        <translation>한 번 실행해 모두 작동하는지 확인하세요. 개요 탭에서 되돌릴 수 있습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off</source>
+        <translation>
+            <numerusform>모드 %Ln개가 꺼져 있음</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The Overview tab of the instance can look for them again later.</source>
+        <translation>나중에 인스턴스의 개요 탭에서 다시 찾아볼 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Checking that the new versions work together</source>
+        <translation>새 버전들이 함께 작동하는지 확인 중</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version can&apos;t change while Minecraft is open.</source>
+        <translation>먼저 게임을 닫으세요. Minecraft가 열려 있는 동안에는 버전을 바꿀 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Other version</source>
+        <translation>다른 버전</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>중지</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>See what happens</source>
+        <translation>어떻게 되는지 보기</translation>
+    </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>%1(으)로 변경</translation>
+    </message>
+    <message>
+        <source>Install %1</source>
+        <translation>%1 설치</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>적용</translation>
+    </message>
+    <message>
+        <source>Make the copy</source>
+        <translation>복사본 만들기</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Open the copy</source>
+        <translation>복사본 열기</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveBack</name>
+    <message>
+        <source>A mod could not be taken out again: another program has it open. Close it, then try again.</source>
+        <translation>모드를 다시 빼지 못했습니다. 다른 프로그램이 열고 있습니다. 닫은 뒤 다시 시도하세요.</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveCopy</name>
+    <message>
+        <source>Checking that there is room</source>
+        <translation>공간이 있는지 확인 중</translation>
+    </message>
+    <message>
+        <source>The folder %1 is a link to somewhere else, and what is in it could not be copied.</source>
+        <translation>%1 폴더는 다른 곳으로 연결된 링크라 내용을 복사할 수 없었습니다.</translation>
+    </message>
+    <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>새 인스턴스에 쓰지 못했어요. 드라이브에 공간이 있는지 확인한 다음 다시 시도하세요.</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveHere</name>
+    <message>
+        <source>Nothing can be written beside the instance. Check that the drive has room, then try again.</source>
+        <translation>인스턴스 옆에 쓸 수 없습니다. 드라이브에 공간이 있는지 확인한 뒤 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Backing up the worlds</source>
+        <translation>월드 백업 중</translation>
+    </message>
+    <message>
+        <source>%1 could not be backed up, so nothing was changed. %2</source>
+        <translation>%1을(를) 백업하지 못해 아무것도 바꾸지 않았습니다. %2</translation>
+    </message>
+    <message>
+        <source>Minecraft %1 to %2</source>
+        <translation>Minecraft %1에서 %2(으)로</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveLook</name>
+    <message>
+        <source>It does not start beside %1.</source>
+        <translation>%1와(과) 함께 시작되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>It needs %1 %2.</source>
+        <translation>%1 %2이(가) 필요합니다.</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::Remake</name>
+    <message>
+        <source>This needs %1, and the drive has %2 left. Free some space, then try again. Nothing was changed.</source>
+        <translation>%1이(가) 필요한데 드라이브에 %2 남았습니다. 공간을 확보한 뒤 다시 시도하세요. 아무것도 바뀌지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Only you can download it, from its own page.</source>
+        <translation>직접 해당 페이지에서만 다운로드할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>필요한 모드에 아직 맞는 버전이 없습니다.</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>%1이(가) 필요하지만 아직 맞는 버전이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Setting it to Minecraft %1</source>
+        <translation>Minecraft %1(으)로 설정 중</translation>
+    </message>
+    <message>
+        <source>What the instance is made of (mmc-pack.json) cannot be read.</source>
+        <translation>인스턴스 구성 정보(mmc-pack.json)를 읽을 수 없어요.</translation>
+    </message>
+    <message>
+        <source>%1 is edited by hand in this instance, so its version cannot change. Revert it in the component list under Settings first.</source>
+        <translation>%1은(는) 이 인스턴스에서 직접 수정되어 버전을 바꿀 수 없습니다. 먼저 설정의 구성 요소 목록에서 되돌리세요.</translation>
+    </message>
+    <message>
+        <source>The details of Minecraft %1 could not be fetched. Check your connection, then try again. Nothing was changed.</source>
+        <translation>Minecraft %1 정보를 가져오지 못했습니다. 연결을 확인한 뒤 다시 시도하세요. 아무것도 바뀌지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Downloading the new versions</source>
+        <translation>새 버전 다운로드 중</translation>
+    </message>
+    <message>
+        <source>%1 is needed by another mod and its site does not hand it out. Nothing was changed.</source>
+        <translation>다른 모드에 %1이(가) 필요하지만 사이트가 제공하지 않습니다. 아무것도 바뀌지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>%1 could not be switched off: another program has it open. Nothing was changed.</source>
+        <translation>%1을(를) 끄지 못했습니다. 다른 프로그램이 열고 있습니다. 아무것도 바뀌지 않았습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceMove</name>
+    <message>
+        <source>Nothing new in your downloads</source>
+        <translation>다운로드에 새로운 것이 없음</translation>
+    </message>
+    <message>
+        <source>Get the file from its page first. Portal looks in the downloads folder that is set in Settings.</source>
+        <translation>먼저 페이지에서 파일을 받으세요. Portal은 설정에 지정된 다운로드 폴더를 확인합니다.</translation>
+    </message>
+    <message>
+        <source>There is a version, and its author only lets you download it from the page itself.</source>
+        <translation>버전은 있지만 제작자가 페이지에서만 다운로드를 허용합니다.</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>필요한 모드에 아직 맞는 버전이 없습니다.</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>%1이(가) 필요하지만 아직 맞는 버전이 없습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Needed by %1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 외 %Ln개에 필요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Needed by %1</source>
+        <translation>%1에 필요</translation>
+    </message>
+    <message>
+        <source>Nothing was changed</source>
+        <translation>아무것도 바뀌지 않았어요</translation>
+    </message>
+    <message>
+        <source>Portal could not look</source>
+        <translation>Portal이 찾아보지 못했습니다</translation>
+    </message>
+    <message>
+        <source>There is no connection to the mod sites.</source>
+        <translation>모드 사이트에 연결할 수 없어요.</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>모드 사이트에 요청이 너무 많았어요. 몇 분 뒤에 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The mod sites do not answer right now.</source>
+        <translation>지금 모드 사이트가 응답하지 않아요.</translation>
+    </message>
+    <message>
+        <source>Nothing new yet</source>
+        <translation>아직 새로운 것이 없음</translation>
+    </message>
+    <message>
+        <source>None of the mods that are waiting has a version for Minecraft %1.</source>
+        <translation>기다리는 모드 중 Minecraft %1용 버전이 있는 것이 없습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::MoveJobs</name>
+    <message>
+        <source>The instance is no longer there.</source>
+        <translation>인스턴스가 더는 없습니다.</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version cannot change while Minecraft is open.</source>
+        <translation>먼저 게임을 닫으세요. Minecraft가 열려 있는 동안에는 버전을 바꿀 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Making %1</source>
+        <translation>%1 만드는 중</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1을(를) Minecraft %2(으)로</translation>
+    </message>
+    <message>
+        <source>%1 back to Minecraft %2</source>
+        <translation>%1을(를) Minecraft %2(으)로 되돌리기</translation>
+    </message>
+    <message>
+        <source>%1 is on Minecraft %2 again</source>
+        <translation>%1이(가) 다시 Minecraft %2입니다</translation>
+    </message>
+    <message>
+        <source>Its mods are the ones from before.</source>
+        <translation>모드는 이전 것들입니다.</translation>
+    </message>
+    <message>
+        <source>The mods %1 was waiting for</source>
+        <translation>%1이(가) 기다리던 모드</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are back on</source>
+        <translation>
+            <numerusform>모드 %Ln개가 다시 켜짐</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln still have no version for this.</source>
+        <translation>
+            <numerusform>%Ln개는 아직 맞는 버전이 없습니다.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RecipeBrowser</name>
+    <message>
+        <source>Looking inside</source>
+        <translation>안을 살펴보는 중</translation>
+    </message>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>제작법 읽는 중</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>파일 %2개 중 %1개</translation>
+    </message>
+    <message>
+        <source>Can&apos;t look inside</source>
+        <translation>안을 볼 수 없음</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>찾아볼 제작법이 없어요</translation>
+    </message>
+    <message>
+        <source>No items</source>
+        <translation>아이템 없음</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>아직 제작법이 없어요</translation>
+    </message>
+    <message>
+        <source>The file could not be read from its site. It can still be installed.</source>
+        <translation>사이트에서 파일을 읽지 못했습니다. 설치는 할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>제작법은 Minecraft 1.13부터 찾아볼 수 있어요. 이전 버전은 다른 방식으로 보관해요.</translation>
+    </message>
+    <message>
+        <source>This version adds no items and no recipes.</source>
+        <translation>이 버전은 아이템이나 제작법을 추가하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>게임 파일이 아직 이 PC에 없어요. 이 인스턴스를 처음 플레이할 때 내려받아요.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>아이템 검색</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>모든 아이템</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>아이템</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>찾은 아이템이 없어요</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>다른 단어로 찾아보세요. &quot;@create&quot;처럼 쓰면 한 모드의 아이템만 보여요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>제작법 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>%Ln개는 더 보여 줄 수 없어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>일부 모드는 Portal이 읽을 수 없는 자기만의 방식으로 제작법을 써요.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own items have no pictures here until you have played once.</source>
+        <translation>Minecraft 기본 아이템의 그림은 한 번 플레이한 뒤에 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>이 인스턴스에는 %1이(가) 있어요. 스크립트가 게임 속 제작법을 바꿀 수 있는데, 여기에는 보이지 않아요.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>이 인스턴스를 처음 플레이하기 전까지는 Minecraft 자체의 제작법이 빠져 있어요.</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>아이템을 고르세요</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, before you install anything.</source>
+        <translation>설치하기 전에 만드는 법과 쓰임새를 볼 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>게임을 켜지 않고도 만드는 법과 쓰임새를 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>뒤로</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>만드는 법</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>쓰임새</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>어떤 제작법에도 쓰이지 않아요</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>이것을 만드는 제작법이 없어요</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>세계에서 찾거나 생물이 떨어뜨리거나 거래로 얻을 수 있어요.</translation>
     </message>
 </context>
 </TS>

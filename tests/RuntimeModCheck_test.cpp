@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 
 #include "archive/ArchiveWriter.h"
+#include "minecraft/ModSides.h"
 #include "minecraft/runtime/ModCheck.h"
 
 using namespace Runtime;
@@ -275,6 +276,42 @@ class RuntimeModCheckTest : public QObject {
         QVERIFY(readJarOf({ { "META-INF/mods.toml", neo("a", "1", "displayTest=\"IGNORE_ALL_VERSION\"\n") } }).mods.value("META-INF/mods.toml").first().clientOnly);
         QVERIFY(readJarOf({ { "META-INF/mods.toml", "clientSideOnly=true\n" + neo("a", "1") } }).mods.value("META-INF/mods.toml").first().clientOnly);
         QVERIFY(!readJarOf({ { "META-INF/mods.toml", neo("a", "1") } }).mods.value("META-INF/mods.toml").first().clientOnly);
+    }
+
+    void whereAJarSaysItIsFor()
+    {
+        const auto sideIn = [this](const Files& files, const QString& loader) { return sideOf(readJarOf(files), loader); };
+        const auto fabricSide = [&](const QByteArray& said) { return sideIn({ { "fabric.mod.json", fabric("a", "1", "{}", said) } }, "fabric"); };
+        QCOMPARE(fabricSide(R"(,"environment":"client")"), Side::Players);
+        QCOMPARE(fabricSide(R"(,"environment":"server")"), Side::Server);
+        QCOMPARE(fabricSide(R"(,"environment":"*")"), Side::Both);
+        QCOMPARE(fabricSide(""), Side::Unknown);
+        const QByteArray quilt = R"({"quilt_loader":{"id":"a","version":"1"},"minecraft":{"environment":"client"}})";
+        QCOMPARE(sideIn({ { "quilt.mod.json", quilt } }, "quilt"), Side::Players);
+        // Both files: each loader goes by its own.
+        QCOMPARE(sideIn({ { "quilt.mod.json", quilt }, { "fabric.mod.json", fabric("a", "1", "{}", R"(,"environment":"*")") } }, "quilt"), Side::Players);
+        QCOMPARE(sideIn({ { "quilt.mod.json", quilt }, { "fabric.mod.json", fabric("a", "1", "{}", R"(,"environment":"*")") } }, "fabric"), Side::Both);
+        const auto forgeSide = [&](const QByteArray& toml) { return sideIn({ { "META-INF/neoforge.mods.toml", toml } }, "neoforge"); };
+        const auto wants = [](const QByteArray& side) { return "[[dependencies.a]]\nmodId=\"minecraft\"\ntype=\"required\"\nversionRange=\"[1.21,)\"\nside=\"" + side + "\"\n"; };
+        const QByteArray mod = "[[mods]]\nmodId=\"a\"\nversion=\"1\"\n";
+        QCOMPARE(forgeSide("clientSideOnly=true\n" + mod), Side::Players);
+        QCOMPARE(forgeSide(mod + wants("CLIENT")), Side::Players);
+        QCOMPARE(forgeSide(mod + wants("SERVER")), Side::Server);
+        QCOMPARE(forgeSide(mod + "displayTest=\"IGNORE_SERVER_VERSION\"\n"), Side::Server);
+        // The template says BOTH, and things for a server say they need no match as well: neither is an answer.
+        QCOMPARE(forgeSide(mod + wants("BOTH")), Side::Unknown);
+        QCOMPARE(forgeSide(mod + "displayTest=\"IGNORE_ALL_VERSION\"\n"), Side::Unknown);
+        QCOMPARE(forgeSide(mod), Side::Unknown);
+    }
+
+    void theSiteOnlyCountsWhenTheJarSaysNothing()
+    {
+        using Site = ModPlatform::SideType;
+        QCOMPARE(ModSides::settle(Side::Both, Site::ClientSide), Side::Both);
+        QCOMPARE(ModSides::settle(Side::Players, Site::UniversalSide), Side::Players);
+        QCOMPARE(ModSides::settle(Side::Unknown, Site::ClientSide), Side::Players);
+        QCOMPARE(ModSides::settle(Side::Unknown, Site::UniversalSide), Side::Both);
+        QCOMPARE(ModSides::settle(Side::Unknown, Site::NoSide), Side::Unknown);
     }
 
     void doubtSaysNothing()

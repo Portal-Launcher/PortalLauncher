@@ -20,7 +20,10 @@ Dialog {
     readonly property bool busy: LibraryJobs.exporting
     readonly property var formats: defaults.formats || []
     readonly property var chosenFormat: formats.find(f => f.key === format) || null
-    readonly property bool canExport: !busy && instance !== null && (!pack || (nameField.text.trim().length > 0 && versionField.text.trim().length > 0))
+    // For a server: what only players need stays out. A Modrinth pack says so of each mod in its own list instead.
+    readonly property bool forServer: server.checked && format !== "mrpack"
+    readonly property var serverMods: LibraryJobs.serverMods
+    readonly property bool canExport: !busy && (!forServer || (serverMods.state !== "reading" && picker.ready)) && instance !== null && (!pack || (nameField.text.trim().length > 0 && versionField.text.trim().length > 0))
 
     function show(target) {
         instance = target
@@ -88,6 +91,26 @@ Dialog {
         screenshots.checkState = state
         backups.checkState = state
         settings.checkState = state
+        server.checked = false
+    }
+
+    // The worlds stay as they are ticked: a server can have one, and often that is the point.
+    function sortForServer() {
+        if (server.checked) {
+            LibraryJobs.lookAtMods(instance)
+            picker.take()
+            screenshots.checkState = Qt.Unchecked
+            settings.checkState = Qt.Unchecked
+            backups.checkState = Qt.Unchecked
+            playtime.checked = false
+            picker.setGroups(["screenshots", "settings", "backups"], false)
+        }
+        picker.setGroups(["players", "looks"], !server.checked)
+    }
+
+    function named(mods) {
+        const first = mods.slice(0, 6).join(", ")
+        return mods.length > 6 ? qsTr("%1 and %2 more").arg(first).arg(mods.length - 6) : first
     }
 
     function lookAtFiles() {
@@ -96,6 +119,16 @@ Dialog {
         picker.setGroups(["screenshots"], screenshots.checkState !== Qt.Unchecked)
         picker.setGroups(["backups"], backups.checkState !== Qt.Unchecked)
         picker.setGroups(["settings"], settings.checkState !== Qt.Unchecked)
+        picker.setGroups(["players", "looks"], !forServer)
+    }
+
+    Connections {
+        target: LibraryJobs
+        enabled: dialog.visible
+        function onServerModsChanged() {
+            if (dialog.forServer && dialog.serverMods.state === "done")
+                picker.setGroups(["players"], false)
+        }
     }
 
     Connections {
@@ -353,9 +386,50 @@ Dialog {
             checked: dialog.optionalFiles
             onToggled: dialog.optionalFiles = checked
         }
+        Column {
+            visible: dialog.instance !== null && dialog.instance.loader.length > 0 && dialog.instance.loader !== "Vanilla"
+            width: parent.width
+            spacing: 3
+
+            CheckBox {
+                id: server
+                objectName: "exportServer"
+                visible: dialog.format !== "mrpack"
+                width: Math.min(implicitWidth, parent.width)
+                enabled: !dialog.busy
+                text: qsTr("For a server: leave out what only players need")
+                onToggled: dialog.sortForServer()
+            }
+            Label {
+                objectName: "exportServerNote"
+                visible: text.length > 0
+                x: server.visible ? server.indicator.width + server.spacing : 0
+                width: parent.width - x
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+                text: {
+                    if (dialog.format === "mrpack")
+                        return qsTr("Mods that only players need are marked, so a server that installs this pack skips them.")
+                    if (!server.checked)
+                        return ""
+                    if (dialog.serverMods.state === "reading")
+                        return qsTr("Reading the mods")
+                    const left = dialog.serverMods.left || []
+                    const unsure = dialog.serverMods.unsure || []
+                    const parts = [left.length > 0 ? qsTr("%Ln mods stay out: %1.", "", left.length).arg(dialog.named(left)) : qsTr("No mod says that only players need it."),
+                                   qsTr("Resource packs and shaders stay out too.")]
+                    if (unsure.length > 0)
+                        parts.push(qsTr("Not certain, so they stay in: %1. If the server doesn't start, try it without them.").arg(dialog.named(unsure)))
+                    return parts.join("\n")
+                }
+            }
+        }
         Label {
             width: parent.width
-            text: qsTr("Mods, resource packs, shaders and configs are included too. Logs, crash reports and caches aren't.")
+            text: dialog.forServer ? qsTr("The other mods and the configs are included. Logs, crash reports and caches aren't.") : qsTr("Mods, resource packs, shaders and configs are included too. Logs, crash reports and caches aren't.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap

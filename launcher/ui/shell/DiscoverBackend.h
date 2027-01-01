@@ -222,6 +222,9 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_INVOKABLE QVariantMap packContents(const QString& projectId, const QString& versionId);
     // Reads again what is inside the open pack, when that failed.
     Q_INVOKABLE void retryPackContents();
+    // The file an install would take here, to look into before there is one: { url, size, number, gameVersion, loader }.
+    // Empty while the versions aren't known, and when its author keeps the file to the site.
+    Q_INVOKABLE QVariantMap fileToLookInto(const QString& projectId, const QString& instanceId) const;
     // Opens Discover on the project an installed file came from, with its instance
     // as the place installs go; the web page when the file cannot be traced.
     Q_INVOKABLE void openInstalled(const QString& instanceId, const QString& fileName, const QString& link);

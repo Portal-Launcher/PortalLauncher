@@ -6486,6 +6486,14 @@ Are you sure?</source>
         <source>Repository not found</source>
         <translation>リポジトリが見つかりません</translation>
     </message>
+    <message>
+        <source>Items</source>
+        <translation>アイテム</translation>
+    </message>
+    <message>
+        <source>From %1 for Minecraft %2</source>
+        <translation>%1（Minecraft %2 用）より</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -10645,6 +10653,44 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>Choose where to save</source>
         <translation>保存先を選択</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1ほか%2件</translation>
+    </message>
+    <message>
+        <source>For a server: leave out what only players need</source>
+        <translation>サーバー用: プレイヤーだけに必要なものを除く</translation>
+    </message>
+    <message>
+        <source>Mods that only players need are marked, so a server that installs this pack skips them.</source>
+        <translation>プレイヤーだけに必要なModには印が付き、このパックを入れるサーバーはそれらを飛ばします。</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>Modを読み込み中</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods stay out: %1.</source>
+        <translation>
+            <numerusform>%Ln 個のModを除きます: %1。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod says that only players need it.</source>
+        <translation>プレイヤーだけに必要だとするModはありません。</translation>
+    </message>
+    <message>
+        <source>Resource packs and shaders stay out too.</source>
+        <translation>リソースパックとシェーダーも除きます。</translation>
+    </message>
+    <message>
+        <source>Not certain, so they stay in: %1. If the server doesn&apos;t start, try it without them.</source>
+        <translation>はっきりしないため残します: %1。サーバーが起動しないときは、これらなしで試してください。</translation>
+    </message>
+    <message>
+        <source>The other mods and the configs are included. Logs, crash reports and caches aren&apos;t.</source>
+        <translation>ほかのModと設定は含まれます。ログ、クラッシュレポート、キャッシュは含まれません。</translation>
     </message>
 </context>
 <context>
@@ -20752,6 +20798,40 @@ Pack update available: %1</source>
         <source>Show more</source>
         <translation>もっと見る</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off since the move to Minecraft %1</source>
+        <translation>
+            <numerusform>Minecraft %1 への移行後、%Ln 個のModがオフです</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Moved from Minecraft %1 to %2</source>
+        <translation>Minecraft %1 から %2 へ移行しました</translation>
+    </message>
+    <message>
+        <source>If something doesn&apos;t work, you can go back. World backups are in the Worlds tab.</source>
+        <translation>うまく動かないときは元に戻せます。ワールドのバックアップはワールドタブにあります。</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more. They had no version for it yet.</source>
+        <translation>%1、ほか %2 個。対応版がまだありませんでした。</translation>
+    </message>
+    <message>
+        <source>%1. They had no version for it yet.</source>
+        <translation>%1。対応版がまだありませんでした。</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>もう一度確認</translation>
+    </message>
+    <message>
+        <source>Go back to %1</source>
+        <translation>%1に戻す</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隠す</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20898,6 +20978,18 @@ Pack update available: %1</source>
     <message>
         <source>Recipes</source>
         <translation>レシピ</translation>
+    </message>
+    <message>
+        <source>Go back to Minecraft %1?</source>
+        <translation>Minecraft %1 に戻しますか？</translation>
+    </message>
+    <message>
+        <source>The mods and settings from before the change come back. Worlds you have opened in %1 can&apos;t be opened in %2 any more. Their backups from before the change are in the Worlds tab.</source>
+        <translation>変更前のModと設定が戻ります。%1 で開いたワールドは %2 では開けません。変更前のバックアップはワールドタブにあります。</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>戻る</translation>
     </message>
 </context>
 <context>
@@ -22379,6 +22471,28 @@ Pack update available: %1</source>
     <message>
         <source>Restart the game</source>
         <translation>ゲームを再起動</translation>
+    </message>
+    <message>
+        <source>Before either changes, you see which mods have a version for it and what happens to your worlds.</source>
+        <translation>どちらを変える前にも、対応版のあるModとワールドがどうなるかを確認できます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods wait for a version for Minecraft %1</source>
+        <translation>
+            <numerusform>%Ln 個のModがMinecraft %1 対応版を待っています</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They were switched off when the version changed: %1</source>
+        <translation>バージョン変更時にオフになりました: %1</translation>
+    </message>
+    <message>
+        <source> and %1 more</source>
+        <translation> ほか%1件</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>もう一度確認</translation>
     </message>
 </context>
 <context>
@@ -69027,6 +69141,789 @@ Please set up your account according to %1.</source>
     <message>
         <source>Any of these fits</source>
         <translation>どれでも使えます</translation>
+    </message>
+    <message>
+        <source>Looking into a mod</source>
+        <translation>Modの中身を確認中</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceMoveDialog</name>
+    <message>
+        <source>There is no connection to Modrinth and CurseForge, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>ModrinthとCurseForgeにつながらないため、どのModに対応版があるか分かりません。</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>Modサイトから、しばらくアクセスを控えるよう求められています。数分後にもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The mod sites don&apos;t answer right now, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>Modサイトが応答しないため、どのModに対応版があるか分かりません。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to download yourself</source>
+        <translation>
+            <numerusform>自分でダウンロードするもの: %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The author only allows downloads from the page. Get the file there, then press Check downloads. Without it the mod is switched off.</source>
+        <translation>作者はページからのダウンロードだけを許可しています。そこでファイルを入手し、「ダウンロードを確認」を押してください。ない場合、Modはオフになります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: they don&apos;t work with the others</source>
+        <translation>
+            <numerusform>オフ %Ln 個: ほかのModと一緒に動きません</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: a mod they need has no version yet</source>
+        <translation>
+            <numerusform>オフ %Ln 個: 必要なModの対応版がまだありません</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: no version yet</source>
+        <translation>
+            <numerusform>オフ %Ln 個: 対応版がまだありません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files stay in the instance. Portal can look for them again later.</source>
+        <translation>ファイルはインスタンスに残ります。あとでPortalがもう一度探せます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln not certain</source>
+        <translation>
+            <numerusform>不明 %Ln 個</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge knows these files. They stay switched on. If the game doesn&apos;t start, try without them first.</source>
+        <translation>ModrinthにもCurseForgeにもないファイルです。オンのまま残ります。ゲームが起動しないときは、まずこれらなしで試してください。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln come along</source>
+        <translation>
+            <numerusform>追加 %Ln 個</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The new versions need them.</source>
+        <translation>新しいバージョンに必要です。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln get a new version</source>
+        <translation>
+            <numerusform>新しいバージョンになるもの: %Ln</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln were off already and have no version</source>
+        <translation>
+            <numerusform>もともとオフで対応版なし: %Ln</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln already fit</source>
+        <translation>
+            <numerusform>そのままで合うもの: %Ln</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln packs stay as they are</source>
+        <translation>
+            <numerusform>そのまま残るパック: %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>There is no version of them marked for this Minecraft. Many still work. The game warns about the ones it doubts.</source>
+        <translation>このMinecraft向けと示された版はありません。多くはそのまま動きます。疑わしいものはゲームが警告します。</translation>
+    </message>
+    <message>
+        <source>Making the copy for %1</source>
+        <translation>%1 用のコピーを作成中</translation>
+    </message>
+    <message>
+        <source>Changing to %1</source>
+        <translation>%1 に変更中</translation>
+    </message>
+    <message>
+        <source>Ready on Minecraft %1</source>
+        <translation>Minecraft %1 で準備完了</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>中止しました</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>うまくいきませんでした</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1 を Minecraft %2 へ</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1～%2</translation>
+    </message>
+    <message>
+        <source>Minecraft version and loader</source>
+        <translation>Minecraftのバージョンとローダー</translation>
+    </message>
+    <message>
+        <source>%1 with %2</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>%1 is on %2. Nothing changes before you have seen what happens to its mods and worlds.</source>
+        <translation>%1 は %2 です。Modとワールドがどうなるかを確認するまで、何も変わりません。</translation>
+    </message>
+    <message>
+        <source>%1 is on %2.</source>
+        <translation>%1 は %2 です。</translation>
+    </message>
+    <message>
+        <source>Mod loader</source>
+        <translation>Modローダー</translation>
+    </message>
+    <message>
+        <source>No loader</source>
+        <translation>ローダーなし</translation>
+    </message>
+    <message>
+        <source>Without %1 the game loads no mods.</source>
+        <translation>%1 がないと、ゲームはModを読み込みません。</translation>
+    </message>
+    <message>
+        <source>Mods made for %1 need a version for %2. Portal looks for one of each.</source>
+        <translation>%1 用のModには %2 用の版が必要です。Portalがそれぞれ探します。</translation>
+    </message>
+    <message>
+        <source>Minecraft version</source>
+        <translation>Minecraftのバージョン</translation>
+    </message>
+    <message>
+        <source>Find a version</source>
+        <translation>バージョンを検索</translation>
+    </message>
+    <message>
+        <source>%1 (now)</source>
+        <translation>%1（現在）</translation>
+    </message>
+    <message>
+        <source>%1 (snapshot)</source>
+        <translation>%1（スナップショット）</translation>
+    </message>
+    <message>
+        <source>%1 (old)</source>
+        <translation>%1（旧）</translation>
+    </message>
+    <message>
+        <source>%1 version</source>
+        <translation>%1のバージョン</translation>
+    </message>
+    <message>
+        <source>%1 (recommended)</source>
+        <translation>%1（推奨）</translation>
+    </message>
+    <message>
+        <source>Loader version</source>
+        <translation>ローダーのバージョン</translation>
+    </message>
+    <message>
+        <source>Snapshots and old versions</source>
+        <translation>スナップショットと古いバージョン</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>Modを読み込み中</translation>
+    </message>
+    <message numerus="yes">
+        <source>How many of its %Ln mods are ready for each version</source>
+        <translation>
+            <numerusform>%Ln 個のModのうち、各バージョンに対応している数</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Loading versions</source>
+        <translation>バージョンを読み込み中</translation>
+    </message>
+    <message>
+        <source>Could not load versions</source>
+        <translation>バージョンを読み込めませんでした</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>Minecraft %1, %2 of %3 mods ready</source>
+        <translation>Minecraft %1、%3 個中 %2 個のModが対応</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Most mods</source>
+        <translation>最多のMod</translation>
+    </message>
+    <message>
+        <source>Older</source>
+        <translation>以前のもの</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are on neither site and are not counted.</source>
+        <translation>
+            <numerusform>%Ln 個のModはどちらのサイトにもなく、数えていません。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Looking for a version of each mod</source>
+        <translation>各Modの対応版を探しています</translation>
+    </message>
+    <message numerus="yes">
+        <source>All %Ln mods work on it</source>
+        <translation>
+            <numerusform>%Ln 個すべてのModが動きます</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 of %2 mods stay switched on</source>
+        <translation>%2 個中 %1 個のModがオンのままです</translation>
+    </message>
+    <message>
+        <source>%1 to download.</source>
+        <translation>ダウンロード: %1。</translation>
+    </message>
+    <message>
+        <source>It runs on %1 %2.</source>
+        <translation>%1 %2 で動きます。</translation>
+    </message>
+    <message>
+        <source>This instance follows a pack, and the pack sets its versions. The copy is on its own: it no longer gets updates of the pack.</source>
+        <translation>このインスタンスはパックに従い、バージョンはパックが決めます。コピーは独立し、パックの更新を受け取らなくなります。</translation>
+    </message>
+    <message>
+        <source>This instance follows a friend&apos;s shared pack. The copy is on its own and no longer gets their updates.</source>
+        <translation>このインスタンスはフレンドの共有パックに従っています。コピーは独立し、その更新を受け取らなくなります。</translation>
+    </message>
+    <message>
+        <source>Make a copy</source>
+        <translation>コピーを作る</translation>
+    </message>
+    <message>
+        <source>Change this instance</source>
+        <translation>このインスタンスを変更</translation>
+    </message>
+    <message>
+        <source>This instance itself changes. Its worlds are backed up, and the old mods are kept so that you can go back.</source>
+        <translation>このインスタンス自体が変わります。ワールドはバックアップされ、元に戻せるよう古いModも残します。</translation>
+    </message>
+    <message>
+        <source>This instance stays as it is, and you can keep playing it.</source>
+        <translation>このインスタンスはそのまま残り、引き続き遊べます。</translation>
+    </message>
+    <message>
+        <source>Name of the copy</source>
+        <translation>コピーの名前</translation>
+    </message>
+    <message>
+        <source>Worlds</source>
+        <translation>ワールド</translation>
+    </message>
+    <message>
+        <source>Each world gets a backup first. Once the newer Minecraft has opened a world, the older one can&apos;t open it any more.</source>
+        <translation>まず各ワールドをバックアップします。新しいMinecraftで開いたワールドは、古い方では開けなくなります。</translation>
+    </message>
+    <message>
+        <source>The copy gets worlds of its own. Yours stay in this instance and keep working here.</source>
+        <translation>コピーは自分のワールドを持ちます。元のワールドはこのインスタンスに残り、ここで引き続き使えます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln worlds were played in a newer Minecraft than %1, which can&apos;t open them. They stay here and don&apos;t come along: %2.</source>
+        <translation>
+            <numerusform>%Ln 個のワールドは %1 より新しいMinecraftで遊ばれ、%1 では開けません。ここに残り、移りません: %2。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln worlds too</source>
+        <translation>
+            <numerusform>%Ln 個のワールドもコピー</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reading what the worlds have from the mods that are switched off, %1%</source>
+        <translation>オフになるModのものがワールドにあるか調べています、%1%</translation>
+    </message>
+    <message>
+        <source>Parts of the worlds could not be read, so Portal can&apos;t say what they have from the mods that are switched off.</source>
+        <translation>ワールドの一部を読めなかったため、オフになるModのものがあるか分かりません。</translation>
+    </message>
+    <message>
+        <source>The worlds have nothing in them from the mods that are switched off.</source>
+        <translation>オフになるModのものはワールドにありません。</translation>
+    </message>
+    <message>
+        <source>%1 loses what these mods put in it:</source>
+        <translation>%1 から、次のModが置いたものが失われます:</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
+    </message>
+    <message>
+        <source>%1 (switched off now)</source>
+        <translation>%1（現在オフ）</translation>
+    </message>
+    <message>
+        <source>Open page</source>
+        <translation>ページを開く</translation>
+    </message>
+    <message>
+        <source>Open the page of %1</source>
+        <translation>%1のページを開く</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>あと%Ln件を表示</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Check downloads</source>
+        <translation>ダウンロードを確認</translation>
+    </message>
+    <message>
+        <source>Getting ready</source>
+        <translation>準備中</translation>
+    </message>
+    <message>
+        <source>You can close this window. It goes on, and the activity list shows how far it is.</source>
+        <translation>このウィンドウは閉じてもかまいません。処理は続き、進み具合はアクティビティ一覧に出ます。</translation>
+    </message>
+    <message>
+        <source>No copy was made, and this instance is as it was.</source>
+        <translation>コピーは作られず、このインスタンスは元のままです。</translation>
+    </message>
+    <message>
+        <source>This instance is as it was.</source>
+        <translation>このインスタンスは元のままです。</translation>
+    </message>
+    <message>
+        <source>The copy is in your library. Start it once before you throw anything away here.</source>
+        <translation>コピーはライブラリにあります。ここで何かを消す前に、一度起動してみてください。</translation>
+    </message>
+    <message>
+        <source>Start it once to see that everything works. You can go back from the Overview tab.</source>
+        <translation>一度起動して、すべて動くか確かめてください。概要タブから元に戻せます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off</source>
+        <translation>
+            <numerusform>%Ln 個のModがオフです</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The Overview tab of the instance can look for them again later.</source>
+        <translation>あとでインスタンスの概要タブからもう一度探せます。</translation>
+    </message>
+    <message>
+        <source>Checking that the new versions work together</source>
+        <translation>新しいバージョン同士が一緒に動くか確認中</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version can&apos;t change while Minecraft is open.</source>
+        <translation>先にゲームを閉じてください。Minecraftが開いている間はバージョンを変えられません。</translation>
+    </message>
+    <message>
+        <source>Other version</source>
+        <translation>別のバージョン</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>中止</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>See what happens</source>
+        <translation>どうなるか見る</translation>
+    </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>%1に変更</translation>
+    </message>
+    <message>
+        <source>Install %1</source>
+        <translation>%1をインストール</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>適用</translation>
+    </message>
+    <message>
+        <source>Make the copy</source>
+        <translation>コピーを作成</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Open the copy</source>
+        <translation>コピーを開く</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveBack</name>
+    <message>
+        <source>A mod could not be taken out again: another program has it open. Close it, then try again.</source>
+        <translation>Modを取り除けませんでした。別のプログラムが開いています。閉じてからもう一度試してください。</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveCopy</name>
+    <message>
+        <source>Checking that there is room</source>
+        <translation>空き容量を確認中</translation>
+    </message>
+    <message>
+        <source>The folder %1 is a link to somewhere else, and what is in it could not be copied.</source>
+        <translation>フォルダー %1 は別の場所へのリンクで、中身をコピーできませんでした。</translation>
+    </message>
+    <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>新しい起動構成に書き込めませんでした。ドライブに空き容量があるか確認し、もう一度お試しください。</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveHere</name>
+    <message>
+        <source>Nothing can be written beside the instance. Check that the drive has room, then try again.</source>
+        <translation>インスタンスの隣に書き込めません。ドライブの空きを確認して、もう一度試してください。</translation>
+    </message>
+    <message>
+        <source>Backing up the worlds</source>
+        <translation>ワールドをバックアップ中</translation>
+    </message>
+    <message>
+        <source>%1 could not be backed up, so nothing was changed. %2</source>
+        <translation>%1 をバックアップできなかったため、何も変更していません。%2</translation>
+    </message>
+    <message>
+        <source>Minecraft %1 to %2</source>
+        <translation>Minecraft %1 から %2</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveLook</name>
+    <message>
+        <source>It does not start beside %1.</source>
+        <translation>%1 と一緒には起動しません。</translation>
+    </message>
+    <message>
+        <source>It needs %1 %2.</source>
+        <translation>%1 %2 が必要です。</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::Remake</name>
+    <message>
+        <source>This needs %1, and the drive has %2 left. Free some space, then try again. Nothing was changed.</source>
+        <translation>%1 必要ですが、ドライブの空きは %2 です。空きを作ってもう一度試してください。何も変更していません。</translation>
+    </message>
+    <message>
+        <source>Only you can download it, from its own page.</source>
+        <translation>ダウンロードできるのはあなただけです。専用ページから入手してください。</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>必要なModに、まだ対応版がありません。</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>必要な %1 に、まだ対応版がありません。</translation>
+    </message>
+    <message>
+        <source>Setting it to Minecraft %1</source>
+        <translation>Minecraft %1 に設定中</translation>
+    </message>
+    <message>
+        <source>What the instance is made of (mmc-pack.json) cannot be read.</source>
+        <translation>起動構成の構成情報（mmc-pack.json）を読み込めません。</translation>
+    </message>
+    <message>
+        <source>%1 is edited by hand in this instance, so its version cannot change. Revert it in the component list under Settings first.</source>
+        <translation>%1 はこのインスタンスで手動編集されているため、バージョンを変えられません。先に設定のコンポーネント一覧で元に戻してください。</translation>
+    </message>
+    <message>
+        <source>The details of Minecraft %1 could not be fetched. Check your connection, then try again. Nothing was changed.</source>
+        <translation>Minecraft %1 の情報を取得できませんでした。接続を確認して、もう一度試してください。何も変更していません。</translation>
+    </message>
+    <message>
+        <source>Downloading the new versions</source>
+        <translation>新しいバージョンをダウンロード中</translation>
+    </message>
+    <message>
+        <source>%1 is needed by another mod and its site does not hand it out. Nothing was changed.</source>
+        <translation>別のModに %1 が必要ですが、サイトが配布していません。何も変更していません。</translation>
+    </message>
+    <message>
+        <source>%1 could not be switched off: another program has it open. Nothing was changed.</source>
+        <translation>%1 をオフにできませんでした。別のプログラムが開いています。何も変更していません。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceMove</name>
+    <message>
+        <source>Nothing new in your downloads</source>
+        <translation>ダウンロードに新しいものはありません</translation>
+    </message>
+    <message>
+        <source>Get the file from its page first. Portal looks in the downloads folder that is set in Settings.</source>
+        <translation>先にページからファイルを入手してください。Portalは設定で指定したダウンロードフォルダーを調べます。</translation>
+    </message>
+    <message>
+        <source>There is a version, and its author only lets you download it from the page itself.</source>
+        <translation>対応版はありますが、作者はページからのダウンロードだけを許可しています。</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>必要なModに、まだ対応版がありません。</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>必要な %1 に、まだ対応版がありません。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Needed by %1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 ほか %Ln 個に必要</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Needed by %1</source>
+        <translation>%1 に必要</translation>
+    </message>
+    <message>
+        <source>Nothing was changed</source>
+        <translation>何も変更していません</translation>
+    </message>
+    <message>
+        <source>Portal could not look</source>
+        <translation>Portalは調べられませんでした</translation>
+    </message>
+    <message>
+        <source>There is no connection to the mod sites.</source>
+        <translation>Modサイトに接続できません。</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>Modサイトから、しばらくアクセスを控えるよう求められています。数分後にもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The mod sites do not answer right now.</source>
+        <translation>今はModサイトが応答しません。</translation>
+    </message>
+    <message>
+        <source>Nothing new yet</source>
+        <translation>まだ新しいものはありません</translation>
+    </message>
+    <message>
+        <source>None of the mods that are waiting has a version for Minecraft %1.</source>
+        <translation>待っているModに Minecraft %1 対応版はまだありません。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::MoveJobs</name>
+    <message>
+        <source>The instance is no longer there.</source>
+        <translation>インスタンスはもうありません。</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version cannot change while Minecraft is open.</source>
+        <translation>先にゲームを閉じてください。Minecraftが開いている間はバージョンを変えられません。</translation>
+    </message>
+    <message>
+        <source>Making %1</source>
+        <translation>%1 を作成中</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1 を Minecraft %2 へ</translation>
+    </message>
+    <message>
+        <source>%1 back to Minecraft %2</source>
+        <translation>%1 を Minecraft %2 に戻す</translation>
+    </message>
+    <message>
+        <source>%1 is on Minecraft %2 again</source>
+        <translation>%1 は Minecraft %2 に戻りました</translation>
+    </message>
+    <message>
+        <source>Its mods are the ones from before.</source>
+        <translation>Modは以前のものです。</translation>
+    </message>
+    <message>
+        <source>The mods %1 was waiting for</source>
+        <translation>%1 が待っていたMod</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are back on</source>
+        <translation>
+            <numerusform>%Ln 個のModが再びオンになりました</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln still have no version for this.</source>
+        <translation>
+            <numerusform>%Ln 個はまだ対応版がありません。</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RecipeBrowser</name>
+    <message>
+        <source>Looking inside</source>
+        <translation>中身を確認中</translation>
+    </message>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>レシピを読み込み中</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%2個中%1個のファイル</translation>
+    </message>
+    <message>
+        <source>Can&apos;t look inside</source>
+        <translation>中身を確認できません</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>調べられるレシピがありません</translation>
+    </message>
+    <message>
+        <source>No items</source>
+        <translation>アイテムなし</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>レシピはまだありません</translation>
+    </message>
+    <message>
+        <source>The file could not be read from its site. It can still be installed.</source>
+        <translation>サイトからファイルを読めませんでした。インストールはできます。</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>レシピはMinecraft 1.13から調べられます。古いバージョンは別の形で持っています。</translation>
+    </message>
+    <message>
+        <source>This version adds no items and no recipes.</source>
+        <translation>このバージョンはアイテムもレシピも追加しません。</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>ゲームのファイルがまだこのPCにありません。このインスタンスを初めて遊ぶときにダウンロードされます。</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>アイテムを検索</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>すべてのアイテム</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>アイテム</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>アイテムが見つかりません</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>別の言葉を試してください。「@create」のように書くと、そのModのものだけを表示します。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>レシピ%Ln件</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>ほか%Ln件は表示できません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>Portalが読めない独自の書き方でレシピを持つModがあります。</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own items have no pictures here until you have played once.</source>
+        <translation>Minecraft本来のアイテムの画像は、一度遊ぶまでここに出ません。</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>このインスタンスには%1があります。スクリプトがゲーム内でレシピを変えることがあり、ここには表示されません。</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>Minecraft自体のレシピは、このインスタンスを初めて遊ぶまで表示されません。</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>アイテムを選んでください</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, before you install anything.</source>
+        <translation>何もインストールせずに、作り方と使い道を見られます。</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>ゲームを起動せずに、作り方と使い道を見られます。</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>戻る</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>作り方</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>使い道</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>どのレシピにも使われません</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>これを作るレシピはありません</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>世界で見つけたり、生き物が落としたり、取引で手に入ったりするかもしれません。</translation>
     </message>
 </context>
 </TS>

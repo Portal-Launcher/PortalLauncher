@@ -87,6 +87,7 @@
 #include "RecipeLookup.h"
 #include "WorldSpaceBackend.h"
 #include "WorldTrialBackend.h"
+#include "MoveBackend.h"
 #include "UpdatesBackend.h"
 #include "WorldMove.h"
 #include "FavoritesBackend.h"
@@ -154,6 +155,7 @@ void registerBackend()
     SeedView::registerTypes(uri);
     RecipeLookup::registerTypes(uri);
     WorldTrialView::registerTypes(uri);
+    InstanceMove::registerTypes(uri);
     qmlRegisterType<InstancePackNotes>(uri, 1, 0, "InstancePackNotes");
     qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));

@@ -2121,6 +2121,24 @@ set(LAUNCHER_SOURCES
     updates/UpdateFacts.h
     updates/UpdateScan.cpp
     updates/UpdateScan.h
+    updates/KnownFiles.cpp
+    updates/KnownFiles.h
+    updates/TakeSteps.cpp
+    updates/TakeSteps.h
+    updates/TargetLook.cpp
+    updates/TargetLook.h
+    moveversion/MoveCounts.cpp
+    moveversion/MoveCounts.h
+    moveversion/MoveLook.cpp
+    moveversion/MoveLook.h
+    moveversion/MoveNote.cpp
+    moveversion/MoveNote.h
+    moveversion/MovePlan.cpp
+    moveversion/MovePlan.h
+    moveversion/MoveWork.cpp
+    moveversion/MoveWork.h
+    minecraft/ModSides.cpp
+    minecraft/ModSides.h
     updates/UpdateSwap.cpp
     updates/UpdateSwap.h
     updates/PackChange.cpp
@@ -2164,6 +2182,8 @@ set(LAUNCHER_SOURCES
     linkcheck/ZipWalk.h
     recipes/ItemPictures.cpp
     recipes/ItemPictures.h
+    recipes/JarPick.cpp
+    recipes/JarPick.h
     recipes/JarReader.cpp
     recipes/JarReader.h
     recipes/RecipeBook.cpp
@@ -2295,6 +2315,8 @@ set(LAUNCHER_SOURCES
     minecraft/GameOptions.h
     ui/shell/InstanceModSettings.cpp
     ui/shell/InstanceModSettings.h
+    ui/shell/MoveBackend.cpp
+    ui/shell/MoveBackend.h
     ui/shell/InstanceOptions.cpp
     ui/shell/InstanceOptions.h
 )
