@@ -84,6 +84,7 @@ T.Popup {
             Text {
                 anchors.centerIn: parent
                 text: cell.modelData
+                textFormat: Text.PlainText
                 font.family: Theme.fontUi
                 font.pixelSize: 20
             }

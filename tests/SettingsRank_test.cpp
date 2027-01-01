@@ -18,7 +18,7 @@ namespace {
 const QStringList kPanes = { "SettingsPaneGeneral.qml",     "SettingsPaneAppearance.qml", "SettingsPaneShortcuts.qml", "SettingsPaneMinecraft.qml",
                              "SettingsPanePerformance.qml", "SettingsPaneMods.qml",       "SettingsPaneFolders.qml",   "SettingsPaneStorage.qml",
                              "SettingsPaneNetwork.qml",     "SettingsPanePortal.qml",     "SettingsPaneSync.qml",      "SettingsPanePrivacy.qml",
-                             "SettingsPaneAbout.qml" };
+                             "SettingsPaneExperimental.qml", "SettingsPaneAbout.qml" };
 
 struct Row {
     int pane = 0;
@@ -309,8 +309,8 @@ class SettingsRankTest : public QObject {
             const QString source = QString::fromUtf8(file.readAll());
             qsizetype written = 0;
             for (auto it = rowStart.globalMatch(source); it.hasNext();) {
-                // A line of Storage's list of instances is an instance, not a setting.
-                if (it.next().captured(1) != QLatin1String("SettingsStorageRow"))
+                // A line of a list (Storage's instances, the backups of each world) is one of those, not a setting.
+                if (const QString kind = it.next().captured(1); kind != QLatin1String("SettingsStorageRow") && kind != QLatin1String("SettingsSpaceRow"))
                     written++;
             }
             // The index here is Windows' own: a row that only another system has is not in it (paneRows).
