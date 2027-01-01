@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PlayersFiles.h"
 
+#include <QCborMap>
+#include <QCborValue>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDebug>
@@ -17,6 +19,7 @@
 
 #include "FileSystem.h"
 #include "KeptFile.h"
+#include "SettingsMerge.h"
 
 namespace PlayersFiles {
 
@@ -25,6 +28,7 @@ const char* const OldFolder = "old-settings";
 namespace {
 
 const QString ListFile = QStringLiteral("pack-files.json");
+const QString CopiesFile = QStringLiteral("pack-settings.dat");
 const QString Off = QStringLiteral(".disabled");
 // Settings are small. What is bigger is content, and that is the pack's.
 constexpr qint64 Biggest = 4 * 1024 * 1024;
@@ -79,6 +83,27 @@ void writeList(const QString& root, const QJsonObject& files)
         qWarning() << "What the pack in" << root << "brings could not be written down:" << why;
 }
 
+// The pack's settings themselves. They shrink to next to nothing, and without them nobody can say which value in a file
+// is the player's.
+void writeCopies(const QString& root, const QCborMap& copies)
+{
+    if (const QString why = KeptFile::save(QDir(root).filePath(CopiesFile), qCompress(copies.toCborValue().toCbor())); !why.isEmpty())
+        qWarning() << "The settings the pack in" << root << "brings could not be copied:" << why;
+}
+
+QCborMap copied(const QString& root)
+{
+    KeptFile::State state{};
+    const auto bytes = KeptFile::bytesOf(QDir(root).filePath(CopiesFile), &state);
+    return bytes && !bytes->isEmpty() ? QCborValue::fromCbor(qUncompress(*bytes)).toMap() : QCborMap();
+}
+
+QByteArray contentsOf(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
 QString keyOf(const QByteArray& line)
 {
     return QString::fromLatin1(line.left(line.indexOf(':')).trimmed());
@@ -111,14 +136,19 @@ void record(const QString& root, const QString& game)
 {
     const QDir folder(QDir(root).filePath(game));
     QJsonObject files;
+    QCborMap copies;
     for (const QString& path : filesUnder(folder.path())) {
         const QString full = folder.filePath(path);
-        if (!isSettings(path, QFileInfo(full).size()))
+        const qint64 size = QFileInfo(full).size();
+        if (!isSettings(path, size))
             continue;
         if (const QByteArray sum = sumOf(full); !sum.isEmpty())
             files.insert(path, QString::fromLatin1(sum));
+        if (SettingsMerge::reads(path, size))
+            copies.insert(path, contentsOf(full));
     }
     writeList(root, files);
+    writeCopies(root, copies);
 }
 
 bool counts(const QString& path, qint64 size)
@@ -131,11 +161,15 @@ void recordLate(const QString& root, const QHash<QString, QByteArray>& contents)
     if (QFileInfo::exists(QDir(root).filePath(ListFile)))
         return;
     QJsonObject files;
+    QCborMap copies;
     for (auto it = contents.constBegin(); it != contents.constEnd(); ++it) {
         if (isSettings(it.key(), it.value().size()))
             files.insert(it.key(), QString::fromLatin1(QCryptographicHash::hash(it.value(), QCryptographicHash::Sha1).toHex()));
+        if (SettingsMerge::reads(it.key(), it.value().size()))
+            copies.insert(it.key(), it.value());
     }
     writeList(root, files);
+    writeCopies(root, copies);
 }
 
 std::optional<QString> keep(const QString& live, const QStringList& paths)
@@ -165,6 +199,8 @@ Decision decide(const QString& live, const QString& staged, const QString& game,
     const QDir stagedGame(QDir(staged).filePath(game));
     const QString prefix = game + QLatin1Char('/');
     const QHash<QString, QByteArray> brought = recorded(live);
+    // Only read when there is a file that both have changed.
+    std::optional<QCborMap> copies;
 
     const QStringList incoming = filesUnder(stagedGame.path());
     QSet<QString> comes(incoming.begin(), incoming.end());
@@ -216,10 +252,23 @@ Decision decide(const QString& live, const QString& staged, const QString& game,
         const QByteArray before = brought.value(path);
         if (!before.isEmpty() && mine == before)
             continue;  // as the pack brought it
-        if (arrives && !before.isEmpty() && theirs == before)
+        if (arrives && !before.isEmpty() && theirs == before) {
             decision.stays.insert(prefix + path);
-        else
-            decision.keepOld.append(prefix + path);
+            continue;
+        }
+        if (arrives && !before.isEmpty() && !mine.isEmpty() && SettingsMerge::reads(path, here.size())) {
+            if (!copies)
+                copies = copied(live);
+            const QByteArray packs = copies->value(path).toByteArray();
+            if (QCryptographicHash::hash(packs, QCryptographicHash::Sha1).toHex() == before) {
+                const QString to = stagedGame.filePath(path);
+                const QByteArray fresh = contentsOf(to);
+                const auto merged = SettingsMerge::merge(path, packs, contentsOf(here.filePath()), fresh);
+                if (merged && (merged->text == fresh || KeptFile::save(to, merged->text).isEmpty()) && merged->whole)
+                    continue;
+            }
+        }
+        decision.keepOld.append(prefix + path);
     }
     return decision;
 }
