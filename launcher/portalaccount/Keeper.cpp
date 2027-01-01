@@ -3832,15 +3832,15 @@ void Keeper::keepAsOwn(const QString& world)
         settleSoon();
         return;
     }
-    // Not to be seen right now is not the same as nothing.
-    if (!one->drive->found || (!one->drive->newest && one->drive->unread)) {
-        one->problem = one->drive->found ? QCoreApplication::translate("WorldKeep", "That state of the world isn't on this PC.") : tr("The instance isn't there any more.");
+    if (!one->drive->found) {
+        one->problem = tr("The instance isn't there any more.");
         one->looking = true;
         touched();
         return settleSoon();
     }
-    // Without the newest one nothing is made of it and nothing goes: it may only be held for a moment.
-    if (one->drive->closed > (one->drive->newest ? one->drive->newest->list.number : 0)) {
+    // Without the newest one nothing is made of it and nothing goes: it may only be held for a moment. Not to be seen right
+    // now is not the same as nothing, so it is asked again too.
+    if ((!one->drive->newest && one->drive->unread) || one->drive->closed > (one->drive->newest ? one->drive->newest->list.number : 0)) {
         later(one, tr("The newest save couldn't be read. Portal keeps trying."));
         QTimer::singleShot(static_cast<int>(std::max<qint64>(0, one->notBefore - nowMs())) + 400, this, [this, world] { keepAsOwn(world); });
         return;

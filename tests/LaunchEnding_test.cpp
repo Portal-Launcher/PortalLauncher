@@ -64,8 +64,10 @@ struct Counting {
     std::unique_ptr<Portal::Home::SessionRecorder> recorder;
     BaseInstance* instance;
 
-    explicit Counting(Rig& rig) : instance(rig.instance.get())
+    // `later`: how long after the first one Portal is opened
+    explicit Counting(Rig& rig, qint64 later = 0) : instance(rig.instance.get())
     {
+        now.wall += later;
         recorder = std::make_unique<Portal::Home::SessionRecorder>(rig.root.filePath("portal-sessions.json"));
         recorder->setClock([this] { return now; });
         recorder->watch(instance);
@@ -296,7 +298,8 @@ class LaunchEndingTest : public QObject {
 
         process.kill();
         QVERIFY(process.waitForFinished());
-        QTRY_VERIFY_WITH_TIMEOUT(QFile::remove(said), 10000);
+        // Asked once more after it went well, so a file that is gone counts too.
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::remove(said) || !QFile::exists(said), 10000);
         QCOMPARE(process.state(), LoggedProcess::Aborted);
     }
 #endif
@@ -462,7 +465,7 @@ class LaunchEndingTest : public QObject {
         const QByteArray left = marks.readAll();
         marks.close();
         {
-            Counting second(rig);
+            Counting second(rig, 20 * 60'000);
             QCOMPARE(second.total(), qint64(700));
             QCOMPARE(second.last(), qint64(600));
             QCOMPARE(second.sessions().size(), 1);
@@ -474,7 +477,7 @@ class LaunchEndingTest : public QObject {
         QVERIFY(marks.open(QIODevice::WriteOnly));
         marks.write(left);
         marks.close();
-        Counting third(rig);
+        Counting third(rig, 30 * 60'000);
         QCOMPARE(third.total(), qint64(700));
         QCOMPARE(third.sessions().size(), 1);
     }
