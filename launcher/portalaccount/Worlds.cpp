@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
 #include <utility>
 
 #include "Application.h"
@@ -19,6 +20,8 @@
 #include "PrivateServers.h"
 #include "Service.h"
 #include "SharedWorld.h"
+#include "VoiceWay.h"
+#include "launch/LaunchTask.h"
 #include "minecraft/AgentWorld.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
@@ -194,6 +197,8 @@ Worlds::Worlds(QObject* parent) : QObject(parent), m_awake(new StayAwake(this))
     connect(Keeper::get(), &Keeper::changed, this, &Worlds::stayAwake);
     Service* service = Service::get();
     connect(service, &Service::heard, this, &Worlds::heard);
+    m_voice.setInterval(1000);
+    connect(&m_voice, &QTimer::timeout, this, &Worlds::tellVoicePorts);
     // The service forgets an open world with the line it was opened on.
     connect(service, &Service::lineChanged, this, [this] {
         const bool was = std::exchange(m_shown, false);
@@ -1040,6 +1045,7 @@ void Worlds::letIn(const QString& pass, const QString& who)
                 in->since.start();
                 if (in->talk)
                     in->talk->arrived();
+                tellVoicePorts();
                 emit hostingChanged();
             });
         });
@@ -1118,6 +1124,33 @@ void Worlds::tellMods()
         world.rules = rules.isEmpty() ? QString(kNoRules) : rules;
         return world;
     }));
+}
+
+// A voice chat mod opens its port with the world and can move to another one when friends come in, so it is looked
+// for again for as long as somebody is here.
+void Worlds::tellVoicePorts()
+{
+    const bool anybody = std::any_of(m_guests.begin(), m_guests.end(), [](const Guest& one) { return one.playing && one.link; });
+    auto* minecraft = anybody ? dynamic_cast<MinecraftInstance*>(APPLICATION->instances()->getInstanceById(m_here)) : nullptr;
+    LaunchTask* task = minecraft ? minecraft->getLaunchTask() : nullptr;
+    if (!task || !hasVoiceMod(minecraft->modsRoot())) {
+        m_voice.stop();
+        m_voiceSeen.clear();
+        return;
+    }
+    if (!m_voice.isActive())
+        m_voice.start();
+    const QPointer<AgentWorld> world = m_worlds.value(m_here);
+    // Other mods open one for a moment, to ask for an address. What is there twice in a row is there to stay.
+    const QList<quint16> open = udpPortsOf(task->pid());
+    QList<quint16> stays;
+    std::copy_if(open.begin(), open.end(), std::back_inserter(stays), [this](quint16 port) { return m_voiceSeen.contains(port); });
+    m_voiceSeen = open;
+    const QList<quint16> ports = voicePorts(stays, world ? world->port() : quint16(0));
+    for (const Guest& one : std::as_const(m_guests)) {
+        if (one.playing && one.link)
+            QMetaObject::invokeMethod(one.link, [link = one.link.data(), ports] { link->voiceAt(ports); }, Qt::QueuedConnection);
+    }
 }
 
 void Worlds::dropGuest(const QString& pass, bool tellThem, bool lost)

@@ -13,6 +13,7 @@
 #include <QThread>
 
 #include "Leaving.h"
+#include "VoiceWay.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -310,6 +311,7 @@ void PeerLink::worldAt(quint16) {}
 void PeerLink::doorOpen(quint16) {}
 void PeerLink::doorShut(quint16) {}
 void PeerLink::tell(const QList<QByteArray>&) {}
+void PeerLink::voiceAt(const QList<quint16>&) {}
 void PeerLink::hangUp()
 {
     end({});
@@ -342,6 +344,11 @@ constexpr int kMeasureEvery = 3 * 1000;
 constexpr int kDoorPatience = 10 * 1000;
 // A game has one connection, and one more for a moment when it looks at the server list.
 constexpr qsizetype kMostPipes = 8;
+// Voice that cannot go out at once is left out, and so is what nobody came to fetch: a second of it at most.
+constexpr size_t kVoiceBehind = 32 * 1024;
+constexpr qsizetype kVoiceWaiting = 200;
+// A mod that moves from port to port is not one that can be talked through, and words are few.
+constexpr int kVoiceWords = 16;
 
 // What the library says, for the log. It names the addresses of both PCs, and those belong in nobody's log: every word
 // with a digit or two colons in it goes, which leaves what kind of trouble it was.
@@ -670,6 +677,9 @@ struct PeerLink::Ear {
     PeerLink* link = nullptr;
     int heard = 0;
     bool shut = false;
+    // Voice that came and is not on the link's thread yet.
+    QList<QByteArray> voice;
+    bool voicePosted = false;
 };
 
 PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points)
@@ -703,6 +713,8 @@ PeerLink::~PeerLink()
     }
     if (m_control)
         m_control->resetCallbacks();
+    if (m_voice)
+        m_voice->resetCallbacks();
     if (m_peer)
         m_peer->resetCallbacks();
     qDeleteAll(m_pipes);
@@ -837,6 +849,8 @@ void PeerLink::listen(const std::shared_ptr<rtc::DataChannel>& channel)
                 if (shut) {
                     qCWarning(linkLog) << "the other side said something no launcher says";
                     link->end(QStringLiteral("lost"));
+                } else if (QList<quint16> ports; link->m_side == Side::Friend && readVoice(words, ports)) {
+                    link->friendVoice(ports);
                 } else if (!link->m_ended) {
                     emit link->told(words);
                 }
@@ -860,6 +874,92 @@ void PeerLink::tell(const QList<QByteArray>& words)
         // The channel closing under it is the link ending, which is said elsewhere.
         qCDebug(linkLog) << "tell:" << kindOf(error.what());
     }
+}
+
+// ---- voice chat
+
+bool PeerLink::friendIsIn() const
+{
+    return std::any_of(m_pipes.begin(), m_pipes.end(), [](const Pipe* pipe) { return pipe->isLogin() && pipe->attached(); });
+}
+
+void PeerLink::voiceAt(const QList<quint16>& ports)
+{
+    if (m_side != Side::Host || !m_up || m_ended || ports == m_voicePorts || m_voiceTold >= kVoiceWords)
+        return;
+    ++m_voiceTold;
+    m_voicePorts = ports;
+    if (m_voiceWay)
+        m_voiceWay->setPorts(ports);
+    tell({ tellVoice(ports) });
+}
+
+// Friend: the host's launcher knows about voice, or it would not have said so. An older one would take the channel for
+// a game.
+void PeerLink::friendVoice(const QList<quint16>& ports)
+{
+    if (m_ended || !m_up || !m_peer)
+        return;
+    if (!m_voice && !ports.isEmpty()) {
+        rtc::DataChannelInit how;
+        how.reliability.unordered = true;
+        how.reliability.maxRetransmits = 0;
+        try {
+            carryVoice(m_peer->createDataChannel("voice", how));
+        } catch (const std::exception& error) {
+            qCWarning(linkLog) << "voice:" << kindOf(error.what());
+            return;
+        }
+    }
+    if (!m_voiceWay)
+        return;
+    const QList<quint16> taken = m_voiceWay->setPorts(ports);
+    if (!taken.isEmpty())
+        qCWarning(linkLog) << "voice chat: another program on this PC has the port" << taken;
+    else if (!ports.isEmpty())
+        qCInfo(linkLog) << "voice chat goes through this link";
+}
+
+void PeerLink::carryVoice(const std::shared_ptr<rtc::DataChannel>& channel)
+{
+    m_voice = channel;
+    m_voiceWay = new VoiceWay(
+        m_side == Side::Host ? VoiceWay::End::Host : VoiceWay::End::Friend,
+        [channel](const QByteArray& packet) {
+            try {
+                if (channel->isOpen() && channel->bufferedAmount() < kVoiceBehind && static_cast<size_t>(packet.size()) <= channel->maxMessageSize())
+                    channel->send(reinterpret_cast<const rtc::byte*>(packet.constData()), static_cast<size_t>(packet.size()));
+            } catch (const std::exception& error) {
+                qCDebug(linkLog) << "voice:" << kindOf(error.what());
+            }
+        },
+        this);
+    channel->onMessage([ear = m_ear](rtc::message_variant data) {
+        const auto* bytes = std::get_if<rtc::binary>(&data);
+        if (!bytes)
+            return;
+        const QMutexLocker locker(&ear->lock);
+        if (!ear->link || ear->voice.size() >= kVoiceWaiting || bytes->size() > static_cast<size_t>(VoiceWay::kLongest) + 4)
+            return;
+        ear->voice.append(QByteArray(reinterpret_cast<const char*>(bytes->data()), static_cast<qsizetype>(bytes->size())));
+        if (!std::exchange(ear->voicePosted, true))
+            QMetaObject::invokeMethod(ear->link, &PeerLink::voiceCame, Qt::QueuedConnection);
+    });
+}
+
+void PeerLink::voiceCame()
+{
+    QList<QByteArray> came;
+    {
+        const QMutexLocker locker(&m_ear->lock);
+        came.swap(m_ear->voice);
+        m_ear->voicePosted = false;
+    }
+    // The port on the friend's PC takes anybody there, so nothing goes to the mod while their game is not in the world.
+    if (m_ended || !m_voiceWay || (m_side == Side::Host && !friendIsIn()))
+        return;
+    for (const QByteArray& packet : std::as_const(came))
+        m_voiceWay->take(packet);
 }
 
 void PeerLink::flushNotes()
@@ -967,6 +1067,16 @@ void PeerLink::opened(const std::shared_ptr<rtc::DataChannel>& channel)
         }
         m_control = channel;
         up();
+        return;
+    }
+    if (channel->label() == "voice") {
+        // Asked for by naming a port, and one of them.
+        if (m_voice || m_voicePorts.isEmpty()) {
+            channel->close();
+            return;
+        }
+        carryVoice(channel);
+        m_voiceWay->setPorts(m_voicePorts);
         return;
     }
     if (m_pipes.size() >= kMostPipes) {
@@ -1094,6 +1204,8 @@ void PeerLink::end(const QString& reason)
         emit stuck(whyStuck(m_heard, m_ownOutside, m_theirOutside));
     if (m_door)
         m_door->close();
+    if (m_voiceWay)
+        m_voiceWay->setPorts({});
     const QList<Pipe*> pipes = m_pipes;
     for (Pipe* pipe : pipes)
         pipe->close();

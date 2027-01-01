@@ -7,9 +7,14 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMutex>
 #include <QPointer>
 #include <QSignalSpy>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTest>
+#include <QUdpSocket>
+#include <QtEndian>
 
 #include "portalaccount/PeerLink.h"
 
@@ -149,6 +154,107 @@ class PeerStrangerTest : public QObject {
         QCOMPARE(ended.size(), 1);
         host->disconnect(this);
         // First the stranger, whose library could still have a note for the host.
+        stranger.reset();
+        host->deleteLater();
+#endif
+    }
+
+    // Voice chat: nothing gets to the mod before the friend's game is in the world, and then only to the port that was
+    // named. The answers come back the same way.
+    void voiceWaitsForTheGame()
+    {
+#ifndef PORTAL_PEER_LINK
+        QSKIP("built without the connection library");
+#else
+        QTcpServer world;
+        QVERIFY(world.listen(QHostAddress::LocalHost, 0));
+        QUdpSocket mod;
+        QUdpSocket other;
+        QVERIFY(mod.bind(QHostAddress::Any, 0) && other.bind(QHostAddress::Any, 0));
+        QList<QByteArray> heard;
+        connect(&mod, &QUdpSocket::readyRead, this, [&] {
+            while (mod.hasPendingDatagrams()) {
+                QByteArray said(2048, 0);
+                QHostAddress from;
+                quint16 port = 0;
+                said.resize(mod.readDatagram(said.data(), said.size(), &from, &port));
+                heard.append(said);
+                mod.writeDatagram("heard " + said, from, port);
+            }
+        });
+
+        QPointer<PeerLink> host = PeerLink::make(PeerLink::Side::Host, {});
+        QSignalSpy up(host, &PeerLink::connected);
+        connect(host, &PeerLink::wantsDoor, this, [host](quint16 from) {
+            QMetaObject::invokeMethod(host, [host, from] { host->doorOpen(from); }, Qt::QueuedConnection);
+        });
+        QMetaObject::invokeMethod(
+            host,
+            [host, port = world.serverPort()] {
+                host->admit("Steve");
+                host->start();
+                host->worldAt(port);
+            },
+            Qt::QueuedConnection);
+        auto stranger = std::make_unique<Stranger>(host);
+        connect(host, &PeerLink::say, this, [&stranger](const QString& text) { stranger->hear(text); });
+        QMutex lock;
+        QStringList words;
+        QList<QByteArray> back;
+        stranger->begin();
+        stranger->control->onMessage([&](const rtc::message_variant& data) {
+            const QMutexLocker locker(&lock);
+            if (const auto* text = std::get_if<std::string>(&data))
+                words.append(QString::fromStdString(*text));
+        });
+        QTRY_COMPARE_WITH_TIMEOUT(up.size(), 1, 20000);
+        QMetaObject::invokeMethod(host, [host, port = mod.localPort()] { host->voiceAt({ port }); }, Qt::QueuedConnection);
+        const auto said = [&] {
+            const QMutexLocker locker(&lock);
+            return words;
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(said(), QStringList{ QString("{\"ports\":[%1],\"t\":\"voice\"}").arg(mod.localPort()) }, 10000);
+
+        Channel voice = stranger->peer->createDataChannel("voice");
+        voice->onMessage([&](const rtc::message_variant& data) {
+            const QMutexLocker locker(&lock);
+            if (const auto* bytes = std::get_if<rtc::binary>(&data))
+                back.append(QByteArray(reinterpret_cast<const char*>(bytes->data()), static_cast<qsizetype>(bytes->size())));
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(voice->isOpen(), 10000);
+        const auto packet = [](quint16 port, const QByteArray& text) {
+            QByteArray out(4, 0);
+            qToBigEndian(port, out.data());
+            qToBigEndian(quint16(5001), out.data() + 2);
+            return out + text;
+        };
+        const auto send = [](const Channel& channel, const QByteArray& data) {
+            channel->send(reinterpret_cast<const std::byte*>(data.constData()), static_cast<size_t>(data.size()));
+        };
+        send(voice, packet(mod.localPort(), "early"));
+        QTest::qWait(300);
+        QCOMPARE(heard.size(), 0);
+
+        Channel game = stranger->peer->createDataChannel("game");
+        QTRY_VERIFY_WITH_TIMEOUT(game->isOpen(), 10000);
+        // a handshake that goes on to a login, and the login of Steve
+        send(game, QByteArray::fromHex("1000ff05093132372e302e302e3163dd02") + QByteArray::fromHex("1700055374657665") + QByteArray(16, '\x11'));
+        QTRY_VERIFY_WITH_TIMEOUT(world.hasPendingConnections(), 10000);
+        send(voice, packet(other.localPort(), "elsewhere"));
+        send(voice, packet(mod.localPort(), "hello"));
+        const auto answers = [&] {
+            const QMutexLocker locker(&lock);
+            return back;
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(answers(), QList<QByteArray>{ packet(mod.localPort(), "heard hello") }, 10000);
+        QCOMPARE(heard, QList<QByteArray>{ "hello" });
+        QVERIFY(!other.hasPendingDatagrams());
+
+        host->disconnect(this);
+        voice->resetCallbacks();
+        stranger->control->resetCallbacks();
+        game.reset();
+        voice.reset();
         stranger.reset();
         host->deleteLater();
 #endif

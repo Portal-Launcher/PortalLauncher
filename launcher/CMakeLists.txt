@@ -1198,6 +1198,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/KeepLink.h
     portalaccount/PeerLink.cpp
     portalaccount/PeerLink.h
+    portalaccount/VoiceWay.cpp
+    portalaccount/VoiceWay.h
     portalaccount/Chat.cpp
     portalaccount/Chat.h
     portalaccount/ChatBook.cpp
@@ -2512,6 +2514,10 @@ endif()
 # Only this one sees the headers of cubiomes, whose names are everybody's.
 set_source_files_properties(worldspace/SeedMap.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/libraries")
 
+if(WIN32)
+    # which UDP ports the game has open, for voice chat in a friend's world
+    target_link_libraries(Launcher_logic iphlpapi ws2_32)
+endif()
 target_link_libraries(Launcher_logic
     Launcher_murmur2
     Launcher_cubiomes

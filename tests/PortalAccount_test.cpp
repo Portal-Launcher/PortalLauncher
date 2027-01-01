@@ -20,7 +20,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QUdpSocket>
 #include <QUuid>
+#include <QtEndian>
 
 #include <algorithm>
 #include <functional>
@@ -48,6 +50,7 @@
 #include "PrivateServers.h"
 #include "portalaccount/PrivatePlay.h"
 #include "minecraft/auth/MinecraftAccount.h"
+#include "portalaccount/VoiceWay.h"
 #include "portalaccount/WorldTalk.h"
 #include "portalaccount/PlayerSignature.h"
 #include "portalaccount/AccountStore.h"
@@ -4781,6 +4784,84 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(hostEnded.size(), 1, 20000);
         host->deleteLater();
         guest->deleteLater();
+    }
+
+    void picksThePortsOfVoiceChat()
+    {
+        using namespace PortalAccount;
+        // not the one Minecraft looks for worlds at, and the world's own number first
+        QCOMPARE(voicePorts({ 50000, 4445, 53, 24454, 40000, 50000 }, 50000), (QList<quint16>{ 50000, 24454, 40000 }));
+        QCOMPARE(voicePorts({ 2001, 2002, 2003, 2004, 2005 }, 0).size(), VoiceWay::kMostPorts);
+        QList<quint16> ports;
+        QVERIFY(readVoice(tellVoice({ 24454, 50000 }), ports));
+        QCOMPARE(ports, (QList<quint16>{ 24454, 50000 }));
+        QVERIFY(readVoice("{\"t\":\"voice\",\"ports\":[80,70000,-1,\"x\",2000]}", ports));
+        QCOMPARE(ports, (QList<quint16>{ 2000 }));
+        QVERIFY(!readVoice("{\"t\":\"mods\"}", ports));
+
+        // both ways a program can listen, the second one is Java's
+        for (const QHostAddress::SpecialAddress where : { QHostAddress::AnyIPv4, QHostAddress::Any, QHostAddress::LocalHost }) {
+            QUdpSocket mod;
+            QVERIFY(mod.bind(QHostAddress(where), 0));
+            QVERIFY(udpPortsOf(QCoreApplication::applicationPid()).contains(mod.localPort()));
+        }
+    }
+
+    // Each end by itself: on one PC both would want the same port. PeerStranger has the host's end on a real link.
+    void carriesVoiceChat()
+    {
+        // Says back what it hears, and from whom.
+        auto mod = std::make_unique<QUdpSocket>();
+        QVERIFY(mod->bind(QHostAddress::Any, 0));
+        const quint16 voice = mod->localPort();
+        QSet<quint16> speakers;
+        connect(mod.get(), &QUdpSocket::readyRead, this, [&] {
+            while (mod && mod->hasPendingDatagrams()) {
+                QByteArray said(4096, 0);
+                QHostAddress from;
+                quint16 port = 0;
+                said.resize(mod->readDatagram(said.data(), said.size(), &from, &port));
+                speakers.insert(port);
+                mod->writeDatagram("heard " + said, from, port);
+            }
+        });
+        QList<QByteArray> toHost;
+        QList<QByteArray> toFriend;
+        VoiceWay hostEnd(VoiceWay::End::Host, [&](const QByteArray& packet) { toFriend.append(packet); }, nullptr);
+        hostEnd.setPorts({ voice });
+        const auto packet = [voice](quint16 who, const QByteArray& words) {
+            QByteArray out(4, 0);
+            qToBigEndian(voice, out.data());
+            qToBigEndian(who, out.data() + 2);
+            return out + words;
+        };
+        hostEnd.take(packet(5001, "one"));
+        hostEnd.take(packet(5002, "two"));
+        QTRY_COMPARE(toFriend.size(), 2);
+        QCOMPARE(speakers.size(), 2);
+        QCOMPARE(QSet<QByteArray>(toFriend.begin(), toFriend.end()), (QSet<QByteArray>{ packet(5001, "heard one"), packet(5002, "heard two") }));
+        // a port nobody named
+        QByteArray elsewhere = packet(5001, "no");
+        qToBigEndian(quint16(voice == 65535 ? voice - 1 : voice + 1), elsewhere.data());
+        hostEnd.take(elsewhere);
+        QTest::qWait(50);
+        QCOMPARE(toFriend.size(), 2);
+        mod.reset();
+
+        // The friend's end takes the port, and only answers who spoke.
+        VoiceWay friendEnd(VoiceWay::End::Friend, [&](const QByteArray& one) { toHost.append(one); }, nullptr);
+        QCOMPARE(friendEnd.setPorts({ voice }), QList<quint16>());
+        QUdpSocket game;
+        QVERIFY(game.bind(QHostAddress::LocalHost, 0));
+        game.writeDatagram("hello", QHostAddress::LocalHost, voice);
+        QTRY_COMPARE(toHost.size(), 1);
+        QCOMPARE(toHost.at(0), packet(game.localPort(), "hello"));
+        friendEnd.take(packet(game.localPort(), "welcome"));
+        QTRY_VERIFY(game.hasPendingDatagrams());
+        QByteArray back(64, 0);
+        back.resize(game.readDatagram(back.data(), back.size()));
+        QCOMPARE(back, QByteArray("welcome"));
+        friendEnd.setPorts({});
     }
 
     // Two launchers that talk beside the game.

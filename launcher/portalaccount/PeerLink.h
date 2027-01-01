@@ -25,6 +25,8 @@ class PeerConnection;
 
 namespace PortalAccount {
 
+class VoiceWay;
+
 // A server that helps two launchers find each other (STUN), or carries their traffic when nothing
 // else works (TURN).
 struct MeetingPoint {
@@ -186,6 +188,9 @@ class PeerLink : public QObject {
     // A few words to the other launcher itself, beside the game: what the world runs, how far a download is.
     // Nothing before the link is up.
     void tell(const QList<QByteArray>& words);
+    // Host: the ports a voice chat mod in the game listens at, as they are now. The friend's launcher is told, and what
+    // their game says to those ports is carried beside the game, once that game is in the world and not before.
+    void voiceAt(const QList<quint16>& ports);
     void hangUp();
 
    signals:
@@ -222,6 +227,10 @@ class PeerLink : public QObject {
     void up();
     void end(const QString& reason);
     void measure();
+    void carryVoice(const std::shared_ptr<rtc::DataChannel>& channel);
+    void voiceCame();
+    void friendVoice(const QList<quint16>& ports);
+    bool friendIsIn() const;
     void setLine(const Line& line);
 
     Side m_side;
@@ -255,6 +264,11 @@ class PeerLink : public QObject {
     // that was never taken up can too.
     struct Ear;
     std::shared_ptr<Ear> m_ear;
+    // Voice chat, beside the game.
+    std::shared_ptr<rtc::DataChannel> m_voice;
+    VoiceWay* m_voiceWay = nullptr;
+    QList<quint16> m_voicePorts;
+    int m_voiceTold = 0;
 };
 
 }  // namespace PortalAccount
