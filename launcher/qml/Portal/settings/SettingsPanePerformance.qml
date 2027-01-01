@@ -287,7 +287,7 @@ SettingsSection {
     }
 
     SettingsGroup {
-        title: qsTr("Does it help?")
+        title: qsTr("Results")
 
         SettingRow {
             id: measureRow

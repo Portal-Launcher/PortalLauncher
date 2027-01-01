@@ -1697,6 +1697,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/PeopleBackend.h
     ui/shell/SnowField.cpp
     ui/shell/SnowField.h
+    ui/shell/MovingPicture.cpp
+    ui/shell/MovingPicture.h
     ui/shell/EveningsBackend.cpp
     ui/shell/EveningsBackend.h
     ui/shell/YearBackend.cpp

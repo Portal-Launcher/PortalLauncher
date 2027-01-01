@@ -115,7 +115,7 @@ Dialog {
 
             Label {
                 width: parent.width
-                text: find.typed.length > 0 ? qsTr("You know") : qsTr("Played with lately")
+                text: find.typed.length > 0 ? qsTr("You know") : qsTr("Recently played with")
                 role: "small"
                 color: Theme.textMuted
                 bottomPadding: 4

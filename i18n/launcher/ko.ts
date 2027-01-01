@@ -464,8 +464,8 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>변경</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
-        <translation>순서 대기 중</translation>
+        <source>Queued</source>
+        <translation>대기 중</translation>
     </message>
     <message>
         <source>Done</source>
@@ -1999,7 +1999,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>보내는 중</translation>
     </message>
     <message>
-        <source>Goes out when you&apos;re back online</source>
+        <source>Sends when you&apos;re back online</source>
         <translation>다시 온라인이 되면 보내요</translation>
     </message>
     <message>
@@ -2221,6 +2221,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Report</source>
         <translation>신고</translation>
+    </message>
+    <message>
+        <source>The report was not sent</source>
+        <translation>신고를 보내지 못했어요</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>신고를 보내지 못했어요. %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
     </message>
 </context>
 <context>
@@ -5220,8 +5232,8 @@ Are you sure?</source>
         <translation>%1에 설치 대기</translation>
     </message>
     <message>
-        <source>Waiting for its turn</source>
-        <translation>순서 대기 중</translation>
+        <source>Queued</source>
+        <translation>대기 중</translation>
     </message>
     <message>
         <source>Back to %1</source>
@@ -5800,6 +5812,10 @@ Are you sure?</source>
         <source>Gallery</source>
         <translation>갤러리</translation>
     </message>
+    <message>
+        <source>Video</source>
+        <translation>비디오</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverHeader</name>
@@ -5908,6 +5924,22 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln개 모두 업데이트</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>추천</translation>
+    </message>
+    <message>
+        <source>Picked for you</source>
+        <translation>추천</translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation>찾아보기</translation>
+    </message>
+    <message>
+        <source>Everything on Modrinth and CurseForge</source>
+        <translation>Modrinth와 CurseForge의 모든 것</translation>
     </message>
 </context>
 <context>
@@ -6018,12 +6050,28 @@ Are you sure?</source>
         <translation>닫기</translation>
     </message>
     <message>
-        <source>Previous picture</source>
-        <translation>이전 사진</translation>
+        <source>Previous</source>
+        <translation>이전</translation>
     </message>
     <message>
-        <source>Next picture</source>
-        <translation>다음 사진</translation>
+        <source>Next</source>
+        <translation>다음</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>비디오</translation>
+    </message>
+    <message>
+        <source>This video can&apos;t be played here.</source>
+        <translation>이 동영상은 여기서 재생할 수 없어요.</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>브라우저에서 열기</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>플레이</translation>
     </message>
 </context>
 <context>
@@ -6175,6 +6223,10 @@ Are you sure?</source>
     <message>
         <source>Show today&apos;s page</source>
         <translation>오늘 페이지 보기</translation>
+    </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>더 새로운 팩 버전을 찾지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -6375,6 +6427,10 @@ Are you sure?</source>
             <numerusform>프로젝트 %Ln개 포함</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>%1 참가</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6546,8 +6602,8 @@ Are you sure?</source>
         <translation>%1 → %2</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
-        <translation>순서 대기 중</translation>
+        <source>Queued</source>
+        <translation>대기 중</translation>
     </message>
     <message>
         <source>Paused</source>
@@ -11801,6 +11857,22 @@ Are you sure you want to do this?</source>
         <source>Find</source>
         <translation>찾기</translation>
     </message>
+    <message>
+        <source>%1, your friend</source>
+        <translation>%1, 친구</translation>
+    </message>
+    <message>
+        <source>Your friend</source>
+        <translation>내 친구</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>팔로우하는 사람이에요</translation>
+    </message>
+    <message>
+        <source>Recently played with</source>
+        <translation>최근에 함께 플레이함</translation>
+    </message>
 </context>
 <context>
     <name>FindPlayerDialog</name>
@@ -15593,11 +15665,11 @@ Are you sure you want to do this?</source>
         <translation>한 번도 멈추지 않았어요</translation>
     </message>
     <message>
-        <source>None of that was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup did not cause this</source>
         <translation>Java의 메모리 정리 때문에 멈춘 적은 없어요</translation>
     </message>
     <message>
-        <source>That was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup caused this</source>
         <translation>Java가 메모리를 정리하느라 멈췄어요</translation>
     </message>
     <message>
@@ -15873,7 +15945,7 @@ Are you sure you want to do this?</source>
         <translation>%1이(가) 입었던 스킨을 고르세요. 런처는 어느 계정이 언제 스킨을 입었는지 알려 주지 않아서 날짜 없이 들어가요.</translation>
     </message>
     <message>
-        <source>In the history already</source>
+        <source>In the history</source>
         <translation>이미 기록에 있음</translation>
     </message>
     <message>
@@ -15916,6 +15988,32 @@ Are you sure you want to do this?</source>
         <source>Added %Ln skins to the history</source>
         <translation>
             <numerusform>스킨 %Ln개를 기록에 추가했어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Skins found on this PC</source>
+        <translation>이 PC에서 찾은 스킨</translation>
+    </message>
+    <message>
+        <source>Looking on this PC.</source>
+        <translation>이 PC의 런처를 살펴보는 중이에요.</translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>스킨을 찾지 못했어요.</translation>
+    </message>
+    <message>
+        <source>They are all in the history.</source>
+        <translation>모두 기록에 있어요.</translation>
+    </message>
+    <message>
+        <source>Pick the ones %1 wore.</source>
+        <translation>%1 님이 착용했던 것을 고르세요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were not skins and were left out.</source>
+        <translation>
+            <numerusform>스킨이 아닌 파일 %Ln개를 제외했어요.</numerusform>
         </translation>
     </message>
 </context>
@@ -15986,7 +16084,7 @@ Are you sure you want to do this?</source>
         <translation>오래된 로그, 크래시 리포트, 안 쓰는 게임 버전이 %1을(를) 차지하고 있어요.</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>중복 저장된 모드와 팩을 찾아 공간을 확보하세요.</translation>
     </message>
     <message>
@@ -16026,6 +16124,22 @@ Are you sure you want to do this?</source>
         <translation>
             <numerusform>모드 %Ln개</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Update all</source>
+        <translation>모두 업데이트</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>업데이트</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -24977,7 +25091,7 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
         <translation>다른 런처의 스킨</translation>
     </message>
     <message>
-        <source>Looking through the launchers on this PC.</source>
+        <source>Looking on this PC.</source>
         <translation>이 PC의 런처를 살펴보는 중이에요.</translation>
     </message>
     <message>
@@ -25019,6 +25133,18 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
         <translation>
             <numerusform>스킨 %Ln개를 옷장에 복사했어요</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>스킨을 찾지 못했어요.</translation>
+    </message>
+    <message>
+        <source>They are all in your wardrobe.</source>
+        <translation>모두 옷장에 있어요.</translation>
+    </message>
+    <message>
+        <source>Pick the ones to copy into your wardrobe.</source>
+        <translation>옷장에 복사할 것을 고르세요.</translation>
     </message>
 </context>
 <context>
@@ -26261,6 +26387,30 @@ Reason:
     <message>
         <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>먼저 Portal을 종료하세요. 그런 다음 디스크 이미지를 열고 Portal Launcher를 응용 프로그램으로 끌어다 놓아 지금 버전과 바꾸세요.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>외 %1개</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>%1 is back</source>
+        <translation>%1 복원됨</translation>
+    </message>
+    <message>
+        <source>It is in your library again.</source>
+        <translation>라이브러리에 다시 있어요.</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;?</source>
+        <translation>&quot;%1&quot;을(를) 삭제할까요?</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>삭제</translation>
     </message>
 </context>
 <context>
@@ -27660,6 +27810,14 @@ Are you sure?</source>
     <message>
         <source>Report</source>
         <translation>신고</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>신고를 보내지 못했어요. %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>다시 시도</translation>
     </message>
 </context>
 <context>
@@ -30833,7 +30991,7 @@ Your own files are never modified.</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>중복 저장된 모드와 팩을 찾아 공간을 확보하세요.</translation>
     </message>
     <message>
@@ -33745,6 +33903,22 @@ Are you sure?</source>
         <source>You reported a lot today. Try again tomorrow.</source>
         <translation>오늘 신고를 많이 했어요. 내일 다시 해 보세요.</translation>
     </message>
+    <message>
+        <source>Report sent</source>
+        <translation>신고를 보냈어요</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this.</source>
+        <translation>상대방이 이 메시지를 썼는지 Portal에서 확인하지 못했어요.</translation>
+    </message>
+    <message>
+        <source>You were signed out of Portal. Wait until you are signed in again, then try again.</source>
+        <translation>Portal에서 로그아웃됐어요. 다시 로그인될 때까지 기다린 뒤 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Check your connection and try again.</source>
+        <translation>Portal에 연결하지 못했어요. 연결을 확인하고 다시 시도하세요.</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ChatLines</name>
@@ -34796,6 +34970,18 @@ Are you sure?</source>
     <message>
         <source>Opening %1</source>
         <translation>%1 여는 중</translation>
+    </message>
+    <message>
+        <source>Games and downloads may stop. Find mods and packs stored twice to free up space.</source>
+        <translation>게임과 다운로드가 멈출 수 있어요. 두 번 저장된 모드와 팩을 찾아 공간을 확보하세요.</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice to free up space.</source>
+        <translation>중복 저장된 모드와 팩을 찾아 공간을 확보하세요.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>공간 확보</translation>
     </message>
 </context>
 <context>
@@ -39009,6 +39195,28 @@ Are you sure?</source>
         <source>Could not stop sharing %1</source>
         <translation>%1 공유를 중지하지 못했어요</translation>
     </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation>%1 님을 %2에 초대했어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln invites sent</source>
+        <translation>
+            <numerusform>초대 %Ln건을 보냈어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>상대방이 다음에 온라인이 되면 Portal에서 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>They get a notification on Modrinth.</source>
+        <translation>상대방이 Modrinth에서 알림을 받아요.</translation>
+    </message>
+    <message>
+        <source>The invite to %1 was not cancelled</source>
+        <translation>%1 님에게 보낸 초대를 취소하지 못했어요</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ShutdownWait</name>
@@ -39135,6 +39343,22 @@ Are you sure?</source>
     <message>
         <source>Look for it in the trash.</source>
         <translation>휴지통에서 찾아보세요.</translation>
+    </message>
+    <message>
+        <source>Not enough room on the drive</source>
+        <translation>드라이브에 공간이 부족해요</translation>
+    </message>
+    <message>
+        <source>%1 freed</source>
+        <translation>%1 확보</translation>
+    </message>
+    <message>
+        <source>No space to save</source>
+        <translation>절약할 공간이 없어요</translation>
+    </message>
+    <message>
+        <source>No more space to save</source>
+        <translation>더 절약할 공간이 없어요</translation>
     </message>
 </context>
 <context>
@@ -40408,12 +40632,12 @@ Are you sure?</source>
         <translation>%1에</translation>
     </message>
     <message>
-        <source>Date not known</source>
+        <source>Unknown date</source>
         <translation>날짜 모름</translation>
     </message>
     <message>
-        <source>On your account now</source>
-        <translation>지금 계정에 적용됨</translation>
+        <source>Wearing now</source>
+        <translation>착용 중</translation>
     </message>
     <message>
         <source>Last seen %1</source>
@@ -40480,12 +40704,20 @@ Are you sure?</source>
         <translation>이 PC의 %1에서 가져왔어요. 입었던 스킨으로 직접 골랐어요.</translation>
     </message>
     <message>
-        <source>Before Portal kept a history</source>
-        <translation>Portal이 기록을 남기기 전</translation>
+        <source>Older</source>
+        <translation>이전</translation>
     </message>
     <message>
         <source>Portal&apos;s skins folder</source>
         <translation>Portal 스킨 폴더</translation>
+    </message>
+    <message>
+        <source>Since %1</source>
+        <translation>%1부터</translation>
+    </message>
+    <message>
+        <source>First seen %1</source>
+        <translation>처음 본 날: %1</translation>
     </message>
 </context>
 <context>
@@ -48476,6 +48708,18 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <source>Not enough ratings yet</source>
         <translation>아직 평가가 부족해요</translation>
     </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Recently better: %1% in the last three months</source>
+        <translation>최근 좋아짐: 지난 3개월 동안 %1%</translation>
+    </message>
+    <message>
+        <source>Recently worse: %1% in the last three months</source>
+        <translation>최근 나빠짐: 지난 3개월 동안 %1%</translation>
+    </message>
 </context>
 <context>
     <name>ReviewWords</name>
@@ -51242,7 +51486,7 @@ Are you sure?</source>
         <translation>Minecraft</translation>
     </message>
     <message>
-        <source>Defaults for every instance. An instance can set its own value on its page, and that value wins.</source>
+        <source>Defaults for every instance. An instance can set its own value on its page.</source>
         <translation>모든 인스턴스의 기본값이에요. 인스턴스 페이지에서 자체 값을 정할 수 있고, 그 값이 우선해요.</translation>
     </message>
     <message>
@@ -52545,8 +52789,8 @@ Are you sure?</source>
         <translation>%1에는 코어 종류가 하나뿐이라 Portal이 우선순위만 높여요.</translation>
     </message>
     <message>
-        <source>Does it help?</source>
-        <translation>효과가 있을까요?</translation>
+        <source>Results</source>
+        <translation>결과</translation>
     </message>
     <message>
         <source>Measure on this PC</source>
@@ -54365,8 +54609,8 @@ Are you sure?</source>
         <translation>큰 것부터 보여요. 보관하면 인스턴스가 파일 하나로 묶여 라이브러리에서 빠지고, 복원하면 돌아와요.</translation>
     </message>
     <message>
-        <source>Taking the most room</source>
-        <translation>가장 많은 공간을 차지하는 항목</translation>
+        <source>Largest items</source>
+        <translation>가장 큰 항목</translation>
     </message>
     <message>
         <source>No instances yet.</source>
@@ -54689,7 +54933,7 @@ Are you sure?</source>
         <translation>%1 비우기</translation>
     </message>
     <message>
-        <source>All clear</source>
+        <source>Nothing to clear</source>
         <translation>모두 비움</translation>
     </message>
     <message>
@@ -54765,8 +55009,8 @@ Are you sure?</source>
         <translation>오래된 다운로드</translation>
     </message>
     <message>
-        <source>Housekeeping</source>
-        <translation>자동 정리</translation>
+        <source>Cleanup</source>
+        <translation>정리</translation>
     </message>
     <message>
         <source>Last cleaned %1</source>
@@ -54793,6 +55037,30 @@ Are you sure?</source>
         <translation>
             <numerusform>백업 %Ln개</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No space left on %1</source>
+        <translation>%1에 남은 공간이 없어요</translation>
+    </message>
+    <message>
+        <source>Measuring what takes up space.</source>
+        <translation>무엇이 공간을 차지하는지 확인하는 중이에요.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>제거</translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation>%1 유지</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>간단히 보기</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>%1개 모두 보기</translation>
     </message>
 </context>
 <context>
@@ -54890,15 +55158,15 @@ Are you sure?</source>
         <translation>인스턴스끼리 설정이 다를 때</translation>
     </message>
     <message>
-        <source>Whose settings win</source>
-        <translation>우선하는 설정</translation>
+        <source>Which settings to use</source>
+        <translation>사용할 설정</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins. Right now that is %1.</source>
+        <source>The most recent change is used. Right now that is %1.</source>
         <translation>가장 최근에 바꾼 설정이 우선해요. 지금은 %1 인스턴스예요.</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins.</source>
+        <source>The most recent change is used.</source>
         <translation>가장 최근에 바꾼 설정이 우선해요.</translation>
     </message>
     <message>
@@ -55018,6 +55286,18 @@ Are you sure?</source>
         <translation>
             <numerusform>동기화 %Ln회</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 in %2</source>
+        <translation>%2의 %1</translation>
+    </message>
+    <message>
+        <source>On your other PCs</source>
+        <translation>다른 PC에서</translation>
+    </message>
+    <message>
+        <source>Review changes</source>
+        <translation>변경 사항 검토</translation>
     </message>
 </context>
 <context>
@@ -55233,8 +55513,8 @@ Are you sure?</source>
         <translation>쓰지 않는 인스턴스를 보관하면 공간을 아낄 수 있어요. 언제든 복원할 수 있어요.</translation>
     </message>
     <message>
-        <source>Nothing has been left alone that long</source>
-        <translation>그렇게 오래 방치된 항목은 없어요</translation>
+        <source>No instances match</source>
+        <translation>일치하는 인스턴스가 없습니다</translation>
     </message>
     <message>
         <source>No archives yet</source>
@@ -59020,6 +59300,10 @@ Are you sure?</source>
         <source>Skins %1 has worn.</source>
         <translation>%1 님이 입었던 스킨.</translation>
     </message>
+    <message>
+        <source>No skins yet. Skins you wear show up here.</source>
+        <translation>아직 스킨이 없어요. 착용한 스킨이 여기에 표시돼요.</translation>
+    </message>
 </context>
 <context>
     <name>SkinHistoryList</name>
@@ -59056,7 +59340,7 @@ Are you sure?</source>
         <translation>클래식</translation>
     </message>
     <message>
-        <source>Old 64 by 32 layout</source>
+        <source>Old layout</source>
         <translation>예전 64×32 형식</translation>
     </message>
     <message>
@@ -59088,7 +59372,7 @@ Are you sure?</source>
         <translation>오프라인 계정은 스킨 기록이 없어요</translation>
     </message>
     <message>
-        <source>No skins in the history yet</source>
+        <source>No skins yet</source>
         <translation>아직 기록된 스킨이 없어요</translation>
     </message>
     <message>
@@ -59110,6 +59394,22 @@ Are you sure?</source>
     <message>
         <source>Sign in</source>
         <translation>로그인</translation>
+    </message>
+    <message>
+        <source>The history could not be read, so a new one was started. The old file is kept as %1.</source>
+        <translation>기록을 읽을 수 없어서 새로 시작했어요. 이전 파일은 %1(으)로 보관돼요.</translation>
+    </message>
+    <message>
+        <source>Sign in to see your skin history</source>
+        <translation>로그인하면 스킨 기록을 볼 수 있어요</translation>
+    </message>
+    <message>
+        <source>Switch to a Microsoft account to see its skins.</source>
+        <translation>Microsoft 계정으로 전환하면 그 계정의 스킨을 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Skins you wear show up here.</source>
+        <translation>착용한 스킨이 여기에 표시돼요.</translation>
     </message>
 </context>
 <context>
@@ -60521,6 +60821,10 @@ Are you sure?</source>
         <source>Instances in your statistics</source>
         <translation>통계에 들어가는 인스턴스</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>더 보기</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -61747,8 +62051,8 @@ They are downloaded again if needed.</source>
 <context>
     <name>StoreCreator</name>
     <message>
-        <source>All their work</source>
-        <translation>모든 작품</translation>
+        <source>All projects</source>
+        <translation>모든 프로젝트</translation>
     </message>
 </context>
 <context>
@@ -61855,7 +62159,7 @@ They are downloaded again if needed.</source>
 <context>
     <name>StorePerson</name>
     <message>
-        <source>Nothing new lately</source>
+        <source>No recent releases</source>
         <translation>최근 새 소식 없음</translation>
     </message>
 </context>
@@ -62064,6 +62368,14 @@ They are downloaded again if needed.</source>
     <message>
         <source>Try again</source>
         <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>검색</translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>추천</translation>
     </message>
 </context>
 <context>
@@ -63701,6 +64013,38 @@ Are you sure?</source>
         <source>Repair Portal to fix it. Portal closes while it&apos;s being repaired.</source>
         <translation>해결하려면 Portal을 복구하세요. 복구하는 동안 Portal이 닫혀요.</translation>
     </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1시간 %2분</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world is closed now. %2</source>
+        <translation>%1 님의 세계가 이제 닫혔어요. %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>거절</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>완료</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>모든 친구</translation>
+    </message>
+    <message>
+        <source>Open again</source>
+        <translation>다시 열기</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this list</source>
+        <translation>이 목록에서 %1 제거</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -64817,7 +65161,7 @@ Are you sure?</source>
         <translation>이 PC에서 찾기</translation>
     </message>
     <message>
-        <source>Clear the history</source>
+        <source>Clear history</source>
         <translation>기록 지우기</translation>
     </message>
     <message>
@@ -65007,11 +65351,11 @@ Are you sure?</source>
         <translation>편집기에서 열기</translation>
     </message>
     <message>
-        <source>Remove from the history</source>
+        <source>Remove from history</source>
         <translation>기록에서 제거</translation>
     </message>
     <message>
-        <source>Clear the skin history?</source>
+        <source>Clear skin history?</source>
         <translation>스킨 기록을 지울까요?</translation>
     </message>
     <message>
@@ -65082,6 +65426,12 @@ Are you sure?</source>
         <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
         <translation>
             <numerusform>스킨 %Ln개와 그 이미지가 이 PC에서 삭제돼요. 저장한 스킨과 계정은 바뀌지 않아요. 바로 실행 취소할 수 있어요.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removes %Ln skins from the history. Your saved skins stay.</source>
+        <translation>
+            <numerusform>기록에서 스킨 %Ln개를 지워요. 저장한 스킨은 그대로예요.</numerusform>
         </translation>
     </message>
 </context>
@@ -67241,6 +67591,117 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1. Add the mod again to get it back.</source>
         <translation>%1. 모드를 다시 추가하면 되돌아와요.</translation>
+    </message>
+</context>
+<context>
+    <name>AccountPacks</name>
+    <message>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <source>Collapsed</source>
+        <translation>접힘</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>내 계정에 있음</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>대기 중</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>간단히 보기</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>%1개 모두 보기</translation>
+    </message>
+</context>
+<context>
+    <name>OptionsOffer</name>
+    <message>
+        <source>Review your settings</source>
+        <translation>설정 검토</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>나중에</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::FreezeWatch</name>
+    <message>
+        <source>%1 is not responding</source>
+        <translation>%1이(가) 응답하지 않아요</translation>
+    </message>
+    <message>
+        <source>Wait</source>
+        <translation>기다리기</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstancePerformance</name>
+    <message>
+        <source>Java</source>
+        <translation>Java</translation>
+    </message>
+    <message>
+        <source>the mod loader</source>
+        <translation>모드 로더</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 외 %2개</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>오늘</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>어제</translation>
+    </message>
+    <message>
+        <source>Java&apos;s memory cleanup caused most freezes.</source>
+        <translation>멈춤의 대부분은 Java의 메모리 정리 때문이었어요.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneExperimental</name>
+    <message>
+        <source>Worlds</source>
+        <translation>세계</translation>
+    </message>
+    <message>
+        <source>Save disk space</source>
+        <translation>디스크 공간 절약</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>중지</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>대기 중</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>실행 취소</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 </TS>

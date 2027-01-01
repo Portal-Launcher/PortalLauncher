@@ -32,6 +32,38 @@ class DiscoverTest : public QObject {
     }
 
    private slots:
+    void videosOfADescription()
+    {
+        const QVariantList found = videosIn(
+            "<p><iframe src=\"https://www.youtube.com/embed/dQw4w9WgXcQ?start=3&amp;rel=0\"></iframe>"
+            "<a href=\"https://youtu.be/dQw4w9WgXcQ\">again</a> <a href=\"https://www.youtube.com/watch?t=1&amp;v=abcdefghij_\">two</a>"
+            "<a href=\"https://www.youtube.com/@somebody\">channel</a> <a href=\"https://example.com/mp4\">no</a>"
+            "<iframe src=\"https://player.vimeo.com/video/123\"></iframe>"
+            "<video poster=\"https://example.com/a.png\"><source src=\"https://example.com/a.webm\"></video>"
+            "<a href=\"https://example.com/b.MP4\">file</a> <a href=\"javascript:x.mp4\">bad</a> https://youtu.be/ABCDEFGHIJK<br></p>");
+        QStringList plays;
+        for (const QVariant& one : found)
+            plays.append(one.toMap().value("play").toString());
+        QCOMPARE(plays, QStringList({ "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", "https://www.youtube-nocookie.com/embed/abcdefghij_",
+                                      "https://player.vimeo.com/video/123", "https://example.com/a.webm", "https://example.com/b.MP4",
+                                      "https://www.youtube-nocookie.com/embed/ABCDEFGHIJK" }));
+        QCOMPARE(found.at(1).toMap().value("page").toString(), QString("https://www.youtube.com/watch?v=abcdefghij_"));
+        QCOMPARE(found.at(3).toMap().value("url").toString(), imageUrl("https://example.com/a.png"));
+        QCOMPARE(found.at(3).toMap().value("file").toBool(), true);
+        QVERIFY(videosIn(QString()).isEmpty());
+    }
+
+    void picturesThatMove()
+    {
+        const auto webp = [](char flags) { return QByteArray("RIFF\x10\x10\0\0WEBPVP8X\x0a\0\0\0", 20) + flags + QByteArray(8, '\0'); };
+        QVERIFY(movingPicture("GIF89a........."));
+        QVERIFY(movingPicture(webp(0x12)));
+        QVERIFY(!movingPicture(webp(0x10)));
+        QVERIFY(!movingPicture(QByteArray("RIFF\x10\x10\0\0WEBPVP8 \x0a\0\0\0", 20) + QByteArray(8, '\2')));
+        QVERIFY(!movingPicture("\x89PNG"));
+        QVERIFY(!movingPicture({}));
+    }
+
     void facetsHoldEveryFilter()
     {
         Filters f;

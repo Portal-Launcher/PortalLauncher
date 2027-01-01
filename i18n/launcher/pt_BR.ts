@@ -464,8 +464,8 @@ Se é a sua primeira vez aqui, use o botão “Adicionar conta Microsoft” para
         <translation>Alterar</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
-        <translation>Aguardando a vez</translation>
+        <source>Queued</source>
+        <translation>Na fila</translation>
     </message>
     <message>
         <source>Done</source>
@@ -2002,7 +2002,7 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
         <translation>Enviando</translation>
     </message>
     <message>
-        <source>Goes out when you&apos;re back online</source>
+        <source>Sends when you&apos;re back online</source>
         <translation>Vai quando você voltar a ficar on-line</translation>
     </message>
     <message>
@@ -2226,6 +2226,18 @@ Para resolver, remonte o /tmp com “exec” ou aponte o argumento da JVM java.i
     <message>
         <source>Report</source>
         <translation>Denunciar</translation>
+    </message>
+    <message>
+        <source>The report was not sent</source>
+        <translation>A denúncia não foi enviada</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>A denúncia não foi enviada. %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
     </message>
 </context>
 <context>
@@ -5232,8 +5244,8 @@ Tem certeza?</numerusform>
         <translation>Para %1</translation>
     </message>
     <message>
-        <source>Waiting for its turn</source>
-        <translation>Aguardando a vez</translation>
+        <source>Queued</source>
+        <translation>Na fila</translation>
     </message>
     <message>
         <source>Back to %1</source>
@@ -5821,6 +5833,10 @@ Tem certeza?</numerusform>
         <source>Gallery</source>
         <translation>Galeria</translation>
     </message>
+    <message>
+        <source>Video</source>
+        <translation>Vídeo</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverHeader</name>
@@ -5930,6 +5946,22 @@ Tem certeza?</numerusform>
             <numerusform>Atualizar %Ln item</numerusform>
             <numerusform>Atualizar tudo (%Ln)</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>Para você</translation>
+    </message>
+    <message>
+        <source>Picked for you</source>
+        <translation>Escolhidos para você</translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation>Procurar</translation>
+    </message>
+    <message>
+        <source>Everything on Modrinth and CurseForge</source>
+        <translation>Tudo no Modrinth e no CurseForge</translation>
     </message>
 </context>
 <context>
@@ -6041,12 +6073,28 @@ Tem certeza?</numerusform>
         <translation>Fechar</translation>
     </message>
     <message>
-        <source>Previous picture</source>
-        <translation>Imagem anterior</translation>
+        <source>Previous</source>
+        <translation>Anterior</translation>
     </message>
     <message>
-        <source>Next picture</source>
-        <translation>Próxima imagem</translation>
+        <source>Next</source>
+        <translation>Próximo</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Vídeo</translation>
+    </message>
+    <message>
+        <source>This video can&apos;t be played here.</source>
+        <translation>Este vídeo não pode ser reproduzido aqui.</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>Abrir no navegador</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Jogar</translation>
     </message>
 </context>
 <context>
@@ -6198,6 +6246,10 @@ Tem certeza?</numerusform>
     <message>
         <source>Show today&apos;s page</source>
         <translation>Mostrar a página de hoje</translation>
+    </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>Nenhuma versão mais nova do pack foi encontrada.</translation>
     </message>
 </context>
 <context>
@@ -6399,6 +6451,10 @@ Tem certeza?</numerusform>
             <numerusform>%Ln projetos incluídos</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Entrar em %1</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6570,8 +6626,8 @@ Tem certeza?</numerusform>
         <translation>%1 para %2</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
-        <translation>Aguardando a vez</translation>
+        <source>Queued</source>
+        <translation>Na fila</translation>
     </message>
     <message>
         <source>Paused</source>
@@ -11854,6 +11910,22 @@ Tem certeza de que quer fazer isso?</translation>
         <source>Find</source>
         <translation>Encontrar</translation>
     </message>
+    <message>
+        <source>%1, your friend</source>
+        <translation>%1, da sua lista de amigos</translation>
+    </message>
+    <message>
+        <source>Your friend</source>
+        <translation>Seu amigo</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>Você segue essa pessoa</translation>
+    </message>
+    <message>
+        <source>Recently played with</source>
+        <translation>Jogou recentemente com</translation>
+    </message>
 </context>
 <context>
     <name>FindPlayerDialog</name>
@@ -15669,11 +15741,11 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Não travou nenhuma vez</translation>
     </message>
     <message>
-        <source>None of that was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup did not cause this</source>
         <translation>Não era o Java limpando a memória</translation>
     </message>
     <message>
-        <source>That was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup caused this</source>
         <translation>Era o Java limpando a memória</translation>
     </message>
     <message>
@@ -15950,7 +16022,7 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Escolha as que %1 usou. Um launcher não diz qual conta usou uma skin nem quando, então elas entram sem data.</translation>
     </message>
     <message>
-        <source>In the history already</source>
+        <source>In the history</source>
         <translation>Já está no histórico</translation>
     </message>
     <message>
@@ -15996,6 +16068,33 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>
             <numerusform>%Ln skin adicionada ao histórico</numerusform>
             <numerusform>%Ln skins adicionadas ao histórico</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Skins found on this PC</source>
+        <translation>Skins encontradas neste PC</translation>
+    </message>
+    <message>
+        <source>Looking on this PC.</source>
+        <translation>Procurando nos launchers deste PC.</translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>Nenhuma skin foi encontrada.</translation>
+    </message>
+    <message>
+        <source>They are all in the history.</source>
+        <translation>Todas já estão no histórico.</translation>
+    </message>
+    <message>
+        <source>Pick the ones %1 wore.</source>
+        <translation>Escolha as que %1 usou.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were not skins and were left out.</source>
+        <translation>
+            <numerusform>%Ln arquivo não era uma skin e foi deixado de fora.</numerusform>
+            <numerusform>%Ln arquivos não eram skins e foram deixados de fora.</numerusform>
         </translation>
     </message>
 </context>
@@ -16066,7 +16165,7 @@ Tem certeza de que quer fazer isso?</translation>
         <translation>Logs antigos, relatórios de falha e versões do jogo sem uso ocupam %1.</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>Encontre mods e packs guardados em dobro e libere espaço.</translation>
     </message>
     <message>
@@ -16107,6 +16206,22 @@ Tem certeza de que quer fazer isso?</translation>
             <numerusform>%Ln mod</numerusform>
             <numerusform>%Ln mods</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Update all</source>
+        <translation>Atualizar tudo</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Atualizar</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Dispensar</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -25149,7 +25264,7 @@ Conceda acesso à pasta pelo Flatseal para continuar usando depois de reiniciar<
         <translation>Skins de outros launchers</translation>
     </message>
     <message>
-        <source>Looking through the launchers on this PC.</source>
+        <source>Looking on this PC.</source>
         <translation>Procurando nos launchers deste PC.</translation>
     </message>
     <message>
@@ -25193,6 +25308,18 @@ Conceda acesso à pasta pelo Flatseal para continuar usando depois de reiniciar<
             <numerusform>%Ln skin copiada para o seu guarda-roupa</numerusform>
             <numerusform>%Ln skins copiadas para o seu guarda-roupa</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>Nenhuma skin foi encontrada.</translation>
+    </message>
+    <message>
+        <source>They are all in your wardrobe.</source>
+        <translation>Todas já estão no seu guarda-roupa.</translation>
+    </message>
+    <message>
+        <source>Pick the ones to copy into your wardrobe.</source>
+        <translation>Escolha quais copiar para o seu guarda-roupa.</translation>
     </message>
 </context>
 <context>
@@ -26438,6 +26565,30 @@ Motivo:
     <message>
         <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>Primeiro feche o Portal. Depois abra a imagem de disco e arraste o Portal Launcher para Aplicativos para substituir esta versão.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>e mais %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
+    </message>
+    <message>
+        <source>%1 is back</source>
+        <translation>%1 voltou</translation>
+    </message>
+    <message>
+        <source>It is in your library again.</source>
+        <translation>Ela está na sua biblioteca de novo.</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;?</source>
+        <translation>Excluir “%1”?</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Excluir</translation>
     </message>
 </context>
 <context>
@@ -27840,6 +27991,14 @@ Tem certeza?</translation>
     <message>
         <source>Report</source>
         <translation>Denunciar</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>A denúncia não foi enviada. %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
     </message>
 </context>
 <context>
@@ -31045,7 +31204,7 @@ Seus próprios arquivos nunca são modificados.</translation>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>Encontre mods e packs guardados em dobro e libere espaço.</translation>
     </message>
     <message>
@@ -33976,6 +34135,22 @@ Tem certeza?</translation>
         <source>You reported a lot today. Try again tomorrow.</source>
         <translation>Você denunciou muito hoje. Tente de novo amanhã.</translation>
     </message>
+    <message>
+        <source>Report sent</source>
+        <translation>Denúncia enviada</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this.</source>
+        <translation>O Portal não conseguiu confirmar que essa pessoa escreveu isso.</translation>
+    </message>
+    <message>
+        <source>You were signed out of Portal. Wait until you are signed in again, then try again.</source>
+        <translation>Você foi desconectado do Portal. Espere a conexão voltar e tente de novo.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Check your connection and try again.</source>
+        <translation>Não foi possível acessar o Portal. Verifique sua conexão e tente de novo.</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ChatLines</name>
@@ -35037,6 +35212,18 @@ Tem certeza?</translation>
     <message>
         <source>Opening %1</source>
         <translation>Abrindo %1</translation>
+    </message>
+    <message>
+        <source>Games and downloads may stop. Find mods and packs stored twice to free up space.</source>
+        <translation>Jogos e downloads podem parar. Encontre mods e packs salvos duas vezes para liberar espaço.</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice to free up space.</source>
+        <translation>Encontre mods e packs guardados em dobro e libere espaço.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>Liberar espaço</translation>
     </message>
 </context>
 <context>
@@ -39281,6 +39468,29 @@ Tem certeza?</translation>
         <source>Could not stop sharing %1</source>
         <translation>Não foi possível parar de compartilhar %1</translation>
     </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation>Convite para %2 enviado a %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln invites sent</source>
+        <translation>
+            <numerusform>Convite enviado</numerusform>
+            <numerusform>%Ln convites enviados</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>A pessoa vê no Portal na próxima vez que ficar online.</translation>
+    </message>
+    <message>
+        <source>They get a notification on Modrinth.</source>
+        <translation>A pessoa recebe uma notificação no Modrinth.</translation>
+    </message>
+    <message>
+        <source>The invite to %1 was not cancelled</source>
+        <translation>O convite para %1 não foi cancelado</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ShutdownWait</name>
@@ -39408,6 +39618,22 @@ Tem certeza?</translation>
     <message>
         <source>Look for it in the trash.</source>
         <translation>Procure na Lixeira.</translation>
+    </message>
+    <message>
+        <source>Not enough room on the drive</source>
+        <translation>Não há espaço suficiente na unidade</translation>
+    </message>
+    <message>
+        <source>%1 freed</source>
+        <translation>%1 liberados</translation>
+    </message>
+    <message>
+        <source>No space to save</source>
+        <translation>Nenhum espaço a economizar</translation>
+    </message>
+    <message>
+        <source>No more space to save</source>
+        <translation>Não há mais espaço a economizar</translation>
     </message>
 </context>
 <context>
@@ -40687,12 +40913,12 @@ Tem certeza?</translation>
         <translation>em %1</translation>
     </message>
     <message>
-        <source>Date not known</source>
+        <source>Unknown date</source>
         <translation>Data desconhecida</translation>
     </message>
     <message>
-        <source>On your account now</source>
-        <translation>Na sua conta agora</translation>
+        <source>Wearing now</source>
+        <translation>Em uso agora</translation>
     </message>
     <message>
         <source>Last seen %1</source>
@@ -40759,12 +40985,20 @@ Tem certeza?</translation>
         <translation>De %1, neste PC. Você a marcou como uma skin que usou.</translation>
     </message>
     <message>
-        <source>Before Portal kept a history</source>
-        <translation>Antes de o Portal guardar um histórico</translation>
+        <source>Older</source>
+        <translation>Mais antigas</translation>
     </message>
     <message>
         <source>Portal&apos;s skins folder</source>
         <translation>Pasta de skins do Portal</translation>
+    </message>
+    <message>
+        <source>Since %1</source>
+        <translation>Desde %1</translation>
+    </message>
+    <message>
+        <source>First seen %1</source>
+        <translation>Vista pela primeira vez: %1</translation>
     </message>
 </context>
 <context>
@@ -48795,6 +49029,18 @@ Quer procurar as dependências ausentes e adicioná-las a esta atualização?</t
         <source>Not enough ratings yet</source>
         <translation>Ainda não há notas suficientes</translation>
     </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Recently better: %1% in the last three months</source>
+        <translation>Melhor recentemente: %1% nos últimos três meses</translation>
+    </message>
+    <message>
+        <source>Recently worse: %1% in the last three months</source>
+        <translation>Pior recentemente: %1% nos últimos três meses</translation>
+    </message>
 </context>
 <context>
     <name>ReviewWords</name>
@@ -51579,7 +51825,7 @@ Tem certeza?</numerusform>
         <translation>Minecraft</translation>
     </message>
     <message>
-        <source>Defaults for every instance. An instance can set its own value on its page, and that value wins.</source>
+        <source>Defaults for every instance. An instance can set its own value on its page.</source>
         <translation>Padrões para todas as instâncias. Uma instância pode definir o próprio valor na página dela, e esse valor prevalece.</translation>
     </message>
     <message>
@@ -52883,8 +53129,8 @@ Tem certeza?</numerusform>
         <translation>%1 tem só um tipo de núcleo, então o Portal só aumenta a prioridade.</translation>
     </message>
     <message>
-        <source>Does it help?</source>
-        <translation>Ajuda mesmo?</translation>
+        <source>Results</source>
+        <translation>Resultados</translation>
     </message>
     <message>
         <source>Measure on this PC</source>
@@ -54707,8 +54953,8 @@ Tem certeza?</numerusform>
         <translation>Das maiores para as menores. Arquivar compacta uma instância num único arquivo e a tira da biblioteca; Restaurar a traz de volta.</translation>
     </message>
     <message>
-        <source>Taking the most room</source>
-        <translation>Ocupando mais espaço</translation>
+        <source>Largest items</source>
+        <translation>Itens maiores</translation>
     </message>
     <message>
         <source>No instances yet.</source>
@@ -55035,7 +55281,7 @@ Tem certeza?</numerusform>
         <translation>Limpar %1</translation>
     </message>
     <message>
-        <source>All clear</source>
+        <source>Nothing to clear</source>
         <translation>Tudo limpo</translation>
     </message>
     <message>
@@ -55115,7 +55361,7 @@ Tem certeza?</numerusform>
         <translation>downloads antigos</translation>
     </message>
     <message>
-        <source>Housekeeping</source>
+        <source>Cleanup</source>
         <translation>Limpeza</translation>
     </message>
     <message>
@@ -55144,6 +55390,30 @@ Tem certeza?</numerusform>
             <numerusform>%Ln backup</numerusform>
             <numerusform>%Ln backups</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No space left on %1</source>
+        <translation>Não há mais espaço em %1</translation>
+    </message>
+    <message>
+        <source>Measuring what takes up space.</source>
+        <translation>Medindo o que ocupa espaço.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Remover</translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation>Manter a %1</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Mostrar menos</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Mostrar todos (%1)</translation>
     </message>
 </context>
 <context>
@@ -55241,15 +55511,15 @@ Tem certeza?</numerusform>
         <translation>Quando há diferenças entre as instâncias</translation>
     </message>
     <message>
-        <source>Whose settings win</source>
-        <translation>Quais configurações prevalecem</translation>
+        <source>Which settings to use</source>
+        <translation>Quais configurações usar</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins. Right now that is %1.</source>
+        <source>The most recent change is used. Right now that is %1.</source>
         <translation>Vale o que você mudou por último. Agora é %1.</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins.</source>
+        <source>The most recent change is used.</source>
         <translation>Vale o que você mudou por último.</translation>
     </message>
     <message>
@@ -55372,6 +55642,18 @@ Tem certeza?</numerusform>
             <numerusform>%Ln sincronização</numerusform>
             <numerusform>%Ln sincronizações</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 in %2</source>
+        <translation>%1 em %2</translation>
+    </message>
+    <message>
+        <source>On your other PCs</source>
+        <translation>Nos seus outros PCs</translation>
+    </message>
+    <message>
+        <source>Review changes</source>
+        <translation>Revisar alterações</translation>
     </message>
 </context>
 <context>
@@ -55591,8 +55873,8 @@ Tem certeza?</numerusform>
         <translation>Arquive uma instância que você não está usando para economizar espaço. Você pode restaurá-la quando quiser.</translation>
     </message>
     <message>
-        <source>Nothing has been left alone that long</source>
-        <translation>Nada ficou parado por tanto tempo</translation>
+        <source>No instances match</source>
+        <translation>Nenhuma instância corresponde</translation>
     </message>
     <message>
         <source>No archives yet</source>
@@ -59418,6 +59700,10 @@ Tem certeza?</numerusform>
         <source>Skins %1 has worn.</source>
         <translation>Skins que %1 usou.</translation>
     </message>
+    <message>
+        <source>No skins yet. Skins you wear show up here.</source>
+        <translation>Nenhuma skin ainda. As que você usar aparecem aqui.</translation>
+    </message>
 </context>
 <context>
     <name>SkinHistoryList</name>
@@ -59454,7 +59740,7 @@ Tem certeza?</numerusform>
         <translation>Clássico</translation>
     </message>
     <message>
-        <source>Old 64 by 32 layout</source>
+        <source>Old layout</source>
         <translation>Formato antigo de 64 por 32</translation>
     </message>
     <message>
@@ -59486,7 +59772,7 @@ Tem certeza?</numerusform>
         <translation>Contas offline não têm histórico de skins</translation>
     </message>
     <message>
-        <source>No skins in the history yet</source>
+        <source>No skins yet</source>
         <translation>Ainda não há skins no histórico</translation>
     </message>
     <message>
@@ -59508,6 +59794,22 @@ Tem certeza?</numerusform>
     <message>
         <source>Sign in</source>
         <translation>Fazer login</translation>
+    </message>
+    <message>
+        <source>The history could not be read, so a new one was started. The old file is kept as %1.</source>
+        <translation>O histórico não pôde ser lido, então um novo foi iniciado. O arquivo antigo foi mantido como %1.</translation>
+    </message>
+    <message>
+        <source>Sign in to see your skin history</source>
+        <translation>Entre para ver seu histórico de skins</translation>
+    </message>
+    <message>
+        <source>Switch to a Microsoft account to see its skins.</source>
+        <translation>Mude para uma conta Microsoft para ver as skins dela.</translation>
+    </message>
+    <message>
+        <source>Skins you wear show up here.</source>
+        <translation>As skins que você usar aparecem aqui.</translation>
     </message>
 </context>
 <context>
@@ -60940,6 +61242,10 @@ Tem certeza?</translation>
         <source>Instances in your statistics</source>
         <translation>Instâncias nas suas estatísticas</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>Mostrar mais</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -62188,8 +62494,8 @@ São baixados de novo se for preciso.</translation>
 <context>
     <name>StoreCreator</name>
     <message>
-        <source>All their work</source>
-        <translation>Todos os trabalhos</translation>
+        <source>All projects</source>
+        <translation>Todos os projetos</translation>
     </message>
 </context>
 <context>
@@ -62296,7 +62602,7 @@ São baixados de novo se for preciso.</translation>
 <context>
     <name>StorePerson</name>
     <message>
-        <source>Nothing new lately</source>
+        <source>No recent releases</source>
         <translation>Nada de novo ultimamente</translation>
     </message>
 </context>
@@ -62505,6 +62811,14 @@ São baixados de novo se for preciso.</translation>
     <message>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Pesquisar</translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>Para você</translation>
     </message>
 </context>
 <context>
@@ -64149,6 +64463,38 @@ Tem certeza?</numerusform>
         <source>Repair Portal to fix it. Portal closes while it&apos;s being repaired.</source>
         <translation>Repare o Portal para corrigir isso. O Portal fecha durante o reparo.</translation>
     </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world is closed now. %2</source>
+        <translation>O mundo de %1 foi fechado. %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 e %2</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>Não, obrigado</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Concluído</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>Todos os amigos</translation>
+    </message>
+    <message>
+        <source>Open again</source>
+        <translation>Abrir de novo</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this list</source>
+        <translation>Remover %1 desta lista</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -65269,7 +65615,7 @@ Tem certeza?</translation>
         <translation>Procurar neste PC</translation>
     </message>
     <message>
-        <source>Clear the history</source>
+        <source>Clear history</source>
         <translation>Limpar o histórico</translation>
     </message>
     <message>
@@ -65460,11 +65806,11 @@ Tem certeza?</translation>
         <translation>Abrir no editor</translation>
     </message>
     <message>
-        <source>Remove from the history</source>
+        <source>Remove from history</source>
         <translation>Remover do histórico</translation>
     </message>
     <message>
-        <source>Clear the skin history?</source>
+        <source>Clear skin history?</source>
         <translation>Limpar o histórico de skins?</translation>
     </message>
     <message>
@@ -65538,6 +65884,13 @@ Tem certeza?</translation>
         <translation>
             <numerusform>%Ln skin e a imagem dela serão excluídas deste PC. As skins salvas e a sua conta não mudam. Você pode desfazer logo depois.</numerusform>
             <numerusform>%Ln skins e as imagens delas serão excluídas deste PC. As skins salvas e a sua conta não mudam. Você pode desfazer logo depois.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removes %Ln skins from the history. Your saved skins stay.</source>
+        <translation>
+            <numerusform>Remove %Ln skin do histórico. Suas skins salvas ficam.</numerusform>
+            <numerusform>Remove %Ln skins do histórico. Suas skins salvas ficam.</numerusform>
         </translation>
     </message>
 </context>
@@ -67727,6 +68080,117 @@ Configure sua conta conforme %1.</translation>
     <message>
         <source>%1. Add the mod again to get it back.</source>
         <translation>%1. Adicione o mod de novo para recuperar tudo.</translation>
+    </message>
+</context>
+<context>
+    <name>AccountPacks</name>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Collapsed</source>
+        <translation>Recolhido</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>Na sua conta</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Mostrar menos</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Mostrar todos (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>OptionsOffer</name>
+    <message>
+        <source>Review your settings</source>
+        <translation>Revise suas configurações</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Agora não</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::FreezeWatch</name>
+    <message>
+        <source>%1 is not responding</source>
+        <translation>%1 não está respondendo</translation>
+    </message>
+    <message>
+        <source>Wait</source>
+        <translation>Esperar</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstancePerformance</name>
+    <message>
+        <source>Java</source>
+        <translation>Java</translation>
+    </message>
+    <message>
+        <source>the mod loader</source>
+        <translation>o carregador de mods</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 e mais %2</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>hoje</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>ontem</translation>
+    </message>
+    <message>
+        <source>Java&apos;s memory cleanup caused most freezes.</source>
+        <translation>A limpeza de memória do Java causou a maioria dos travamentos.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneExperimental</name>
+    <message>
+        <source>Worlds</source>
+        <translation>Mundos</translation>
+    </message>
+    <message>
+        <source>Save disk space</source>
+        <translation>Economizar espaço em disco</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>Aguardando</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Desfazer</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 </TS>

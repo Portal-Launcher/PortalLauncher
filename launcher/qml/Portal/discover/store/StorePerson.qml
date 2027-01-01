@@ -56,7 +56,7 @@ Item {
         }
         Label {
             width: parent.width
-            text: person.who && person.who.last ? person.who.last : qsTr("Nothing new lately")
+            text: person.who && person.who.last ? person.who.last : qsTr("No recent releases")
             role: "small"
             color: Theme.textMuted
         }

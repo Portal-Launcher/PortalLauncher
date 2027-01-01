@@ -464,8 +464,8 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>更改</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
-        <translation>排队中</translation>
+        <source>Queued</source>
+        <translation>已加入队列</translation>
     </message>
     <message>
         <source>Done</source>
@@ -1996,7 +1996,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>正在发送</translation>
     </message>
     <message>
-        <source>Goes out when you&apos;re back online</source>
+        <source>Sends when you&apos;re back online</source>
         <translation>恢复联网后发送</translation>
     </message>
     <message>
@@ -2218,6 +2218,18 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Report</source>
         <translation>举报</translation>
+    </message>
+    <message>
+        <source>The report was not sent</source>
+        <translation>举报未发送</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>举报未发送。%1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
     </message>
 </context>
 <context>
@@ -5217,8 +5229,8 @@ Are you sure?</source>
         <translation>用于 %1</translation>
     </message>
     <message>
-        <source>Waiting for its turn</source>
-        <translation>正在排队</translation>
+        <source>Queued</source>
+        <translation>已加入队列</translation>
     </message>
     <message>
         <source>Back to %1</source>
@@ -5797,6 +5809,10 @@ Are you sure?</source>
         <source>Gallery</source>
         <translation>图库</translation>
     </message>
+    <message>
+        <source>Video</source>
+        <translation>视频设置</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverHeader</name>
@@ -5905,6 +5921,22 @@ Are you sure?</source>
         <translation>
             <numerusform>全部更新（%Ln）</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>为你推荐</translation>
+    </message>
+    <message>
+        <source>Picked for you</source>
+        <translation>为你精选</translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation>浏览</translation>
+    </message>
+    <message>
+        <source>Everything on Modrinth and CurseForge</source>
+        <translation>Modrinth 和 CurseForge 上的全部内容</translation>
     </message>
 </context>
 <context>
@@ -6015,12 +6047,28 @@ Are you sure?</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <source>Previous picture</source>
-        <translation>上一张图片</translation>
+        <source>Previous</source>
+        <translation>上一个</translation>
     </message>
     <message>
-        <source>Next picture</source>
-        <translation>下一张图片</translation>
+        <source>Next</source>
+        <translation>下一个</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>视频设置</translation>
+    </message>
+    <message>
+        <source>This video can&apos;t be played here.</source>
+        <translation>此视频无法在这里播放。</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>在浏览器中打开</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>开始游戏</translation>
     </message>
 </context>
 <context>
@@ -6172,6 +6220,10 @@ Are you sure?</source>
     <message>
         <source>Show today&apos;s page</source>
         <translation>显示今天的页面</translation>
+    </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>没有找到更新的整合包版本。</translation>
     </message>
 </context>
 <context>
@@ -6372,6 +6424,10 @@ Are you sure?</source>
             <numerusform>包含 %Ln 个项目</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>加入 %1</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6543,8 +6599,8 @@ Are you sure?</source>
         <translation>%1 至 %2</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
-        <translation>排队中</translation>
+        <source>Queued</source>
+        <translation>已加入队列</translation>
     </message>
     <message>
         <source>Paused</source>
@@ -11798,6 +11854,22 @@ Are you sure you want to do this?</source>
         <source>Find</source>
         <translation>查找</translation>
     </message>
+    <message>
+        <source>%1, your friend</source>
+        <translation>%1，你的好友</translation>
+    </message>
+    <message>
+        <source>Your friend</source>
+        <translation>你的好友</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>你关注了对方</translation>
+    </message>
+    <message>
+        <source>Recently played with</source>
+        <translation>最近一起玩过</translation>
+    </message>
 </context>
 <context>
     <name>FindPlayerDialog</name>
@@ -15590,11 +15662,11 @@ Are you sure you want to do this?</source>
         <translation>从未卡住</translation>
     </message>
     <message>
-        <source>None of that was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup did not cause this</source>
         <translation>没有一次是 Java 在整理内存</translation>
     </message>
     <message>
-        <source>That was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup caused this</source>
         <translation>当时 Java 正在整理内存</translation>
     </message>
     <message>
@@ -15870,7 +15942,7 @@ Are you sure you want to do this?</source>
         <translation>选出 %1 穿过的皮肤。启动器不会记录哪个账户在何时穿过某个皮肤，所以这些皮肤加入时没有日期。</translation>
     </message>
     <message>
-        <source>In the history already</source>
+        <source>In the history</source>
         <translation>已在历史记录中</translation>
     </message>
     <message>
@@ -15913,6 +15985,32 @@ Are you sure you want to do this?</source>
         <source>Added %Ln skins to the history</source>
         <translation>
             <numerusform>已将 %Ln 款皮肤添加到历史记录</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Skins found on this PC</source>
+        <translation>在此电脑上找到的皮肤</translation>
+    </message>
+    <message>
+        <source>Looking on this PC.</source>
+        <translation>正在查看这台电脑上的启动器。</translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>未找到皮肤。</translation>
+    </message>
+    <message>
+        <source>They are all in the history.</source>
+        <translation>它们都已在历史记录中。</translation>
+    </message>
+    <message>
+        <source>Pick the ones %1 wore.</source>
+        <translation>选择 %1 穿过的皮肤。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were not skins and were left out.</source>
+        <translation>
+            <numerusform>%Ln 个文件不是皮肤，已跳过。</numerusform>
         </translation>
     </message>
 </context>
@@ -15983,7 +16081,7 @@ Are you sure you want to do this?</source>
         <translation>旧日志、崩溃报告和未使用的游戏版本占用了 %1。</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>找出重复存储的 Mod 和整合包，腾出空间。</translation>
     </message>
     <message>
@@ -16023,6 +16121,22 @@ Are you sure you want to do this?</source>
         <translation>
             <numerusform>%Ln 个 Mod</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Update all</source>
+        <translation>全部更新</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
     </message>
 </context>
 <context>
@@ -24974,7 +25088,7 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
         <translation>来自其他启动器的皮肤</translation>
     </message>
     <message>
-        <source>Looking through the launchers on this PC.</source>
+        <source>Looking on this PC.</source>
         <translation>正在查看这台电脑上的启动器。</translation>
     </message>
     <message>
@@ -25016,6 +25130,18 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
         <translation>
             <numerusform>已将 %Ln 款皮肤复制到你的衣橱</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>未找到皮肤。</translation>
+    </message>
+    <message>
+        <source>They are all in your wardrobe.</source>
+        <translation>它们都已在你的衣柜中。</translation>
+    </message>
+    <message>
+        <source>Pick the ones to copy into your wardrobe.</source>
+        <translation>选择要复制到衣柜的皮肤。</translation>
     </message>
 </context>
 <context>
@@ -26258,6 +26384,30 @@ Reason:
     <message>
         <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>先退出 Portal。然后打开磁盘映像，将 Portal Launcher 拖到“应用程序”中，替换当前版本。</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>还有 %1 个</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <source>%1 is back</source>
+        <translation>“%1”已还原</translation>
+    </message>
+    <message>
+        <source>It is in your library again.</source>
+        <translation>它已回到你的游戏库。</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;?</source>
+        <translation>要删除“%1”吗？</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>删除</translation>
     </message>
 </context>
 <context>
@@ -27657,6 +27807,14 @@ Are you sure?</source>
     <message>
         <source>Report</source>
         <translation>举报</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>举报未发送。%1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
     </message>
 </context>
 <context>
@@ -30830,7 +30988,7 @@ Your own files are never modified.</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>找出重复存储的 Mod 和整合包，腾出空间。</translation>
     </message>
     <message>
@@ -33742,6 +33900,22 @@ Are you sure?</source>
         <source>You reported a lot today. Try again tomorrow.</source>
         <translation>你今天举报得很多了，明天再试。</translation>
     </message>
+    <message>
+        <source>Report sent</source>
+        <translation>举报已发送</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this.</source>
+        <translation>Portal 无法确认这是对方写的。</translation>
+    </message>
+    <message>
+        <source>You were signed out of Portal. Wait until you are signed in again, then try again.</source>
+        <translation>你已退出 Portal。请等待重新登录后再试。</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Check your connection and try again.</source>
+        <translation>无法连接到 Portal。检查网络连接后重试。</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ChatLines</name>
@@ -34793,6 +34967,18 @@ Are you sure?</source>
     <message>
         <source>Opening %1</source>
         <translation>正在打开 %1</translation>
+    </message>
+    <message>
+        <source>Games and downloads may stop. Find mods and packs stored twice to free up space.</source>
+        <translation>游戏和下载可能会中断。查找重复存储的 Mod 和整合包以释放空间。</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice to free up space.</source>
+        <translation>找出重复存储的 Mod 和整合包，腾出空间。</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>释放空间</translation>
     </message>
 </context>
 <context>
@@ -39006,6 +39192,28 @@ Are you sure?</source>
         <source>Could not stop sharing %1</source>
         <translation>无法停止分享 %1</translation>
     </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation>已邀请 %1 加入 %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln invites sent</source>
+        <translation>
+            <numerusform>已发送 %Ln 个邀请</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>对方下次在线时会在 Portal 中看到。</translation>
+    </message>
+    <message>
+        <source>They get a notification on Modrinth.</source>
+        <translation>对方会在 Modrinth 上收到通知。</translation>
+    </message>
+    <message>
+        <source>The invite to %1 was not cancelled</source>
+        <translation>发给 %1 的邀请未取消</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ShutdownWait</name>
@@ -39132,6 +39340,22 @@ Are you sure?</source>
     <message>
         <source>Look for it in the trash.</source>
         <translation>到回收站里找找。</translation>
+    </message>
+    <message>
+        <source>Not enough room on the drive</source>
+        <translation>磁盘空间不足</translation>
+    </message>
+    <message>
+        <source>%1 freed</source>
+        <translation>已释放 %1</translation>
+    </message>
+    <message>
+        <source>No space to save</source>
+        <translation>没有可节省的空间</translation>
+    </message>
+    <message>
+        <source>No more space to save</source>
+        <translation>没有更多可节省的空间</translation>
     </message>
 </context>
 <context>
@@ -40405,12 +40629,12 @@ Are you sure?</source>
         <translation>%1</translation>
     </message>
     <message>
-        <source>Date not known</source>
+        <source>Unknown date</source>
         <translation>日期未知</translation>
     </message>
     <message>
-        <source>On your account now</source>
-        <translation>当前在你的账户上</translation>
+        <source>Wearing now</source>
+        <translation>正在使用</translation>
     </message>
     <message>
         <source>Last seen %1</source>
@@ -40477,12 +40701,20 @@ Are you sure?</source>
         <translation>来自这台电脑上的 %1。你把它标记为穿过的皮肤。</translation>
     </message>
     <message>
-        <source>Before Portal kept a history</source>
-        <translation>Portal 开始记录历史之前</translation>
+        <source>Older</source>
+        <translation>更早</translation>
     </message>
     <message>
         <source>Portal&apos;s skins folder</source>
         <translation>Portal 的皮肤文件夹</translation>
+    </message>
+    <message>
+        <source>Since %1</source>
+        <translation>自 %1起</translation>
+    </message>
+    <message>
+        <source>First seen %1</source>
+        <translation>首次出现：%1</translation>
     </message>
 </context>
 <context>
@@ -48473,6 +48705,18 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <source>Not enough ratings yet</source>
         <translation>评分还不够多</translation>
     </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Recently better: %1% in the last three months</source>
+        <translation>近期好转：最近三个月为 %1%</translation>
+    </message>
+    <message>
+        <source>Recently worse: %1% in the last three months</source>
+        <translation>近期下滑：最近三个月为 %1%</translation>
+    </message>
 </context>
 <context>
     <name>ReviewWords</name>
@@ -51239,7 +51483,7 @@ Are you sure?</source>
         <translation>Minecraft</translation>
     </message>
     <message>
-        <source>Defaults for every instance. An instance can set its own value on its page, and that value wins.</source>
+        <source>Defaults for every instance. An instance can set its own value on its page.</source>
         <translation>所有实例的默认值。实例可以在自己的页面上单独设置，并以单独设置的为准。</translation>
     </message>
     <message>
@@ -52542,8 +52786,8 @@ Are you sure?</source>
         <translation>%1 只有一种核心，所以 Portal 只提高优先级。</translation>
     </message>
     <message>
-        <source>Does it help?</source>
-        <translation>有用吗？</translation>
+        <source>Results</source>
+        <translation>结果</translation>
     </message>
     <message>
         <source>Measure on this PC</source>
@@ -54362,8 +54606,8 @@ Are you sure?</source>
         <translation>从大到小排列。“归档”会把实例打包成一个文件并从游戏库中移出；“还原”会把它带回来。</translation>
     </message>
     <message>
-        <source>Taking the most room</source>
-        <translation>占用空间最多</translation>
+        <source>Largest items</source>
+        <translation>占用最多的项目</translation>
     </message>
     <message>
         <source>No instances yet.</source>
@@ -54686,7 +54930,7 @@ Are you sure?</source>
         <translation>清除 %1</translation>
     </message>
     <message>
-        <source>All clear</source>
+        <source>Nothing to clear</source>
         <translation>已清空</translation>
     </message>
     <message>
@@ -54762,8 +55006,8 @@ Are you sure?</source>
         <translation>旧的下载内容</translation>
     </message>
     <message>
-        <source>Housekeeping</source>
-        <translation>自动清理</translation>
+        <source>Cleanup</source>
+        <translation>清理</translation>
     </message>
     <message>
         <source>Last cleaned %1</source>
@@ -54790,6 +55034,30 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln 个备份</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No space left on %1</source>
+        <translation>%1 上已没有剩余空间</translation>
+    </message>
+    <message>
+        <source>Measuring what takes up space.</source>
+        <translation>正在统计空间占用。</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation>保留 %1</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>收起</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>显示全部 %1 项</translation>
     </message>
 </context>
 <context>
@@ -54887,15 +55155,15 @@ Are you sure?</source>
         <translation>实例之间设置不一致时</translation>
     </message>
     <message>
-        <source>Whose settings win</source>
-        <translation>以谁的设置为准</translation>
+        <source>Which settings to use</source>
+        <translation>使用哪些设置</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins. Right now that is %1.</source>
+        <source>The most recent change is used. Right now that is %1.</source>
         <translation>以你最近一次更改为准。目前是“%1”。</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins.</source>
+        <source>The most recent change is used.</source>
         <translation>以你最近一次更改为准。</translation>
     </message>
     <message>
@@ -55015,6 +55283,18 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln 次同步</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 in %2</source>
+        <translation>%2 中的 %1</translation>
+    </message>
+    <message>
+        <source>On your other PCs</source>
+        <translation>在你的其他电脑上</translation>
+    </message>
+    <message>
+        <source>Review changes</source>
+        <translation>查看更改</translation>
     </message>
 </context>
 <context>
@@ -55230,8 +55510,8 @@ Are you sure?</source>
         <translation>归档不用的实例以节省空间。你可以随时还原它。</translation>
     </message>
     <message>
-        <source>Nothing has been left alone that long</source>
-        <translation>没有闲置那么久的实例</translation>
+        <source>No instances match</source>
+        <translation>没有匹配的实例</translation>
     </message>
     <message>
         <source>No archives yet</source>
@@ -59017,6 +59297,10 @@ Are you sure?</source>
         <source>Skins %1 has worn.</source>
         <translation>%1 穿过的皮肤。</translation>
     </message>
+    <message>
+        <source>No skins yet. Skins you wear show up here.</source>
+        <translation>还没有皮肤。你穿过的皮肤会显示在这里。</translation>
+    </message>
 </context>
 <context>
     <name>SkinHistoryList</name>
@@ -59053,7 +59337,7 @@ Are you sure?</source>
         <translation>经典</translation>
     </message>
     <message>
-        <source>Old 64 by 32 layout</source>
+        <source>Old layout</source>
         <translation>旧版 64×32 布局</translation>
     </message>
     <message>
@@ -59085,7 +59369,7 @@ Are you sure?</source>
         <translation>离线账户没有皮肤历史记录</translation>
     </message>
     <message>
-        <source>No skins in the history yet</source>
+        <source>No skins yet</source>
         <translation>历史记录中还没有皮肤</translation>
     </message>
     <message>
@@ -59107,6 +59391,22 @@ Are you sure?</source>
     <message>
         <source>Sign in</source>
         <translation>登录</translation>
+    </message>
+    <message>
+        <source>The history could not be read, so a new one was started. The old file is kept as %1.</source>
+        <translation>无法读取历史记录，因此已新建。旧文件保留为 %1。</translation>
+    </message>
+    <message>
+        <source>Sign in to see your skin history</source>
+        <translation>登录以查看你的皮肤历史记录</translation>
+    </message>
+    <message>
+        <source>Switch to a Microsoft account to see its skins.</source>
+        <translation>切换到 Microsoft 账户以查看其皮肤。</translation>
+    </message>
+    <message>
+        <source>Skins you wear show up here.</source>
+        <translation>你穿过的皮肤会显示在这里。</translation>
     </message>
 </context>
 <context>
@@ -60518,6 +60818,10 @@ Are you sure?</source>
         <source>Instances in your statistics</source>
         <translation>计入统计的实例</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>显示更多</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -61744,8 +62048,8 @@ They are downloaded again if needed.</source>
 <context>
     <name>StoreCreator</name>
     <message>
-        <source>All their work</source>
-        <translation>全部作品</translation>
+        <source>All projects</source>
+        <translation>全部项目</translation>
     </message>
 </context>
 <context>
@@ -61852,7 +62156,7 @@ They are downloaded again if needed.</source>
 <context>
     <name>StorePerson</name>
     <message>
-        <source>Nothing new lately</source>
+        <source>No recent releases</source>
         <translation>最近没有新内容</translation>
     </message>
 </context>
@@ -62061,6 +62365,14 @@ They are downloaded again if needed.</source>
     <message>
         <source>Try again</source>
         <translation>重试</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>搜索</translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>为你推荐</translation>
     </message>
 </context>
 <context>
@@ -63698,6 +64010,38 @@ Are you sure?</source>
         <source>Repair Portal to fix it. Portal closes while it&apos;s being repaired.</source>
         <translation>修复 Portal 即可解决。修复期间 Portal 会关闭。</translation>
     </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 小时 %2 分钟</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world is closed now. %2</source>
+        <translation>%1 的世界现已关闭。%2</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 和 %2</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>不用了</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完成</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>所有好友</translation>
+    </message>
+    <message>
+        <source>Open again</source>
+        <translation>再次打开</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this list</source>
+        <translation>从此列表中移除“%1”</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -64814,7 +65158,7 @@ Are you sure?</source>
         <translation>在这台电脑上查找</translation>
     </message>
     <message>
-        <source>Clear the history</source>
+        <source>Clear history</source>
         <translation>清空历史记录</translation>
     </message>
     <message>
@@ -65004,11 +65348,11 @@ Are you sure?</source>
         <translation>在编辑器中打开</translation>
     </message>
     <message>
-        <source>Remove from the history</source>
+        <source>Remove from history</source>
         <translation>从历史记录中移除</translation>
     </message>
     <message>
-        <source>Clear the skin history?</source>
+        <source>Clear skin history?</source>
         <translation>清空皮肤历史记录？</translation>
     </message>
     <message>
@@ -65079,6 +65423,12 @@ Are you sure?</source>
         <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
         <translation>
             <numerusform>%Ln 款皮肤及其图片将从这台电脑上删除。已保存的皮肤和你的账户不会改变。删除后可以立即撤销。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removes %Ln skins from the history. Your saved skins stay.</source>
+        <translation>
+            <numerusform>从历史记录中移除 %Ln 个皮肤。你保存的皮肤会保留。</numerusform>
         </translation>
     </message>
 </context>
@@ -67238,6 +67588,117 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1. Add the mod again to get it back.</source>
         <translation>%1。重新添加该 Mod 即可恢复。</translation>
+    </message>
+</context>
+<context>
+    <name>AccountPacks</name>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Collapsed</source>
+        <translation>已折叠</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>在你的账户中</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>已加入队列</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>收起</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>显示全部 %1 项</translation>
+    </message>
+</context>
+<context>
+    <name>OptionsOffer</name>
+    <message>
+        <source>Review your settings</source>
+        <translation>检查你的设置</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>以后再说</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::FreezeWatch</name>
+    <message>
+        <source>%1 is not responding</source>
+        <translation>%1 没有响应</translation>
+    </message>
+    <message>
+        <source>Wait</source>
+        <translation>等待</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstancePerformance</name>
+    <message>
+        <source>Java</source>
+        <translation>Java</translation>
+    </message>
+    <message>
+        <source>the mod loader</source>
+        <translation>Mod 加载器</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 及另外 %2 个</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>今天</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>昨天</translation>
+    </message>
+    <message>
+        <source>Java&apos;s memory cleanup caused most freezes.</source>
+        <translation>大多数卡顿由 Java 的内存清理造成。</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneExperimental</name>
+    <message>
+        <source>Worlds</source>
+        <translation>世界</translation>
+    </message>
+    <message>
+        <source>Save disk space</source>
+        <translation>节省磁盘空间</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>等待中</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>撤销</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1，%2</translation>
     </message>
 </context>
 </TS>

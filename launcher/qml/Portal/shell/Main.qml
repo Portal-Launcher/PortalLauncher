@@ -191,10 +191,13 @@ Item {
     // What a page can be told to do as it opens. An order is carried out once: the history keeps the
     // place without it, so Back never gives it again, and the same one given twice is carried out twice.
     readonly property var orders: ["update", "thenPlay", "playTarget", "pick", "pickVersion", "addFavorites", "add", "invite", "crashAction", "changeGame", "onlyUpdates", "find", "place", "shots", "shot", "withPlayer"]
-    function placeOf(args) {
+    function placeOf(name, args) {
         const place = Object.assign({}, args || {})
-        for (const order of orders)
-            delete place[order]
+        for (const order of orders) {
+            // In Discover `place` is the creator or collection that is open, which Back has to find again.
+            if (order !== "place" || name !== "discover")
+                delete place[order]
+        }
         return place
     }
 
@@ -203,8 +206,8 @@ Item {
     function isHere(name, args) {
         if (trailIndex < 0 || name !== page)
             return false
-        const now = placeOf(pageArgs)
-        const next = placeOf(args)
+        const now = placeOf(name, pageArgs)
+        const next = placeOf(name, args)
         delete now.browse
         delete next.browse
         if (name === "discover" && Object.keys(args || {}).length === 0)
@@ -236,7 +239,7 @@ Item {
                 App.openLegacy("settings")
             return
         }
-        const place = JSON.stringify(placeOf(args))
+        const place = JSON.stringify(placeOf(name, args))
         const ordered = place !== JSON.stringify(args || {})
         const here = isHere(name, args)
         if (here && (ordered || name === "settings" && (place.indexOf("section") >= 0 || place.indexOf("query") >= 0))) {
@@ -254,7 +257,7 @@ Item {
             return
         }
         const cut = trail.slice(0, trailIndex + 1)
-        cut.push({ page: name, args: placeOf(args) })
+        cut.push({ page: name, args: placeOf(name, args) })
         trail = cut
         trailIndex = cut.length - 1
         show(name, args)
@@ -392,7 +395,7 @@ Item {
             return
         }
         const next = trail.slice()
-        next[trailIndex] = { page: name, args: placeOf(args) }
+        next[trailIndex] = { page: name, args: placeOf(name, args) }
         trail = next
         show(name, args)
     }
@@ -412,6 +415,10 @@ Item {
                 leavePerson()
             return
         }
+        // Something open inside the page, such as the skin editor, goes before the page does.
+        const here = pages.itemFor(page)
+        if (here && here.innerBack !== undefined && here.innerBack())
+            return
         if (trailIndex <= 0)
             return
         keepPerson()
@@ -959,6 +966,17 @@ Item {
         }
     }
 
+    // The side buttons of a mouse go along the history, wherever the pointer is. Every other press and the wheel go
+    // through. A dialog lies over this and keeps them.
+    MouseArea {
+        objectName: "sideButtons"
+        anchors.fill: parent
+        z: 101
+        enabled: shell.padCover() === null
+        acceptedButtons: Qt.BackButton | Qt.ForwardButton
+        onPressed: mouse => mouse.button === Qt.BackButton ? shell.back() : shell.forward()
+    }
+
     // Files, links and codes dropped anywhere or pasted with Ctrl V. Under everything, so a
     // page that takes drops of its own is asked first.
     WayInDrop {
@@ -987,13 +1005,9 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: sidebar.targetWidth
         anchors.right: parent.right
-        canGoBack: shell.trailIndex > 0 || shell.person !== null
         // The pages with a WinterSnow.
         snowHere: shell.person !== null || ["home", "friends", "stats"].indexOf(shell.page) >= 0
-        canGoForward: shell.personAhead !== null || shell.trailIndex < shell.trail.length - 1
         sidebarCompact: shell.compactSidebar
-        onBack: shell.back()
-        onForward: shell.forward()
         onPaletteRequested: commander.summon()
         onSidebarToggled: shell.sidebarPinnedOpen = !shell.sidebarPinnedOpen
         onOpenInstance: instance => shell.openInstance(instance)
@@ -1249,7 +1263,7 @@ Item {
                         } else if (name === "settings") {
                             // Back to the place that was asked for last: they may have gone on from it since, and a
                             // search they cleared is not put back.
-                            const place = JSON.stringify(shell.placeOf(args))
+                            const place = JSON.stringify(shell.placeOf(name, args))
                             const kept = shell.retracing && place === slot.settingsPlace
                             slot.settingsPlace = place
                             if (!kept && (args.section !== undefined || args.query !== undefined))

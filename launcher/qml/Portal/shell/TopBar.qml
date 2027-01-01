@@ -4,12 +4,11 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 
-// Strip above the page: history, the command field, and the window buttons.
+// Strip above the page: the sidebar's button, the command field, and the window buttons. Back and Forward have keys and
+// the mouse's side buttons; the sidebar is always there for everything else.
 Item {
     id: bar
 
-    property bool canGoBack: false
-    property bool canGoForward: false
     property bool sidebarCompact: false
     // The page that is open is one it can snow on.
     property bool snowHere: false
@@ -18,9 +17,10 @@ Item {
     // The search button gets what is left, and where that is too little it is its icon.
     // Nothing here depends on a message being up, so one arriving moves nothing.
     readonly property real laneMin: 380
-    readonly property real room: bar.width - 122 - controls.width - 24
+    readonly property int searchX: 46
+    readonly property real room: bar.width - searchX - controls.width - 24
     readonly property real searchWidth: room - 12 - laneMin >= 200 ? Math.min(460, room - 12 - laneMin) : Theme.controlHeight
-    readonly property real laneX: 122 + searchWidth + 12
+    readonly property real laneX: searchX + searchWidth + 12
     readonly property real laneWidth: Math.max(0, bar.width - controls.width - 12 - laneX)
 
     // What the bell has that has not been looked at yet: its dot. The list keeps the rest.
@@ -36,8 +36,6 @@ Item {
     // The bell's list came up.
     signal notificationsShown()
 
-    signal back()
-    signal forward()
     signal paletteRequested()
     signal sidebarToggled()
     signal openInstance(var instance)
@@ -61,38 +59,20 @@ Item {
         }
     }
 
-    Row {
+    IconButton {
+        objectName: "sidebarToggle"
         x: 4
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
-
-        IconButton {
-            objectName: "sidebarToggle"
-            iconName: bar.sidebarCompact ? "panel-left-open" : "panel-left-close"
-            tip: bar.sidebarCompact ? qsTr("Expand sidebar") : qsTr("Collapse sidebar")
-            shortcut: "Ctrl B"
-            onClicked: bar.sidebarToggled()
-        }
-        IconButton {
-            iconName: "arrow-left"
-            tip: qsTr("Back")
-            shortcut: "Alt Left"
-            enabled: bar.canGoBack
-            onClicked: bar.back()
-        }
-        IconButton {
-            iconName: "arrow-right"
-            tip: qsTr("Forward")
-            shortcut: "Alt Right"
-            enabled: bar.canGoForward
-            onClicked: bar.forward()
-        }
+        iconName: bar.sidebarCompact ? "panel-left-open" : "panel-left-close"
+        tip: bar.sidebarCompact ? qsTr("Expand sidebar") : qsTr("Collapse sidebar")
+        shortcut: "Ctrl B"
+        onClicked: bar.sidebarToggled()
     }
 
     T.Button {
         id: command
         objectName: "commandField"
-        x: 122
+        x: bar.searchX
         anchors.verticalCenter: parent.verticalCenter
         width: bar.searchWidth
         height: Theme.controlHeight

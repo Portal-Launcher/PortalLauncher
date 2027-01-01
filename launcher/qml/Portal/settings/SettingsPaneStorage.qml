@@ -53,7 +53,7 @@ SettingsSection {
 
         present: way !== null
         label: way ? way.title : ""
-        searchName: qsTr("The quickest ways to more room")
+        searchName: qsTr("Free up space")
         description: way ? way.detail : ""
         keywords: "free up disk space full drive quick more room archive backups caches"
         iconName: !way ? "" : way.key === "caches" ? "brush-cleaning" : way.key === "backups" ? "history" : "archive"
@@ -90,13 +90,13 @@ SettingsSection {
 
         readonly property bool drive: Storage.drive.freeBytes !== undefined
 
-        title: qsTr("The quickest ways to more room")
+        title: qsTr("Free up space")
 
         SettingRow {
-            label: !roomGroup.drive ? qsTr("Looking at the drive") : !(Storage.drive.freeBytes > 0) ? qsTr("No room left on %1").arg(Storage.drive.drive) : qsTr("%1 free on %2").arg(SettingsText.bytes(Storage.drive.freeBytes)).arg(Storage.drive.drive)
+            label: !roomGroup.drive ? qsTr("Looking at the drive") : !(Storage.drive.freeBytes > 0) ? qsTr("No space left on %1").arg(Storage.drive.drive) : qsTr("%1 free on %2").arg(SettingsText.bytes(Storage.drive.freeBytes)).arg(Storage.drive.drive)
             searchName: qsTr("Free space on the drive")
             description: Storage.roomWays.length > 0 ? qsTr("What comes back by itself stands first, then what gives the most.")
-                       : Storage.findingRoom || pane.unmeasured ? qsTr("Working out what would give you the most room.")
+                       : Storage.findingRoom || pane.unmeasured ? qsTr("Measuring what takes up space.")
                        : qsTr("Nothing Portal keeps here would give you much more.")
             keywords: "free disk space left full drive room"
             iconName: "hard-drive"
@@ -200,7 +200,7 @@ SettingsSection {
 
         SettingRow {
             id: largestRow
-            label: qsTr("Taking the most room")
+            label: qsTr("Largest items")
             description: Storage.instances.length === 0 ? qsTr("No instances yet.")
                        : qsTr("%1 using %2 between them.").arg(qsTr("%Ln instances", "", Storage.instances.length)).arg(SettingsText.bytes(Storage.instancesBytes))
             keywords: "instances largest biggest size archive delete remove disk space pack compress"
@@ -574,7 +574,7 @@ SettingsSection {
             return parts.length > 1 ? qsTr("%1 and %2").arg(parts[0]).arg(parts[1]) : parts.join("")
         }
 
-        title: qsTr("Housekeeping")
+        title: qsTr("Cleanup")
 
         SettingsToggleRow {
             label: qsTr("Clean up automatically")
@@ -678,7 +678,7 @@ SettingsSection {
                 objectName: "clearAllCaches"
                 enabled: Storage.cachesBytes > 0 && !getBack.cutOff
                 iconName: "brush-cleaning"
-                text: Storage.cachesBytes > 0 ? qsTr("Clear %1").arg(SettingsText.bytes(Storage.cachesBytes)) : qsTr("All clear")
+                text: Storage.cachesBytes > 0 ? qsTr("Clear %1").arg(SettingsText.bytes(Storage.cachesBytes)) : qsTr("Nothing to clear")
                 onClicked: Storage.clearAllCaches()
             }
         }

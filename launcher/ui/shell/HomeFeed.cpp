@@ -897,7 +897,7 @@ void Feed::tellDisk()
     n.weight = full ? Notices::Weight::Now : Notices::Weight::Soon;
     n.icon = QStringLiteral("hard-drive");
     n.title = tr("%1 GB left on %2").arg(QLocale().toString(static_cast<double>(m_disk.free) / 1e9, 'f', 1), m_disk.drive);
-    n.detail = full ? tr("Games and downloads may stop. Find mods and packs stored twice and make room.") : tr("Find mods and packs stored twice and make room.");
+    n.detail = full ? tr("Games and downloads may stop. Find mods and packs stored twice to free up space.") : tr("Find mods and packs stored twice to free up space.");
     n.button = tr("Free up space");
     n.page = QStringLiteral("settings");
     n.args = { { "section", "storage" } };

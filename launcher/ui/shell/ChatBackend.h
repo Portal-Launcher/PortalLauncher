@@ -143,6 +143,8 @@ class ChatBackend : public QObject {
     void wanted();
     void peerChanged();
     void showsPagesChanged();
+    // What became of report(): `why` says what went wrong, for the dialog that is still open with what was picked.
+    void reportAnswered(bool sent, const QString& why);
     void said(const QString& kind, const QString& title, const QString& detail);
     // The words came in while the conversation was on the screen: read out for whoever cannot see it.
     void spoken(const QString& name, const QString& words);

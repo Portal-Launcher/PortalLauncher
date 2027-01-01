@@ -206,7 +206,7 @@ Item {
                     const versions = f.isNew ? f.to : qsTr("%1 to %2").arg(f.from).arg(f.to)
                     switch (f.state) {
                     case "fetching": return qsTr("%1 of %2").arg(files.sizeText(f.received)).arg(files.sizeText(f.size))
-                    case "queued": return versions + "  /  " + qsTr("Waiting its turn")
+                    case "queued": return versions + "  /  " + qsTr("Queued")
                     case "paused": return versions + "  /  " + qsTr("Paused")
                     case "staged": return versions + "  /  " + (f.fromPool ? qsTr("Already on this PC, copied over") : qsTr("Downloaded and checked"))
                     case "placing": return qsTr("Installing")

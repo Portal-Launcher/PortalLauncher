@@ -53,6 +53,13 @@ Item {
         if (id.length === 0)
             showTop()
     }
+    // Back from one instance leads to all of them.
+    function innerBack() {
+        if (!one || yearShown > 0)
+            return false
+        pick("")
+        return true
+    }
     function leaveOut(instance) {
         Stats.hide(instance.instanceId, true)
         App.toastAction("success", qsTr("Left out of your statistics"), instance.name, qsTr("Undo"), "stats.count:" + instance.instanceId)

@@ -464,7 +464,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <translation>変更</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
+        <source>Queued</source>
         <translation>順番待ち</translation>
     </message>
     <message>
@@ -1996,7 +1996,7 @@ Minecraftのバージョンによっては起動しない可能性がありま�
         <translation>送信中</translation>
     </message>
     <message>
-        <source>Goes out when you&apos;re back online</source>
+        <source>Sends when you&apos;re back online</source>
         <translation>オンラインに戻ると送信されます</translation>
     </message>
     <message>
@@ -2218,6 +2218,18 @@ Minecraftのバージョンによっては起動しない可能性がありま�
     <message>
         <source>Report</source>
         <translation>通報</translation>
+    </message>
+    <message>
+        <source>The report was not sent</source>
+        <translation>報告を送信できませんでした</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>報告を送信できませんでした。%1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
     </message>
 </context>
 <context>
@@ -5217,7 +5229,7 @@ Are you sure?</source>
         <translation>%1用</translation>
     </message>
     <message>
-        <source>Waiting for its turn</source>
+        <source>Queued</source>
         <translation>順番待ち</translation>
     </message>
     <message>
@@ -5797,6 +5809,10 @@ Are you sure?</source>
         <source>Gallery</source>
         <translation>ギャラリー</translation>
     </message>
+    <message>
+        <source>Video</source>
+        <translation>ビデオ設定</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverHeader</name>
@@ -5905,6 +5921,22 @@ Are you sure?</source>
         <translation>
             <numerusform>すべてアップデート（%Ln）</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>おすすめ</translation>
+    </message>
+    <message>
+        <source>Picked for you</source>
+        <translation>おすすめ</translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation>参照</translation>
+    </message>
+    <message>
+        <source>Everything on Modrinth and CurseForge</source>
+        <translation>ModrinthとCurseForgeのすべて</translation>
     </message>
 </context>
 <context>
@@ -6015,12 +6047,28 @@ Are you sure?</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <source>Previous picture</source>
-        <translation>前の画像</translation>
+        <source>Previous</source>
+        <translation>前へ</translation>
     </message>
     <message>
-        <source>Next picture</source>
-        <translation>次の画像</translation>
+        <source>Next</source>
+        <translation>次へ</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>ビデオ設定</translation>
+    </message>
+    <message>
+        <source>This video can&apos;t be played here.</source>
+        <translation>この動画はここでは再生できません。</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>ブラウザーで開く</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>プレイ</translation>
     </message>
 </context>
 <context>
@@ -6172,6 +6220,10 @@ Are you sure?</source>
     <message>
         <source>Show today&apos;s page</source>
         <translation>今日のページを表示</translation>
+    </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>新しいパックのバージョンは見つかりませんでした。</translation>
     </message>
 </context>
 <context>
@@ -6372,6 +6424,10 @@ Are you sure?</source>
             <numerusform>%Ln個のプロジェクトを含む</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>%1に参加</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6543,7 +6599,7 @@ Are you sure?</source>
         <translation>%1 → %2</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
+        <source>Queued</source>
         <translation>順番待ち</translation>
     </message>
     <message>
@@ -11798,6 +11854,22 @@ Are you sure you want to do this?</source>
         <source>Find</source>
         <translation>検索</translation>
     </message>
+    <message>
+        <source>%1, your friend</source>
+        <translation>%1（フレンド）</translation>
+    </message>
+    <message>
+        <source>Your friend</source>
+        <translation>フレンドです</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>フォローしています</translation>
+    </message>
+    <message>
+        <source>Recently played with</source>
+        <translation>最近一緒に遊んだプレイヤー</translation>
+    </message>
 </context>
 <context>
     <name>FindPlayerDialog</name>
@@ -15590,11 +15662,11 @@ Are you sure you want to do this?</source>
         <translation>一度も止まらなかった</translation>
     </message>
     <message>
-        <source>None of that was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup did not cause this</source>
         <translation>Javaのメモリ整理によるものはなし</translation>
     </message>
     <message>
-        <source>That was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup caused this</source>
         <translation>Javaのメモリ整理によるもの</translation>
     </message>
     <message>
@@ -15870,7 +15942,7 @@ Are you sure you want to do this?</source>
         <translation>%1が着ていたものを選択します。ランチャーには、どのアカウントがいつスキンを着たかの記録がないため、日付なしで追加されます。</translation>
     </message>
     <message>
-        <source>In the history already</source>
+        <source>In the history</source>
         <translation>履歴に追加済み</translation>
     </message>
     <message>
@@ -15913,6 +15985,32 @@ Are you sure you want to do this?</source>
         <source>Added %Ln skins to the history</source>
         <translation>
             <numerusform>%Ln個のスキンを履歴に追加しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Skins found on this PC</source>
+        <translation>このPCで見つかったスキン</translation>
+    </message>
+    <message>
+        <source>Looking on this PC.</source>
+        <translation>このPCのランチャーを調べています。</translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>スキンは見つかりませんでした。</translation>
+    </message>
+    <message>
+        <source>They are all in the history.</source>
+        <translation>すべて履歴にあります。</translation>
+    </message>
+    <message>
+        <source>Pick the ones %1 wore.</source>
+        <translation>%1が使っていたものを選んでください。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were not skins and were left out.</source>
+        <translation>
+            <numerusform>スキンではないファイル%Ln個を除外しました。</numerusform>
         </translation>
     </message>
 </context>
@@ -15983,7 +16081,7 @@ Are you sure you want to do this?</source>
         <translation>古いログ、クラッシュレポート、使っていないゲームバージョンが%1を使っています。</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>重複して保存されたModやパックを見つけて、空き容量を増やします。</translation>
     </message>
     <message>
@@ -16023,6 +16121,22 @@ Are you sure you want to do this?</source>
         <translation>
             <numerusform>Mod %Ln個</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Update all</source>
+        <translation>すべてアップデート</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>アップデート</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
     </message>
 </context>
 <context>
@@ -24974,7 +25088,7 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
         <translation>ほかのランチャーのスキン</translation>
     </message>
     <message>
-        <source>Looking through the launchers on this PC.</source>
+        <source>Looking on this PC.</source>
         <translation>このPCのランチャーを調べています。</translation>
     </message>
     <message>
@@ -25016,6 +25130,18 @@ Grant access to the folder via Flatseal to keep using it after restart</source>
         <translation>
             <numerusform>%Ln個のスキンをクローゼットにコピーしました</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>スキンは見つかりませんでした。</translation>
+    </message>
+    <message>
+        <source>They are all in your wardrobe.</source>
+        <translation>すべてワードローブにあります。</translation>
+    </message>
+    <message>
+        <source>Pick the ones to copy into your wardrobe.</source>
+        <translation>ワードローブにコピーするものを選んでください。</translation>
     </message>
 </context>
 <context>
@@ -26258,6 +26384,30 @@ Reason:
     <message>
         <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>先にPortalを終了してください。次にディスクイメージを開き、Portal Launcherを「アプリケーション」にドラッグして、このバージョンと置き換えてください。</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>ほか%1件</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>%1 is back</source>
+        <translation>%1を復元しました</translation>
+    </message>
+    <message>
+        <source>It is in your library again.</source>
+        <translation>ライブラリに戻りました。</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;?</source>
+        <translation>「%1」を削除しますか？</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>削除</translation>
     </message>
 </context>
 <context>
@@ -27657,6 +27807,14 @@ Are you sure?</source>
     <message>
         <source>Report</source>
         <translation>通報</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>報告を送信できませんでした。%1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>再試行</translation>
     </message>
 </context>
 <context>
@@ -30830,7 +30988,7 @@ Your own files are never modified.</source>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>重複して保存されたModやパックを見つけて、空き容量を増やします。</translation>
     </message>
     <message>
@@ -33742,6 +33900,22 @@ Are you sure?</source>
         <source>You reported a lot today. Try again tomorrow.</source>
         <translation>今日はたくさん報告しました。明日もう一度試してください。</translation>
     </message>
+    <message>
+        <source>Report sent</source>
+        <translation>通報を送信しました</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this.</source>
+        <translation>相手がこれを書いたことをPortalで確認できませんでした。</translation>
+    </message>
+    <message>
+        <source>You were signed out of Portal. Wait until you are signed in again, then try again.</source>
+        <translation>Portalからサインアウトされました。再びサインインするまで待ってから、もう一度試してください。</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Check your connection and try again.</source>
+        <translation>Portalに接続できませんでした。接続を確認して、もう一度お試しください。</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ChatLines</name>
@@ -34793,6 +34967,18 @@ Are you sure?</source>
     <message>
         <source>Opening %1</source>
         <translation>%1を開いています</translation>
+    </message>
+    <message>
+        <source>Games and downloads may stop. Find mods and packs stored twice to free up space.</source>
+        <translation>ゲームやダウンロードが止まる可能性があります。重複して保存されたModやパックを見つけて空き容量を増やしましょう。</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice to free up space.</source>
+        <translation>重複して保存されたModやパックを見つけて、空き容量を増やします。</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>空き容量を増やす</translation>
     </message>
 </context>
 <context>
@@ -39006,6 +39192,28 @@ Are you sure?</source>
         <source>Could not stop sharing %1</source>
         <translation>「%1」の共有を停止できませんでした</translation>
     </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation>%1を%2に招待しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln invites sent</source>
+        <translation>
+            <numerusform>%Ln件の招待を送りました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>相手が次にオンラインになったとき、Portalに表示されます。</translation>
+    </message>
+    <message>
+        <source>They get a notification on Modrinth.</source>
+        <translation>相手にModrinthで通知が届きます。</translation>
+    </message>
+    <message>
+        <source>The invite to %1 was not cancelled</source>
+        <translation>%1への招待を取り消せませんでした</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ShutdownWait</name>
@@ -39132,6 +39340,22 @@ Are you sure?</source>
     <message>
         <source>Look for it in the trash.</source>
         <translation>ごみ箱を確認してください。</translation>
+    </message>
+    <message>
+        <source>Not enough room on the drive</source>
+        <translation>ドライブの空き容量が足りません</translation>
+    </message>
+    <message>
+        <source>%1 freed</source>
+        <translation>%1の空きを確保</translation>
+    </message>
+    <message>
+        <source>No space to save</source>
+        <translation>節約できる容量はありません</translation>
+    </message>
+    <message>
+        <source>No more space to save</source>
+        <translation>これ以上節約できる容量はありません</translation>
     </message>
 </context>
 <context>
@@ -40405,12 +40629,12 @@ Are you sure?</source>
         <translation>%1</translation>
     </message>
     <message>
-        <source>Date not known</source>
+        <source>Unknown date</source>
         <translation>日付不明</translation>
     </message>
     <message>
-        <source>On your account now</source>
-        <translation>現在アカウントで着用中</translation>
+        <source>Wearing now</source>
+        <translation>着用中</translation>
     </message>
     <message>
         <source>Last seen %1</source>
@@ -40477,12 +40701,20 @@ Are you sure?</source>
         <translation>このPCの%1にあったスキンです。着たことがあるスキンとして自分で選びました。</translation>
     </message>
     <message>
-        <source>Before Portal kept a history</source>
-        <translation>Portalが履歴を記録する前</translation>
+        <source>Older</source>
+        <translation>以前のもの</translation>
     </message>
     <message>
         <source>Portal&apos;s skins folder</source>
         <translation>Portalのスキンフォルダー</translation>
+    </message>
+    <message>
+        <source>Since %1</source>
+        <translation>%1から</translation>
+    </message>
+    <message>
+        <source>First seen %1</source>
+        <translation>初めて確認: %1</translation>
     </message>
 </context>
 <context>
@@ -48473,6 +48705,18 @@ Do you want to look up the missing dependencies and add them to this update?</so
         <source>Not enough ratings yet</source>
         <translation>評価がまだ足りません</translation>
     </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Recently better: %1% in the last three months</source>
+        <translation>最近は上昇: 直近3か月で%1%</translation>
+    </message>
+    <message>
+        <source>Recently worse: %1% in the last three months</source>
+        <translation>最近は低下: 直近3か月で%1%</translation>
+    </message>
 </context>
 <context>
     <name>ReviewWords</name>
@@ -51239,7 +51483,7 @@ Are you sure?</source>
         <translation>Minecraft</translation>
     </message>
     <message>
-        <source>Defaults for every instance. An instance can set its own value on its page, and that value wins.</source>
+        <source>Defaults for every instance. An instance can set its own value on its page.</source>
         <translation>すべての起動構成のデフォルト設定です。起動構成のページで独自の値を設定でき、その値が優先されます。</translation>
     </message>
     <message>
@@ -52542,8 +52786,8 @@ Are you sure?</source>
         <translation>%1のコアは1種類だけなので、優先度だけを上げます。</translation>
     </message>
     <message>
-        <source>Does it help?</source>
-        <translation>効果はありますか？</translation>
+        <source>Results</source>
+        <translation>結果</translation>
     </message>
     <message>
         <source>Measure on this PC</source>
@@ -54362,8 +54606,8 @@ Are you sure?</source>
         <translation>大きい順。「アーカイブ」は起動構成を1つのファイルにまとめてライブラリから外し、「復元」で元に戻します。</translation>
     </message>
     <message>
-        <source>Taking the most room</source>
-        <translation>容量を最も使っているもの</translation>
+        <source>Largest items</source>
+        <translation>大きい項目</translation>
     </message>
     <message>
         <source>No instances yet.</source>
@@ -54686,7 +54930,7 @@ Are you sure?</source>
         <translation>%1を削除</translation>
     </message>
     <message>
-        <source>All clear</source>
+        <source>Nothing to clear</source>
         <translation>キャッシュなし</translation>
     </message>
     <message>
@@ -54762,8 +55006,8 @@ Are you sure?</source>
         <translation>古いダウンロード</translation>
     </message>
     <message>
-        <source>Housekeeping</source>
-        <translation>自動整理</translation>
+        <source>Cleanup</source>
+        <translation>クリーンアップ</translation>
     </message>
     <message>
         <source>Last cleaned %1</source>
@@ -54790,6 +55034,30 @@ Are you sure?</source>
         <translation>
             <numerusform>バックアップ%Ln個</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No space left on %1</source>
+        <translation>%1に空き容量がありません</translation>
+    </message>
+    <message>
+        <source>Measuring what takes up space.</source>
+        <translation>容量を使っているものを調べています。</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation>%1のままにする</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>表示を減らす</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>%1件すべて表示</translation>
     </message>
 </context>
 <context>
@@ -54887,15 +55155,15 @@ Are you sure?</source>
         <translation>起動構成間で設定が異なるとき</translation>
     </message>
     <message>
-        <source>Whose settings win</source>
-        <translation>どの設定を優先するか</translation>
+        <source>Which settings to use</source>
+        <translation>使用する設定</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins. Right now that is %1.</source>
+        <source>The most recent change is used. Right now that is %1.</source>
         <translation>最後に変更したものが優先されます。現在は%1です。</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins.</source>
+        <source>The most recent change is used.</source>
         <translation>最後に変更したものが優先されます。</translation>
     </message>
     <message>
@@ -55015,6 +55283,18 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln回の同期</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 in %2</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>On your other PCs</source>
+        <translation>ほかのPCとの同期</translation>
+    </message>
+    <message>
+        <source>Review changes</source>
+        <translation>変更を確認</translation>
     </message>
 </context>
 <context>
@@ -55230,8 +55510,8 @@ Are you sure?</source>
         <translation>使っていない起動構成をアーカイブすると、容量を節約できます。いつでも復元できます。</translation>
     </message>
     <message>
-        <source>Nothing has been left alone that long</source>
-        <translation>それほど長くプレイしていない起動構成はありません</translation>
+        <source>No instances match</source>
+        <translation>一致するインスタンスはありません</translation>
     </message>
     <message>
         <source>No archives yet</source>
@@ -59017,6 +59297,10 @@ Are you sure?</source>
         <source>Skins %1 has worn.</source>
         <translation>%1が着たスキン。</translation>
     </message>
+    <message>
+        <source>No skins yet. Skins you wear show up here.</source>
+        <translation>スキンはまだありません。使ったスキンがここに表示されます。</translation>
+    </message>
 </context>
 <context>
     <name>SkinHistoryList</name>
@@ -59053,7 +59337,7 @@ Are you sure?</source>
         <translation>クラシック</translation>
     </message>
     <message>
-        <source>Old 64 by 32 layout</source>
+        <source>Old layout</source>
         <translation>旧64×32レイアウト</translation>
     </message>
     <message>
@@ -59085,7 +59369,7 @@ Are you sure?</source>
         <translation>オフラインアカウントにはスキンの履歴がありません</translation>
     </message>
     <message>
-        <source>No skins in the history yet</source>
+        <source>No skins yet</source>
         <translation>履歴にスキンはまだありません</translation>
     </message>
     <message>
@@ -59107,6 +59391,22 @@ Are you sure?</source>
     <message>
         <source>Sign in</source>
         <translation>サインイン</translation>
+    </message>
+    <message>
+        <source>The history could not be read, so a new one was started. The old file is kept as %1.</source>
+        <translation>履歴を読み込めなかったため、新しく作成しました。古いファイルは%1として残っています。</translation>
+    </message>
+    <message>
+        <source>Sign in to see your skin history</source>
+        <translation>サインインするとスキンの履歴が表示されます</translation>
+    </message>
+    <message>
+        <source>Switch to a Microsoft account to see its skins.</source>
+        <translation>Microsoftアカウントに切り替えると、そのスキンが表示されます。</translation>
+    </message>
+    <message>
+        <source>Skins you wear show up here.</source>
+        <translation>使ったスキンがここに表示されます。</translation>
     </message>
 </context>
 <context>
@@ -60518,6 +60818,10 @@ Are you sure?</source>
         <source>Instances in your statistics</source>
         <translation>統計に含める起動構成</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>もっと見る</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -61744,8 +62048,8 @@ They are downloaded again if needed.</source>
 <context>
     <name>StoreCreator</name>
     <message>
-        <source>All their work</source>
-        <translation>すべての作品</translation>
+        <source>All projects</source>
+        <translation>すべてのプロジェクト</translation>
     </message>
 </context>
 <context>
@@ -61852,7 +62156,7 @@ They are downloaded again if needed.</source>
 <context>
     <name>StorePerson</name>
     <message>
-        <source>Nothing new lately</source>
+        <source>No recent releases</source>
         <translation>最近の新着はありません</translation>
     </message>
 </context>
@@ -62061,6 +62365,14 @@ They are downloaded again if needed.</source>
     <message>
         <source>Try again</source>
         <translation>再試行</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>検索</translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>おすすめ</translation>
     </message>
 </context>
 <context>
@@ -63698,6 +64010,38 @@ Are you sure?</source>
         <source>Repair Portal to fix it. Portal closes while it&apos;s being repaired.</source>
         <translation>直すには、Portalを修復してください。修復中はPortalが閉じます。</translation>
     </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1時間%2分</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world is closed now. %2</source>
+        <translation>%1のワールドは閉じられました。%2</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1と%2</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>辞退する</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完了</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>すべてのフレンド</translation>
+    </message>
+    <message>
+        <source>Open again</source>
+        <translation>もう一度開く</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this list</source>
+        <translation>%1をこの一覧から削除</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -64814,7 +65158,7 @@ Are you sure?</source>
         <translation>このPCを探す</translation>
     </message>
     <message>
-        <source>Clear the history</source>
+        <source>Clear history</source>
         <translation>履歴を消去</translation>
     </message>
     <message>
@@ -65004,11 +65348,11 @@ Are you sure?</source>
         <translation>エディターで開く</translation>
     </message>
     <message>
-        <source>Remove from the history</source>
+        <source>Remove from history</source>
         <translation>履歴から削除</translation>
     </message>
     <message>
-        <source>Clear the skin history?</source>
+        <source>Clear skin history?</source>
         <translation>スキンの履歴を消去しますか？</translation>
     </message>
     <message>
@@ -65079,6 +65423,12 @@ Are you sure?</source>
         <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
         <translation>
             <numerusform>%Ln個のスキンとその画像をこのPCから削除します。保存したスキンとアカウントは変わりません。直後なら元に戻せます。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removes %Ln skins from the history. Your saved skins stay.</source>
+        <translation>
+            <numerusform>履歴からスキン%Ln個を削除します。保存したスキンは残ります。</numerusform>
         </translation>
     </message>
 </context>
@@ -67238,6 +67588,117 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1. Add the mod again to get it back.</source>
         <translation>%1。Modを追加し直すと元に戻ります。</translation>
+    </message>
+</context>
+<context>
+    <name>AccountPacks</name>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Collapsed</source>
+        <translation>折りたたみ中</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>アカウントで着用中</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>順番待ち</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>表示を減らす</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>%1件すべて表示</translation>
+    </message>
+</context>
+<context>
+    <name>OptionsOffer</name>
+    <message>
+        <source>Review your settings</source>
+        <translation>設定を確認</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>今はしない</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::FreezeWatch</name>
+    <message>
+        <source>%1 is not responding</source>
+        <translation>%1が応答していません</translation>
+    </message>
+    <message>
+        <source>Wait</source>
+        <translation>待つ</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstancePerformance</name>
+    <message>
+        <source>Java</source>
+        <translation>Java</translation>
+    </message>
+    <message>
+        <source>the mod loader</source>
+        <translation>Modローダー</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1ほか%2件</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>今日</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>昨日</translation>
+    </message>
+    <message>
+        <source>Java&apos;s memory cleanup caused most freezes.</source>
+        <translation>カクつきの多くはJavaのメモリ整理が原因でした。</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneExperimental</name>
+    <message>
+        <source>Worlds</source>
+        <translation>ワールド</translation>
+    </message>
+    <message>
+        <source>Save disk space</source>
+        <translation>ディスク容量を節約</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>中止</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>待機中</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1、%2</translation>
     </message>
 </context>
 </TS>

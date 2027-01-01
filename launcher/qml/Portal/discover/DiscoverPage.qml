@@ -45,7 +45,11 @@ FocusScope {
     property var categories: []
     property string environment: ""         // "", client, server
     property bool openSource: false
-    property bool browsing: false           // results with nothing typed, after "See all"
+    // Which of the two Discover shows: the page put together for the player, or everything on the sites with the
+    // search and the filters. Each is a step of its own, so Back goes between them.
+    property bool browsing: false
+    // Browse as it was last left, which the switch brings back.
+    property var browseLeft: null
     property string searchText: ""
     property string appliedQuery: ""
 
@@ -188,15 +192,20 @@ FocusScope {
     // The one written down or brought back last. What was changed on the page since then is newer, and stays.
     property string browseKept: ""
 
+    function browseNow() {
+        const now = { type: type, words: searchText }
+        for (const part of browseParts)
+            now[part] = page[part]
+        return now
+    }
+
     function keepBrowse() {
         const next = projectArgs(projectId)
         if (projectId === "")
             delete next.projectId
         else if (args.projectTab !== undefined)
             next.projectTab = args.projectTab
-        const kept = { type: type, words: searchText }
-        for (const part of browseParts)
-            kept[part] = page[part]
+        const kept = browseNow()
         next.browse = kept
         next.type = type
         if (next.query !== undefined)
@@ -205,10 +214,56 @@ FocusScope {
         replaceRequested("discover", next)
     }
 
+    // Nothing searched for and nothing narrowed down, with what of that is different.
+    function plainBrowse(over) {
+        const kept = { type: type, words: "", source: "all", sort: "relevance", versions: [], loaders: [], categories: [],
+                       environment: "", openSource: false, browsing: false, compatOnly: true }
+        return Object.assign(kept, over || {})
+    }
+
+    // From the page for the player to everything there is. `typed` when a word in the search field did it: with the
+    // word gone again the page is back.
+    function browseFrom(over, typed) {
+        const next = plainBrowse(Object.assign({}, over, { type: type, browsing: true }))
+        const left = Object.assign({}, args, { type: type, browse: plainBrowse() })
+        delete left.query
+        // What was picked already stays as it is while the step before it is written down.
+        browseKept = JSON.stringify(left.browse)
+        replaceRequested("discover", left)
+        navigate("discover", { type: type, side: "browse", typed: typed === true, browse: next })
+    }
+
+    // Something is searched for or narrowed down, however that came about: only Browse can show it.
+    function settleSide() {
+        if (showFront && projectId === "" && (typed !== "" || filterCount > 0 || source !== "all"))
+            browseFrom({ words: searchText, source: source, sort: sort, versions: versions, loaders: loaders, categories: categories,
+                         environment: environment, openSource: openSource }, false)
+    }
+
+    // The switch at the top. Each side is found the way it was left.
+    function showSide(browse) {
+        if (browse) {
+            if (browsing)
+                return
+            const was = browseLeft || {}
+            // Categories and loaders belong to the kind they were picked for.
+            const other = was.type !== type
+            browseFrom(Object.assign({}, was, other ? { categories: [], loaders: [], sort: "relevance" } : {}), false)
+            return
+        }
+        if (showFront && place === null)
+            return
+        if (browsing)
+            keepBrowse()
+        navigate("discover", { type: type, side: "front", browse: plainBrowse() })
+    }
+
     function bringBack(kept) {
         const text = JSON.stringify(kept)
         if (text === browseKept)
             return
+        if (browsing && !kept.browsing && context === null)
+            browseLeft = browseNow()
         browseKept = text
         for (const part of browseParts) {
             if (JSON.stringify(page[part]) !== JSON.stringify(kept[part]))
@@ -325,13 +380,13 @@ FocusScope {
     readonly property int filterCount: versions.length + loaders.length + categories.length + (environment !== "" ? 1 : 0) + (openSource ? 1 : 0)
     // Favorites is a place of its own: what was starred, read from disk, no search behind it.
     readonly property bool favorites: type === "favorites"
-    readonly property bool showFront: !favorites && context === null && typed === "" && filterCount === 0 && source === "all" && !browsing
-    // A page behind the front page: a creator, a collection, all of a section (store/StorePlace.qml). A search or a
-    // filter covers it like the front page, and clearing them brings it back.
+    readonly property bool showFront: !favorites && context === null && !browsing && !address
+    // A page behind the front page: a creator, a collection, all of a section (store/StorePlace.qml).
     readonly property var place: args && args.place ? args.place : null
     readonly property bool placeOn: place !== null && showFront
     onPlaceOnChanged: if (placeOn) placeWanted = true
     property bool placeWanted: false
+    property bool placeFresh: false
     readonly property Item placeView: placeLoader.item
     readonly property bool busy: !showFront && !favorites && !address && (typed !== appliedQuery || Discover.searchState === "loading" || Discover.searchState === "idle")
     readonly property bool failed: !showFront && !favorites && !address && !busy && Discover.searchState === "error"
@@ -450,6 +505,16 @@ FocusScope {
     function searchChanged(text) {
         const before = searchText
         searchText = text
+        if (before !== text && typed !== "" && showFront) {
+            browseFrom({ words: text }, true)
+            return
+        }
+        // Typed on the page for the player and taken out again.
+        if (before !== text && typed === "" && args.typed === true && browsing && projectId === "" && filterCount === 0 && source === "all") {
+            debounce.stop()
+            backRequested()
+            return
+        }
         if (!address) {
             debounce.restart()
             return
@@ -614,7 +679,8 @@ FocusScope {
             hasResults: Discover.results.count > 0, sheetUp: sheet.shown === 1 && sheet.lift === 1 && projectView !== null, sheetDown: sheet.shown === 0,
             descriptionIn: Discover.projectParts.id === projectId && Discover.projectParts.description === "ready",
             versionsIn: Discover.projectParts.id === projectId && Discover.projectParts.versions === "ready",
-            projectId: projectId, contextId: contextId, type: type, projectTab: projectView ? projectView.tab : "", packInstanceId: args.packInstanceId || "", dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront,
+            projectId: projectId, contextId: contextId, type: type, projectTab: projectView ? projectView.tab : "", packInstanceId: args.packInstanceId || "", dockHeight: dockHeight, trayVisible: trayVisible, showFront: showFront, browsing: browsing, large: projectView ? projectView.probeLarge() : null, place: place !== null ? place.kind : "",
+            words: searchText, source: source, listY: resultList ? resultList.contentY : 0, frontY: frontView ? frontView.contentY : 0, placeY: placeView ? placeView.scrolled : 0,
             searchState: Discover.searchState, searchError: Discover.searchError, failedSource: Discover.failedSource, total: Discover.total,
             shown: Discover.results.count, rows: rows,
             frontState: Storefront.state, frontSaved: Storefront.saved, frontWaiting: Storefront.waiting,
@@ -661,7 +727,8 @@ FocusScope {
         const wanted = a.type || ({ mod: "mod", resourcepack: "resourcepack", shaderpack: "shader", datapack: "datapack" })[a.kind] || ""
         if (wanted && wanted !== type)
             type = wanted
-        else if (known && known.type !== type)
+        else if (known && known.type !== type && !(wanted && a.browse))
+            // Opened from this page, a project of another kind leaves what is under it as it is.
             type = known.type
         if (contextId !== "" && type === "modpack")
             type = "mod"
@@ -674,6 +741,8 @@ FocusScope {
         if (a.query !== undefined && a.query !== searchText) {
             setSearch(a.query)
             appliedQuery = typed
+            if (typed !== "" && !address)
+                browsing = true
         }
         if (next !== projectId) {
             projectId = next
@@ -775,9 +844,14 @@ FocusScope {
         // The sheet is out of sight and gives the keyboard back.
         if (projectView)
             projectView.focus = false
-        if (resultList && resultList.visible && resultList.currentIndex >= 0)
+        if (resultList && resultList.visible && resultList.currentIndex >= 0) {
+            // Getting the keyboard brings the whole row into view. One that is partly there stays where it was left.
+            const y = resultList.contentY
             resultList.forceActiveFocus()
-        else if (focusOrigin && focusOrigin !== page && focusOrigin.visible && focusOrigin.enabled && !holds(projectView, focusOrigin))
+            const row = resultList.currentItem
+            if (row && row.y + row.height > y && row.y < y + resultList.height)
+                resultList.contentY = y
+        } else if (focusOrigin && focusOrigin !== page && focusOrigin.visible && focusOrigin.enabled && !holds(projectView, focusOrigin))
             focusOrigin.forceActiveFocus(Qt.TabFocusReason)
         else
             page.forceActiveFocus()
@@ -1010,6 +1084,8 @@ FocusScope {
     function openPlace(place) {
         if (place.kind === "collection")
             Together.used("collection.open")
+        // Asked for anew it starts at its top; the way back finds it where it was left.
+        placeFresh = true
         // A page behind another one goes back there, and its button says so.
         const next = Object.assign({}, place)
         if (!next.from && (placeOn || projectId !== ""))
@@ -1063,10 +1139,7 @@ FocusScope {
     }
     // A section that is a search: the results themselves, with everything that can be done to results.
     function browseAs(section) {
-        versions = section.version ? [section.version] : []
-        loaders = section.loader ? [section.loader] : []
-        browsing = true
-        sort = section.sort
+        browseFrom({ versions: section.version ? [section.version] : [], loaders: section.loader ? [section.loader] : [], sort: section.sort }, false)
     }
 
     function hitAt(index) {
@@ -1111,13 +1184,13 @@ FocusScope {
     function stepBack() {
         if (searchText.length > 0) {
             setSearch("")
+            if (args.typed === true && browsing && filterCount === 0 && source === "all")
+                backRequested()
             focusSearch()
             return true
         }
-        if (browsing) {
-            browsing = false
-            clearFilters()
-            sort = "relevance"
+        if (browsing && context === null && !favorites) {
+            showSide(false)
             return true
         }
         if (placeOn) {
@@ -1220,7 +1293,10 @@ FocusScope {
         recallHideInstalled()
         schedule()
     }
-    onSourceChanged: schedule()
+    onSourceChanged: {
+        schedule()
+        Qt.callLater(settleSide)
+    }
     onSortChanged: schedule()
     onVersionsChanged: schedule()
     onLoadersChanged: schedule()
@@ -1232,7 +1308,11 @@ FocusScope {
     onCompatOnlyChanged: schedule()
     onHideInstalledChanged: schedule()
     onAppliedQueryChanged: schedule()
-    onShowFrontChanged: schedule()
+    onShowFrontChanged: {
+        schedule()
+        Qt.callLater(settleSide)
+    }
+    onFilterCountChanged: Qt.callLater(settleSide)
 
     Keys.onPressed: event => {
         if (projectId !== "")
@@ -1292,8 +1372,7 @@ FocusScope {
         function onCreatorOpened(creator) { page.openCreator(creator) }
         function onCreatorsOpened() { page.openPlace({ kind: "creators" }) }
         function onKindOpened(key) {
-            page.categories = [key]
-            page.browsing = true
+            page.browseFrom({ categories: [key] }, false)
         }
     }
 

@@ -464,8 +464,8 @@ Jika anda baru di sini, pilih “Tambah Microsoft” untuk memautkan akaun Micro
         <translation>Tukar</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
-        <translation>Menunggu giliran</translation>
+        <source>Queued</source>
+        <translation>Dalam giliran</translation>
     </message>
     <message>
         <source>Done</source>
@@ -1999,7 +1999,7 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
         <translation>Sedang dihantar</translation>
     </message>
     <message>
-        <source>Goes out when you&apos;re back online</source>
+        <source>Sends when you&apos;re back online</source>
         <translation>Dihantar apabila anda kembali dalam talian</translation>
     </message>
     <message>
@@ -2221,6 +2221,18 @@ Untuk mengatasinya, lekapkan semula /tmp sebagai “exec”, atau tetapkan argum
     <message>
         <source>Report</source>
         <translation>Laporkan</translation>
+    </message>
+    <message>
+        <source>The report was not sent</source>
+        <translation>Laporan tidak dihantar</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>Laporan tidak dihantar. %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
     </message>
 </context>
 <context>
@@ -3318,7 +3330,7 @@ Dalam sambungan terus, anda berdua boleh melihat alamat internet masing-masing, 
     </message>
     <message>
         <source>Results</source>
-        <translation>Hasil carian</translation>
+        <translation>Keputusan</translation>
     </message>
     <message>
         <source>No matches</source>
@@ -5220,8 +5232,8 @@ Anda pasti?</numerusform>
         <translation>Untuk %1</translation>
     </message>
     <message>
-        <source>Waiting for its turn</source>
-        <translation>Menunggu giliran</translation>
+        <source>Queued</source>
+        <translation>Dalam giliran</translation>
     </message>
     <message>
         <source>Back to %1</source>
@@ -5800,6 +5812,10 @@ Anda pasti?</numerusform>
         <source>Gallery</source>
         <translation>Galeri</translation>
     </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverHeader</name>
@@ -5908,6 +5924,22 @@ Anda pasti?</numerusform>
         <translation>
             <numerusform>Kemas kini semua %Ln</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>Untuk anda</translation>
+    </message>
+    <message>
+        <source>Picked for you</source>
+        <translation>Dipilih untuk anda</translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation>Semak imbas</translation>
+    </message>
+    <message>
+        <source>Everything on Modrinth and CurseForge</source>
+        <translation>Semua di Modrinth dan CurseForge</translation>
     </message>
 </context>
 <context>
@@ -6018,12 +6050,28 @@ Anda pasti?</numerusform>
         <translation>Tutup</translation>
     </message>
     <message>
-        <source>Previous picture</source>
-        <translation>Gambar sebelumnya</translation>
+        <source>Previous</source>
+        <translation>Sebelumnya</translation>
     </message>
     <message>
-        <source>Next picture</source>
-        <translation>Gambar seterusnya</translation>
+        <source>Next</source>
+        <translation>Seterusnya</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>This video can&apos;t be played here.</source>
+        <translation>Video ini tidak dapat dimainkan di sini.</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>Buka dalam pelayar</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Main</translation>
     </message>
 </context>
 <context>
@@ -6175,6 +6223,10 @@ Anda pasti?</numerusform>
     <message>
         <source>Show today&apos;s page</source>
         <translation>Tunjukkan halaman hari ini</translation>
+    </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>Tiada versi pack yang lebih baharu ditemui.</translation>
     </message>
 </context>
 <context>
@@ -6375,6 +6427,10 @@ Anda pasti?</numerusform>
             <numerusform>%Ln projek di dalamnya</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Sertai %1</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6546,8 +6602,8 @@ Anda pasti?</numerusform>
         <translation>%1 kepada %2</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
-        <translation>Menunggu giliran</translation>
+        <source>Queued</source>
+        <translation>Dalam giliran</translation>
     </message>
     <message>
         <source>Paused</source>
@@ -6832,7 +6888,7 @@ Anda pasti?</numerusform>
     <name>DiscoverResults</name>
     <message>
         <source>Results</source>
-        <translation>Hasil carian</translation>
+        <translation>Keputusan</translation>
     </message>
     <message>
         <source>Show them</source>
@@ -6916,7 +6972,7 @@ Anda pasti?</numerusform>
     <name>DiscoverSheetStrip</name>
     <message>
         <source>Results</source>
-        <translation>Hasil carian</translation>
+        <translation>Keputusan</translation>
     </message>
     <message>
         <source>Results for “%1”</source>
@@ -11801,6 +11857,22 @@ Teruskan juga?</translation>
         <source>Find</source>
         <translation>Cari</translation>
     </message>
+    <message>
+        <source>%1, your friend</source>
+        <translation>%1, rakan anda</translation>
+    </message>
+    <message>
+        <source>Your friend</source>
+        <translation>Rakan anda</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>Anda mengikutinya</translation>
+    </message>
+    <message>
+        <source>Recently played with</source>
+        <translation>Baru-baru ini bermain bersama</translation>
+    </message>
 </context>
 <context>
     <name>FindPlayerDialog</name>
@@ -15593,11 +15665,11 @@ Teruskan juga?</translation>
         <translation>Tidak pernah tersekat</translation>
     </message>
     <message>
-        <source>None of that was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup did not cause this</source>
         <translation>Tiada satu pun kerana Java mengemas memorinya</translation>
     </message>
     <message>
-        <source>That was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup caused this</source>
         <translation>Itu kerana Java mengemas memorinya</translation>
     </message>
     <message>
@@ -15873,7 +15945,7 @@ Teruskan juga?</translation>
         <translation>Pilih yang pernah dipakai %1. Launcher tidak menyatakan akaun mana yang memakai skin atau bila, jadi skin ini dimasukkan tanpa tarikh.</translation>
     </message>
     <message>
-        <source>In the history already</source>
+        <source>In the history</source>
         <translation>Sudah ada dalam sejarah</translation>
     </message>
     <message>
@@ -15916,6 +15988,32 @@ Teruskan juga?</translation>
         <source>Added %Ln skins to the history</source>
         <translation>
             <numerusform>%Ln skin ditambah ke sejarah</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Skins found on this PC</source>
+        <translation>Skin yang ditemui pada PC ini</translation>
+    </message>
+    <message>
+        <source>Looking on this PC.</source>
+        <translation>Mencari dalam launcher pada PC ini.</translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>Tiada skin ditemui.</translation>
+    </message>
+    <message>
+        <source>They are all in the history.</source>
+        <translation>Semuanya ada dalam sejarah.</translation>
+    </message>
+    <message>
+        <source>Pick the ones %1 wore.</source>
+        <translation>Pilih yang pernah dipakai %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were not skins and were left out.</source>
+        <translation>
+            <numerusform>%Ln fail bukan skin dan tidak dimasukkan.</numerusform>
         </translation>
     </message>
 </context>
@@ -15986,7 +16084,7 @@ Teruskan juga?</translation>
         <translation>Log lama, laporan ranap dan versi permainan yang tidak digunakan mengambil %1.</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>Cari mod dan pack yang disimpan dua kali dan kosongkan ruang.</translation>
     </message>
     <message>
@@ -16026,6 +16124,22 @@ Teruskan juga?</translation>
         <translation>
             <numerusform>%Ln mod</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Update all</source>
+        <translation>Kemas kini semua</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Kemas kini</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Ketepikan</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -24977,7 +25091,7 @@ Beri akses kepada folder itu melalui Flatseal untuk terus menggunakannya selepas
         <translation>Skin dari launcher lain</translation>
     </message>
     <message>
-        <source>Looking through the launchers on this PC.</source>
+        <source>Looking on this PC.</source>
         <translation>Mencari dalam launcher pada PC ini.</translation>
     </message>
     <message>
@@ -25019,6 +25133,18 @@ Beri akses kepada folder itu melalui Flatseal untuk terus menggunakannya selepas
         <translation>
             <numerusform>%Ln skin disalin ke almari anda</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>Tiada skin ditemui.</translation>
+    </message>
+    <message>
+        <source>They are all in your wardrobe.</source>
+        <translation>Semuanya ada dalam almari pakaian anda.</translation>
+    </message>
+    <message>
+        <source>Pick the ones to copy into your wardrobe.</source>
+        <translation>Pilih yang hendak disalin ke almari pakaian anda.</translation>
     </message>
 </context>
 <context>
@@ -26261,6 +26387,30 @@ Sebab:
     <message>
         <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>Tutup Portal dahulu. Kemudian buka imej cakera dan seret Portal Launcher ke dalam Applications untuk menggantikan yang ini.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>dan %1 lagi</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
+    </message>
+    <message>
+        <source>%1 is back</source>
+        <translation>%1 sudah kembali</translation>
+    </message>
+    <message>
+        <source>It is in your library again.</source>
+        <translation>Instance ini ada semula dalam pustaka anda.</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;?</source>
+        <translation>Padam “%1”?</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Padam</translation>
     </message>
 </context>
 <context>
@@ -27660,6 +27810,14 @@ Anda pasti?</translation>
     <message>
         <source>Report</source>
         <translation>Laporkan</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>Laporan tidak dihantar. %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
     </message>
 </context>
 <context>
@@ -30833,7 +30991,7 @@ Fail anda sendiri tidak akan diubah.</translation>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>Cari mod dan pack yang disimpan dua kali dan kosongkan ruang.</translation>
     </message>
     <message>
@@ -33745,6 +33903,22 @@ Teruskan?</translation>
         <source>You reported a lot today. Try again tomorrow.</source>
         <translation>Anda sudah banyak melapor hari ini. Cuba lagi esok.</translation>
     </message>
+    <message>
+        <source>Report sent</source>
+        <translation>Laporan dihantar</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this.</source>
+        <translation>Portal tidak dapat mengesahkan bahawa mereka menulis ini.</translation>
+    </message>
+    <message>
+        <source>You were signed out of Portal. Wait until you are signed in again, then try again.</source>
+        <translation>Anda telah dilog keluar daripada Portal. Tunggu sehingga anda dilog masuk semula, kemudian cuba lagi.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Check your connection and try again.</source>
+        <translation>Portal tidak dapat dihubungi. Semak sambungan anda dan cuba lagi.</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ChatLines</name>
@@ -34796,6 +34970,18 @@ Teruskan?</translation>
     <message>
         <source>Opening %1</source>
         <translation>Membuka %1</translation>
+    </message>
+    <message>
+        <source>Games and downloads may stop. Find mods and packs stored twice to free up space.</source>
+        <translation>Permainan dan muat turun mungkin terhenti. Cari mod dan pek yang disimpan dua kali untuk mengosongkan ruang.</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice to free up space.</source>
+        <translation>Cari mod dan pack yang disimpan dua kali dan kosongkan ruang.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>Kosongkan ruang</translation>
     </message>
 </context>
 <context>
@@ -39009,6 +39195,28 @@ Teruskan?</translation>
         <source>Could not stop sharing %1</source>
         <translation>Perkongsian %1 tidak dapat dihentikan</translation>
     </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation>%1 dijemput ke %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln invites sent</source>
+        <translation>
+            <numerusform>%Ln jemputan dihantar</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>Dia akan melihatnya di Portal apabila dalam talian nanti.</translation>
+    </message>
+    <message>
+        <source>They get a notification on Modrinth.</source>
+        <translation>Dia mendapat pemberitahuan di Modrinth.</translation>
+    </message>
+    <message>
+        <source>The invite to %1 was not cancelled</source>
+        <translation>Jemputan kepada %1 tidak dibatalkan</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ShutdownWait</name>
@@ -39135,6 +39343,22 @@ Teruskan?</translation>
     <message>
         <source>Look for it in the trash.</source>
         <translation>Cari dalam Tong Sampah.</translation>
+    </message>
+    <message>
+        <source>Not enough room on the drive</source>
+        <translation>Ruang cakera tidak cukup</translation>
+    </message>
+    <message>
+        <source>%1 freed</source>
+        <translation>Ruang %1 dikosongkan</translation>
+    </message>
+    <message>
+        <source>No space to save</source>
+        <translation>Tiada ruang untuk dijimatkan</translation>
+    </message>
+    <message>
+        <source>No more space to save</source>
+        <translation>Tiada lagi ruang untuk dijimatkan</translation>
     </message>
 </context>
 <context>
@@ -40408,12 +40632,12 @@ Teruskan?</translation>
         <translation>pada %1</translation>
     </message>
     <message>
-        <source>Date not known</source>
+        <source>Unknown date</source>
         <translation>Tarikh tidak diketahui</translation>
     </message>
     <message>
-        <source>On your account now</source>
-        <translation>Pada akaun anda sekarang</translation>
+        <source>Wearing now</source>
+        <translation>Sedang dipakai</translation>
     </message>
     <message>
         <source>Last seen %1</source>
@@ -40480,12 +40704,20 @@ Teruskan?</translation>
         <translation>Dari %1 pada PC ini. Anda memilihnya sebagai skin yang pernah anda pakai.</translation>
     </message>
     <message>
-        <source>Before Portal kept a history</source>
-        <translation>Sebelum Portal menyimpan sejarah</translation>
+        <source>Older</source>
+        <translation>Lebih lama</translation>
     </message>
     <message>
         <source>Portal&apos;s skins folder</source>
         <translation>Folder skin Portal</translation>
+    </message>
+    <message>
+        <source>Since %1</source>
+        <translation>Sejak %1</translation>
+    </message>
+    <message>
+        <source>First seen %1</source>
+        <translation>Pertama dilihat: %1</translation>
     </message>
 </context>
 <context>
@@ -48477,6 +48709,18 @@ Cari mod yang diperlukan dan tambahkannya pada kemas kini ini?</translation>
         <source>Not enough ratings yet</source>
         <translation>Penilaian belum cukup</translation>
     </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Recently better: %1% in the last three months</source>
+        <translation>Lebih baik baru-baru ini: %1% dalam tiga bulan lepas</translation>
+    </message>
+    <message>
+        <source>Recently worse: %1% in the last three months</source>
+        <translation>Lebih teruk baru-baru ini: %1% dalam tiga bulan lepas</translation>
+    </message>
 </context>
 <context>
     <name>ReviewWords</name>
@@ -51243,7 +51487,7 @@ Teruskan?</numerusform>
         <translation>Minecraft</translation>
     </message>
     <message>
-        <source>Defaults for every instance. An instance can set its own value on its page, and that value wins.</source>
+        <source>Defaults for every instance. An instance can set its own value on its page.</source>
         <translation>Tetapan lalai untuk semua instance. Setiap instance boleh ada nilai sendiri pada halamannya, dan nilai itulah yang digunakan.</translation>
     </message>
     <message>
@@ -52546,8 +52790,8 @@ Teruskan?</numerusform>
         <translation>%1 hanya ada satu jenis teras, jadi Portal hanya menaikkan keutamaan.</translation>
     </message>
     <message>
-        <source>Does it help?</source>
-        <translation>Adakah ia membantu?</translation>
+        <source>Results</source>
+        <translation>Keputusan</translation>
     </message>
     <message>
         <source>Measure on this PC</source>
@@ -54366,8 +54610,8 @@ Teruskan?</numerusform>
         <translation>Yang terbesar dahulu. “Arkibkan” membungkus instance menjadi satu fail dan mengeluarkannya daripada pustaka anda. “Pulihkan” mengembalikannya.</translation>
     </message>
     <message>
-        <source>Taking the most room</source>
-        <translation>Paling banyak menggunakan ruang</translation>
+        <source>Largest items</source>
+        <translation>Item terbesar</translation>
     </message>
     <message>
         <source>No instances yet.</source>
@@ -54690,7 +54934,7 @@ Teruskan?</numerusform>
         <translation>Kosongkan %1</translation>
     </message>
     <message>
-        <source>All clear</source>
+        <source>Nothing to clear</source>
         <translation>Semuanya bersih</translation>
     </message>
     <message>
@@ -54766,7 +55010,7 @@ Teruskan?</numerusform>
         <translation>muat turun lama</translation>
     </message>
     <message>
-        <source>Housekeeping</source>
+        <source>Cleanup</source>
         <translation>Pembersihan</translation>
     </message>
     <message>
@@ -54794,6 +55038,30 @@ Teruskan?</numerusform>
         <translation>
             <numerusform>%Ln sandaran</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No space left on %1</source>
+        <translation>Tiada ruang lagi pada %1</translation>
+    </message>
+    <message>
+        <source>Measuring what takes up space.</source>
+        <translation>Mengukur apa yang mengambil ruang.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Buang</translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation>Kekalkan %1</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Tunjukkan kurang</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Tunjukkan semua %1</translation>
     </message>
 </context>
 <context>
@@ -54891,15 +55159,15 @@ Teruskan?</numerusform>
         <translation>Apabila tetapan antara instance berbeza</translation>
     </message>
     <message>
-        <source>Whose settings win</source>
-        <translation>Tetapan instance mana yang digunakan</translation>
+        <source>Which settings to use</source>
+        <translation>Tetapan yang digunakan</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins. Right now that is %1.</source>
+        <source>The most recent change is used. Right now that is %1.</source>
         <translation>Tetapan yang paling baru anda ubah akan digunakan. Sekarang, tetapan itu datang daripada %1.</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins.</source>
+        <source>The most recent change is used.</source>
         <translation>Tetapan yang paling baru anda ubah akan digunakan.</translation>
     </message>
     <message>
@@ -55019,6 +55287,18 @@ Teruskan?</numerusform>
         <translation>
             <numerusform>%Ln penyegerakan</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 in %2</source>
+        <translation>%1 dalam %2</translation>
+    </message>
+    <message>
+        <source>On your other PCs</source>
+        <translation>Pada PC anda yang lain</translation>
+    </message>
+    <message>
+        <source>Review changes</source>
+        <translation>Semak perubahan</translation>
     </message>
 </context>
 <context>
@@ -55234,8 +55514,8 @@ Teruskan?</numerusform>
         <translation>Arkibkan instance yang tidak digunakan untuk menjimatkan ruang. Anda boleh memulihkannya bila-bila masa.</translation>
     </message>
     <message>
-        <source>Nothing has been left alone that long</source>
-        <translation>Tiada instance yang dibiarkan selama itu</translation>
+        <source>No instances match</source>
+        <translation>Tiada instance sepadan</translation>
     </message>
     <message>
         <source>No archives yet</source>
@@ -59021,6 +59301,10 @@ Teruskan?</numerusform>
         <source>Skins %1 has worn.</source>
         <translation>Skin yang pernah dipakai %1.</translation>
     </message>
+    <message>
+        <source>No skins yet. Skins you wear show up here.</source>
+        <translation>Belum ada skin. Skin yang anda pakai dipaparkan di sini.</translation>
+    </message>
 </context>
 <context>
     <name>SkinHistoryList</name>
@@ -59057,7 +59341,7 @@ Teruskan?</numerusform>
         <translation>Lengan klasik</translation>
     </message>
     <message>
-        <source>Old 64 by 32 layout</source>
+        <source>Old layout</source>
         <translation>Susun atur lama 64 kali 32</translation>
     </message>
     <message>
@@ -59089,7 +59373,7 @@ Teruskan?</numerusform>
         <translation>Akaun luar talian tiada sejarah skin</translation>
     </message>
     <message>
-        <source>No skins in the history yet</source>
+        <source>No skins yet</source>
         <translation>Belum ada skin dalam sejarah</translation>
     </message>
     <message>
@@ -59111,6 +59395,22 @@ Teruskan?</numerusform>
     <message>
         <source>Sign in</source>
         <translation>Log masuk</translation>
+    </message>
+    <message>
+        <source>The history could not be read, so a new one was started. The old file is kept as %1.</source>
+        <translation>Sejarah tidak dapat dibaca, jadi yang baharu dimulakan. Fail lama disimpan sebagai %1.</translation>
+    </message>
+    <message>
+        <source>Sign in to see your skin history</source>
+        <translation>Log masuk untuk melihat sejarah skin anda</translation>
+    </message>
+    <message>
+        <source>Switch to a Microsoft account to see its skins.</source>
+        <translation>Tukar kepada akaun Microsoft untuk melihat skinnya.</translation>
+    </message>
+    <message>
+        <source>Skins you wear show up here.</source>
+        <translation>Skin yang anda pakai dipaparkan di sini.</translation>
     </message>
 </context>
 <context>
@@ -60522,6 +60822,10 @@ Teruskan?</translation>
         <source>Instances in your statistics</source>
         <translation>Instance dalam statistik anda</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>Tunjukkan lagi</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -61748,8 +62052,8 @@ Semuanya dimuat turun semula jika perlu.</translation>
 <context>
     <name>StoreCreator</name>
     <message>
-        <source>All their work</source>
-        <translation>Semua karyanya</translation>
+        <source>All projects</source>
+        <translation>Semua projek</translation>
     </message>
 </context>
 <context>
@@ -61856,7 +62160,7 @@ Semuanya dimuat turun semula jika perlu.</translation>
 <context>
     <name>StorePerson</name>
     <message>
-        <source>Nothing new lately</source>
+        <source>No recent releases</source>
         <translation>Tiada yang baharu kebelakangan ini</translation>
     </message>
 </context>
@@ -62065,6 +62369,14 @@ Semuanya dimuat turun semula jika perlu.</translation>
     <message>
         <source>Try again</source>
         <translation>Cuba lagi</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Cari</translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>Untuk anda</translation>
     </message>
 </context>
 <context>
@@ -63702,6 +64014,38 @@ Teruskan?</numerusform>
         <source>Repair Portal to fix it. Portal closes while it&apos;s being repaired.</source>
         <translation>Baiki Portal untuk menyelesaikannya. Portal ditutup semasa dibaiki.</translation>
     </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 jam %2 min</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world is closed now. %2</source>
+        <translation>Dunia %1 kini ditutup. %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 dan %2</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>Tidak, terima kasih</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Selesai</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>Semua rakan</translation>
+    </message>
+    <message>
+        <source>Open again</source>
+        <translation>Buka semula</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this list</source>
+        <translation>Buang %1 daripada senarai ini</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -64818,7 +65162,7 @@ Teruskan?</translation>
         <translation>Cari pada PC ini</translation>
     </message>
     <message>
-        <source>Clear the history</source>
+        <source>Clear history</source>
         <translation>Kosongkan sejarah</translation>
     </message>
     <message>
@@ -65008,11 +65352,11 @@ Teruskan?</translation>
         <translation>Buka dalam editor</translation>
     </message>
     <message>
-        <source>Remove from the history</source>
+        <source>Remove from history</source>
         <translation>Buang daripada sejarah</translation>
     </message>
     <message>
-        <source>Clear the skin history?</source>
+        <source>Clear skin history?</source>
         <translation>Kosongkan sejarah skin?</translation>
     </message>
     <message>
@@ -65083,6 +65427,12 @@ Teruskan?</translation>
         <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
         <translation>
             <numerusform>%Ln skin dan gambarnya dipadam daripada PC ini. Skin yang disimpan dan akaun anda tidak berubah. Anda boleh membuat asal sejurus selepas itu.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removes %Ln skins from the history. Your saved skins stay.</source>
+        <translation>
+            <numerusform>Membuang %Ln skin daripada sejarah. Skin yang anda simpan dikekalkan.</numerusform>
         </translation>
     </message>
 </context>
@@ -67242,6 +67592,117 @@ Sediakan akaun anda mengikut %1.</translation>
     <message>
         <source>%1. Add the mod again to get it back.</source>
         <translation>%1. Tambah semula mod untuk mendapatkannya kembali.</translation>
+    </message>
+</context>
+<context>
+    <name>AccountPacks</name>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
+    </message>
+    <message>
+        <source>Collapsed</source>
+        <translation>Dilipat</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>Pada akaun anda</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Dalam giliran</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Tunjukkan kurang</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Tunjukkan semua %1</translation>
+    </message>
+</context>
+<context>
+    <name>OptionsOffer</name>
+    <message>
+        <source>Review your settings</source>
+        <translation>Semak tetapan anda</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Bukan sekarang</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::FreezeWatch</name>
+    <message>
+        <source>%1 is not responding</source>
+        <translation>%1 tidak bertindak balas</translation>
+    </message>
+    <message>
+        <source>Wait</source>
+        <translation>Tunggu</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstancePerformance</name>
+    <message>
+        <source>Java</source>
+        <translation>Java</translation>
+    </message>
+    <message>
+        <source>the mod loader</source>
+        <translation>mod loader</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 dan %2 lagi</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>hari ini</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>semalam</translation>
+    </message>
+    <message>
+        <source>Java&apos;s memory cleanup caused most freezes.</source>
+        <translation>Pembersihan memori Java menyebabkan kebanyakan gangguan.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneExperimental</name>
+    <message>
+        <source>Worlds</source>
+        <translation>Dunia</translation>
+    </message>
+    <message>
+        <source>Save disk space</source>
+        <translation>Jimatkan ruang cakera</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Hentikan</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>Menunggu</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Buat asal</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 </TS>

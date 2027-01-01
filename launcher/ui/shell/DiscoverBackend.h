@@ -189,6 +189,10 @@ class Discover : public QObject, public Discovery::Prompts {
     // the click, any other name notes how long after it (or after the page was asked for) that
     // came. projectMarks() gives them back, with "description" and "versions" set by the backend.
     Q_INVOKABLE void mark(const QString& name);
+    // The file of a picture that has been shown and that moves, for something that plays it; empty for a still one.
+    Q_INVOKABLE QString movingFile(const QString& picture) const;
+    // The videos of a description, as rows of its gallery.
+    Q_INVOKABLE QVariantList videosIn(const QString& html) const;
     Q_INVOKABLE QVariantMap projectMarks() const { return m_marks; }
 
     // A project can be a mod and a data pack at once. `as` is which of them is meant, for a card that knows; without it, it is

@@ -342,8 +342,7 @@ Item {
         }
         function onRemoved(token, count) {
             page.lastHistoryUndo = token
-            App.toastAction("info", qsTr("Removed %Ln skins from the history", "", count),
-                            count === 1 ? qsTr("Its picture was deleted from this PC.") : qsTr("Their pictures were deleted from this PC."), qsTr("Undo"), "wardrobe.historyBack:" + token)
+            App.toastAction("info", qsTr("Removed %Ln skins from the history", "", count), "", qsTr("Undo"), "wardrobe.historyBack:" + token)
         }
     }
 
@@ -428,6 +427,17 @@ Item {
         editor.skin = Wardrobe.skinById(editor.skin.skinId)
         lookSlim = editor.skin.slim
         App.toast("success", qsTr("Saved %1").arg(editor.skin.name), page.worn ? "" : qsTr("Press Wear this skin to put the new version on your account."))
+        return true
+    }
+
+    // Back closes the editor, which asks about changes that are not saved, or the large view.
+    function innerBack() {
+        if (mode === "edit")
+            leaveEditor()
+        else if (wide)
+            wide = false
+        else
+            return false
         return true
     }
 
@@ -1019,12 +1029,22 @@ Item {
                             value = Qt.binding(() => stage.showElytra)
                         }
                     }
-                    IconButton {
+                    Button {
                         objectName: "historyLook"
                         visible: page.historyTab && page.history.state === "ready"
-                        iconName: "search"
-                        tip: qsTr("Look on this PC for skins worn before")
+                        iconName: "folder-search"
+                        readonly property string word: qsTr("Look on this PC")
+                        text: tabs.width + 10 + lookWidth.implicitWidth + 60 + Theme.controlHeight + 4 <= shelfBar.width ? word : ""
+                        tip: text === "" ? word : ""
+                        Accessible.name: word
                         onClicked: fillDialog.look()
+
+                        Label {
+                            id: lookWidth
+                            visible: false
+                            text: parent.word
+                            role: "strong"
+                        }
                     }
                     IconButton {
                         id: historyMoreButton
@@ -1038,14 +1058,8 @@ Item {
                             id: historyBarMenu
 
                             MenuItem {
-                                text: qsTr("Look on this PC")
-                                iconName: "search"
-                                onTriggered: fillDialog.look()
-                            }
-                            MenuSeparator {}
-                            MenuItem {
                                 objectName: "historyClear"
-                                text: qsTr("Clear the history")
+                                text: qsTr("Clear history")
                                 iconName: "trash-2"
                                 destructive: true
                                 onTriggered: clearHistoryDialog.open()
@@ -1341,7 +1355,6 @@ Item {
                             historyMenu.key = key
                             historyMenu.popup(item, x, y)
                         }
-                        onFillRequested: fillDialog.look()
                     }
                 }
             }
@@ -1578,7 +1591,7 @@ Item {
         MenuSeparator {}
         MenuItem {
             objectName: "historyMenuRemove"
-            text: qsTr("Remove from the history")
+            text: qsTr("Remove from history")
             iconName: "trash-2"
             destructive: true
             onTriggered: page.history.remove(historyMenu.key)
@@ -1593,8 +1606,8 @@ Item {
         id: clearHistoryDialog
         objectName: "clearHistoryDialog"
 
-        title: qsTr("Clear the skin history?")
-        subtitle: page.history ? qsTr("%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.", "", page.history.count) : ""
+        title: qsTr("Clear skin history?")
+        subtitle: page.history ? qsTr("Removes %Ln skins from the history. Your saved skins stay.", "", page.history.count) : ""
 
         actions: [
             Button {

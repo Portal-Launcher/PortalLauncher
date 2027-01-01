@@ -66,7 +66,7 @@ Item {
                 creator: maker.who
             }
             Button {
-                text: qsTr("All their work")
+                text: qsTr("All projects")
                 variant: "ghost"
                 onClicked: maker.front.creatorOpened(maker.who)
             }

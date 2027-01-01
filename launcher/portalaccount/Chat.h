@@ -160,4 +160,8 @@ class Chat : public QObject {
     QTimer m_patience;
 };
 
+// What Portal is sent about messages somebody reports: who, why, each message with its proof, and `item`, the newest one the
+// other player wrote, which is what the report is about. The website sends the same.
+QJsonObject chatReport(const QString& about, const QString& why, const QList<ChatNote>& notes);
+
 }  // namespace PortalAccount

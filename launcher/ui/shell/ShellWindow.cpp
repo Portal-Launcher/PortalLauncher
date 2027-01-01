@@ -42,6 +42,7 @@
 #include "ShellLibrary.h"
 #include "ShellSetup.h"
 #include "ShellStore.h"
+#include "MovingPicture.h"
 #include "SnowField.h"
 #include "WardrobeBackend.h"
 #include "WardrobeFollow.h"
@@ -144,6 +145,7 @@ void registerBackend()
     qmlRegisterSingletonType<SettingsSyncBackend>(uri, 1, 0, "SettingsSync", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->sync() : nullptr); });
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
     qmlRegisterType<SnowField>(uri, 1, 0, "SnowField");
+    qmlRegisterType<MovingPicture>(uri, 1, 0, "MovingPicture");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
     WorldSpaceView::registerTypes(uri);

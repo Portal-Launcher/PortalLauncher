@@ -1061,7 +1061,7 @@ void Storage::workOnBackups(const QString& instanceId, bool shrink)
                 else if (run.count > 0)
                     self->m_app->toast(QStringLiteral("success"), tr("Backups are zips again"), tr("Every backup of %1 is back exactly as it was.").arg(name));
                 else if (run.kept > 0)
-                    self->m_app->toast(QStringLiteral("info"), tr("Nothing to gain"), tr("The backups of %1 don't get smaller, so they stay zips.").arg(name));
+                    self->m_app->toast(QStringLiteral("info"), tr("No space to save"), tr("The backups of %1 don't get smaller, so they stay zips.").arg(name));
             },
             Qt::QueuedConnection);
     });
@@ -1207,7 +1207,7 @@ void Storage::pressSome(const QStringList& keys, bool press)
                 else if (all.busy > 0)
                     self->m_app->toast(QStringLiteral("info"), tr("These files are in use"), tr("Nothing was changed. Try again when no game is open."));
                 else if (!all.stopped)
-                    self->m_app->toast(QStringLiteral("info"), press ? tr("Nothing more to gain") : tr("Nothing to unpack"), QString());
+                    self->m_app->toast(QStringLiteral("info"), press ? tr("No more space to save") : tr("Nothing to unpack"), QString());
             },
             Qt::QueuedConnection);
     });

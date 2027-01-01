@@ -284,7 +284,7 @@ void FreezeWatch::say(Game& game)
     n.act = Notices::Act::Fix;
     n.weight = Notices::Weight::Now;
     n.icon = QStringLiteral("circle-alert");
-    n.title = tr("%1 stands still").arg(game.instance->name());
+    n.title = tr("%1 is not responding").arg(game.instance->name());
     n.detail = game.place.mod.isEmpty() ? tr("There was no new picture for %Ln minutes. It may still come back. Ending it loses what was not saved.", "", minutes)
                                         : tr("There was no new picture for %Ln minutes. It is waiting in %1. It may still come back. Ending it loses what was not saved.", "", minutes).arg(game.place.mod);
     n.button = tr("End it");

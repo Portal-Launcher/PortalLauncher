@@ -30,16 +30,6 @@ QString day(qint64 ms)
     return DateText::say(date, date.year() == today.year() ? DateText::Style::Day : DateText::Style::DayYear);
 }
 
-// "today", "yesterday" or "on 3 Dec", to follow a verb.
-QString onDay(qint64 ms)
-{
-    const QDate date = QDateTime::fromMSecsSinceEpoch(ms).date();
-    const QDate today = QDate::currentDate();
-    if (date == today || date == today.addDays(-1))
-        return day(ms);
-    return WardrobeHistory::tr("on %1").arg(day(ms));
-}
-
 QByteArray readFile(const QString& path)
 {
     QFile file(path);
@@ -125,49 +115,36 @@ QVariant WardrobeHistory::data(const QModelIndex& index, int role) const
 QString WardrobeHistory::title(const Wardrobe::HistoryEntry& e) const
 {
     if (!e.dated())
-        return e.name.isEmpty() ? tr("Date not known") : e.name;
+        return e.name.isEmpty() ? tr("Unknown date") : e.name;
     if (e.key == m_history.wearing())
-        return tr("On your account now");
+        return tr("Wearing now");
     return tr("Last seen %1").arg(day(e.lastSeen));
 }
 
 QString WardrobeHistory::detail(const Wardrobe::HistoryEntry& e) const
 {
-    if (!e.dated())
-        return e.name.isEmpty() ? tr("Portal hasn't seen it in use") : tr("Date not known");
-    const QString times = e.spells > 1 ? tr("Worn %1 times").arg(e.spells) : QString();
-    QString when;
+    if (!e.dated()) {
+        const QVariantList from = sources(e);
+        return from.isEmpty() ? QString() : from.first().toMap().value(QStringLiteral("label")).toString();
+    }
     if (e.key == m_history.wearing())
-        when = e.spells > 1 ? tr("this time since %1").arg(day(e.lastOn)) : tr("Seen on it since %1").arg(day(e.lastOn));
-    else if (e.spells > 1)
-        when = tr("first seen %1").arg(day(e.firstSeen));
-    else if (QDateTime::fromMSecsSinceEpoch(e.lastOn).date() != QDateTime::fromMSecsSinceEpoch(e.lastSeen).date())
-        when = tr("Seen from %1").arg(day(e.lastOn));
-    else
-        when = tr("Seen once");
-    return times.isEmpty() ? when : times + QStringLiteral(", ") + when;
+        return tr("Since %1").arg(day(e.lastOn));
+    if (e.spells > 1)
+        return tr("Worn %1 times").arg(e.spells);
+    const bool oneDay = QDateTime::fromMSecsSinceEpoch(e.firstSeen).date() == QDateTime::fromMSecsSinceEpoch(e.lastSeen).date();
+    return oneDay ? QString() : tr("First seen %1").arg(day(e.firstSeen));
 }
 
 QVariantList WardrobeHistory::sources(const Wardrobe::HistoryEntry& e) const
 {
     QVariantList out;
     for (const Wardrobe::HistorySource& s : e.sources) {
-        QString label;
-        QString full;
-        if (s.kind == QLatin1String("portal")) {
-            label = tr("Seen by Portal");
-            full = tr("Portal first saw your account wearing it %1.").arg(onDay(s.when));
-        } else if (s.kind == QLatin1String("kept")) {
-            label = tr("Skins folder");
-            full = tr("From Portal's skins folder on this PC. An account wore it at some point; which one and when is not known.");
-        } else if (s.kind == QLatin1String("official")) {
-            label = tr("Official launcher");
-            full = tr("From the skins the official Minecraft Launcher keeps on this PC. You picked it as one you wore.");
-        } else {
-            label = s.detail.isEmpty() ? tr("Another launcher") : s.detail;
-            full = tr("From %1 on this PC. You picked it as one you wore.").arg(label);
-        }
-        out.append(QVariantMap{ { "kind", s.kind }, { "label", label }, { "full", full } });
+        const QString label = s.kind == QLatin1String("portal")     ? tr("Seen by Portal")
+                              : s.kind == QLatin1String("kept")     ? tr("Skins folder")
+                              : s.kind == QLatin1String("official") ? tr("Official launcher")
+                              : s.detail.isEmpty()                  ? tr("Another launcher")
+                                                                    : s.detail;
+        out.append(QVariantMap{ { "kind", s.kind }, { "label", label } });
     }
     return out;
 }
@@ -175,7 +152,7 @@ QVariantList WardrobeHistory::sources(const Wardrobe::HistoryEntry& e) const
 QString WardrobeHistory::group(const Wardrobe::HistoryEntry& e) const
 {
     if (!e.dated())
-        return tr("Before Portal kept a history");
+        return tr("Older");
     const QDate date = QDateTime::fromMSecsSinceEpoch(e.lastSeen).date();
     return DateText::monthTitle(date);
 }
@@ -335,7 +312,7 @@ void WardrobeHistory::sync()
             endInsertRows();
         }
     }
-    // Words like "On your account now" and "Last seen" change with the skin worn, so every row is asked again.
+    // Words like "Wearing now" and "Last seen" change with the skin worn, so every row is asked again.
     if (!m_rows.isEmpty())
         emit dataChanged(index(0), index(int(m_rows.size()) - 1));
 }

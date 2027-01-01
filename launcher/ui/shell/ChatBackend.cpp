@@ -724,28 +724,25 @@ QVariantList ChatBackend::reportable() const
 void ChatBackend::report(const QString& id, const QStringList& messages, const QString& why)
 {
     const QString who = plain(id);
-    QJsonArray said;
+    QList<ChatNote> notes;
     for (const QString& one : messages.mid(0, kMostReported)) {
-        const auto note = chat().book().find(who, one);
-        if (!note)
-            continue;
-        QJsonObject copy{ { str("id"), note->id }, { str("at"), note->at }, { str("text"), note->text }, { str("seal"), note->seal } };
-        if (note->mine)
-            copy.insert(str("mine"), true);
-        said.append(copy);
+        if (const auto note = chat().book().find(who, one))
+            notes.append(*note);
     }
-    Service::get()->call(this, "POST", str("/chat/report"), { { str("about"), who }, { str("why"), why }, { str("messages"), said } },
-                         [this, name = nameOf(who)](const Reply& reply) {
-                             if (reply.ok)
-                                 say(str("success"), tr("Reported"), tr("Portal staff will check it. %1 isn't told.").arg(name));
-                             else if (reply.error == QLatin1String("not_theirs"))
-                                 say(str("error"), tr("Not reported"),
-                                     tr("Portal couldn't confirm that they wrote this. Nothing was sent."));
-                             else
-                                 say(str("error"), tr("Not reported"),
-                                     reply.status == 429 ? tr("You reported a lot today. Try again tomorrow.")
-                                                         : tr("Portal could not be reached. Try again in a moment."));
-                         });
+    Service::get()->call(this, "POST", str("/chat/report"), PortalAccount::chatReport(who, why, notes), [this, name = nameOf(who)](const Reply& reply) {
+        if (reply.ok) {
+            emit reportAnswered(true, {});
+            say(str("success"), tr("Report sent"), tr("Portal staff will check it. %1 isn't told.").arg(name));
+            return;
+        }
+        // Only silence is a lost connection. Anything else Portal said itself, and that is what the player reads.
+        const bool own = reply.error == QLatin1String("outdated") || reply.error == QLatin1String("unavailable");
+        emit reportAnswered(false, reply.error == QLatin1String("not_theirs") ? tr("Portal couldn't confirm that they wrote this.")
+                                   : reply.status == 429                      ? tr("You reported a lot today. Try again tomorrow.")
+                                   : reply.status == 401                      ? tr("You were signed out of Portal. Wait until you are signed in again, then try again.")
+                                   : (reply.status == 0 && !own) || reply.message.isEmpty() ? tr("Portal could not be reached. Check your connection and try again.")
+                                                                                            : reply.message);
+    });
 }
 
 void ChatBackend::lab(const QVariantMap& command)
