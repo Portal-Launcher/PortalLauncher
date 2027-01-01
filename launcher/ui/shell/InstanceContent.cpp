@@ -51,6 +51,7 @@
 #include "modplatform/CheckUpdateTask.h"
 #include "modplatform/EnsureMetadataTask.h"
 #include "modplatform/ModIndex.h"
+#include "modplatform/PackRecord.h"
 #include "modplatform/ResourceAPI.h"
 #include "modplatform/flame/FlameAPI.h"
 #include "modplatform/flame/FlameCheckUpdate.h"
@@ -1186,9 +1187,10 @@ void InstanceContent::loadSurroundings()
             return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
         };
         Found found;
-        if (type == QLatin1String("modrinth"))
+        const QString format = PackRecord::keeps(type) ? QFileInfo(PackRecord::folder(root, type)).fileName() : QString();
+        if (format == QLatin1String("mrpack"))
             found.pack = ContentFacts::modrinthPack(bytes(root + QStringLiteral("/mrpack/modrinth.index.json")), bytes(root + QStringLiteral("/mrpack/overrides.txt")) + '\n' + bytes(root + QStringLiteral("/mrpack/client-overrides.txt")));
-        else if (type == QLatin1String("flame"))
+        else if (format == QLatin1String("flame"))
             found.pack = ContentFacts::flamePack(bytes(root + QStringLiteral("/flame/manifest.json")), bytes(root + QStringLiteral("/flame/overrides.txt")));
         const QString options = game + QStringLiteral("/options.txt");
         if (QFileInfo::exists(options)) {

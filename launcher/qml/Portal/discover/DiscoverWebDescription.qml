@@ -226,7 +226,7 @@ Item {
             handedId = desc.project.id
             desc.textHeight = 0
             desc.reach(0, false)
-            loadHtml(html, desc.hit && desc.hit.source === "curseforge" ? "https://www.curseforge.com/" : "https://modrinth.com/")
+            loadHtml(html, desc.hit && desc.hit.source === "curseforge" ? "https://www.curseforge.com/" : desc.hit && desc.hit.source === "github" ? "https://github.com/" : "https://modrinth.com/")
         }
         onHtmlChanged: loadDescription()
         Component.onCompleted: {

@@ -215,6 +215,8 @@ class Library : public ItemSource {
     // A pack being made into an instance brings files neither site checked: asks in the window
     // (the same question Play uses) and waits for the answer. True when the person said to put them in.
     bool askToTrustFiles(const QString& packName, const QStringList& files);
+    // The same for a pack from GitHub: the websites it downloads from that no pack is meant to, and its unchecked files.
+    bool askAboutGitHub(const QString& packName, const QStringList& places, const QStringList& files);
     // The same for a pack somebody shares, with what it asks for.
     bool askAboutPack(const QString& packName, const ModrinthShared::PackQuestion& question);
 
@@ -378,7 +380,7 @@ class Library : public ItemSource {
     QHash<QString, QObject*> m_closing;
     QHash<QString, QVariantMap> m_playedWith;
     QVariantMap m_playBlock;
-    bool askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items);
+    bool askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items, const QString& yes = QString());
     // Questions somebody waits on in place (askToTrustFiles), by id, with what to do with the answer.
     QHash<QString, std::function<void(const QString&)>> m_answers;
     int m_askSerial = 0;

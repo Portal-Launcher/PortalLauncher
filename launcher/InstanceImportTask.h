@@ -44,8 +44,12 @@ class InstanceImportTask : public InstanceTask {
     Q_OBJECT
    public:
     explicit InstanceImportTask(QUrl sourceUrl, bool trustedSource, QWidget* parent = nullptr, QMap<QString, QString> extraInfo = {});
-    ~InstanceImportTask() override = default;
+    ~InstanceImportTask() override;
     bool abort() override;
+
+   signals:
+    //! An update for which only a part of the pack had to be fetched, in bytes.
+    void fetchedPart(qint64 received, qint64 whole);
 
    protected:
     //! Entry point for tasks.
@@ -57,8 +61,10 @@ class InstanceImportTask : public InstanceTask {
     void processFlame();
     void processModrinth();
     void downloadFromUrl();
+    void downloadWhole();
     void extract(const QString& root);
     void extractFinished();
+    QString whyNotFromGitHub() const;
 
    private slots:
     void processZipPack();
@@ -68,6 +74,8 @@ class InstanceImportTask : public InstanceTask {
     QUrl m_sourceUrl;
     bool m_trustedSource;
     QString m_archivePath;
+    // Put together here from an update's parts, and gone again with this task.
+    QString m_piecedPath;
     Task::Ptr m_task;
     enum class ModpackType : std::uint8_t {
         Unknown,
@@ -78,7 +86,9 @@ class InstanceImportTask : public InstanceTask {
     } m_modpackType = ModpackType::Unknown;
 
     // Extra info we might need, that's available before, but can't be derived from
-    // the source URL / the resource it points to alone.
+    // the source URL / the resource it points to alone: "pack_id", "pack_version_id", "original_instance_id", and
+    // "pack_hash" with "pack_hash_type" for what the file has to be. "pack_site" when it is from neither of the two sites
+    // the formats are named after.
     QMap<QString, QString> m_extraInfo;
 
     // FIXME: nuke

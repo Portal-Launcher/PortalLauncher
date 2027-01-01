@@ -4537,6 +4537,18 @@ Dalam sambungan terus, anda berdua boleh melihat alamat internet masing-masing, 
         <source>Create</source>
         <translation>Buat</translation>
     </message>
+    <message>
+        <source>It is at a step that has to finish. Try again in a moment.</source>
+        <translation>Langkah ini perlu diselesaikan dahulu. Cuba lagi sebentar nanti.</translation>
+    </message>
+    <message>
+        <source>Pick the release on its page.</source>
+        <translation>Pilih keluaran di halamannya.</translation>
+    </message>
+    <message>
+        <source>Creating the instance</source>
+        <translation>Membuat instance</translation>
+    </message>
 </context>
 <context>
     <name>CreateShortcutDialog</name>
@@ -5093,6 +5105,14 @@ Anda pasti?</numerusform>
     <message>
         <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
         <translation>%1 tidak berfungsi dengan %2 anda, jadi %3 %4 dipilih.</translation>
+    </message>
+    <message>
+        <source>Repository on GitHub</source>
+        <translation>Repositori di GitHub</translation>
+    </message>
+    <message>
+        <source>All releases</source>
+        <translation>Semua keluaran</translation>
     </message>
 </context>
 <context>
@@ -6461,6 +6481,14 @@ Anda pasti?</numerusform>
         <source>Join %1</source>
         <translation>Sertai %1</translation>
     </message>
+    <message>
+        <source>Packs on GitHub are not checked by Modrinth or CurseForge. Only install one from somebody you trust.</source>
+        <translation>Pek di GitHub tidak disemak oleh Modrinth atau CurseForge. Pasang hanya daripada orang yang anda percayai.</translation>
+    </message>
+    <message>
+        <source>Repository not found</source>
+        <translation>Repositori tidak ditemui</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6535,6 +6563,10 @@ Anda pasti?</numerusform>
     <message>
         <source>Links</source>
         <translation>Pautan</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation>Bintang</translation>
     </message>
 </context>
 <context>
@@ -6990,6 +7022,10 @@ Anda pasti?</numerusform>
             <numerusform>%Ln yang sudah ada dalam %2 disembunyikan</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Links to a project on Modrinth or CurseForge open here, and so do a GitHub repository with a modpack and a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
+        <translation>Pautan ke projek di Modrinth atau CurseForge dibuka di sini, begitu juga repositori GitHub dengan pek mod dan pautan yang berakhir dengan .mrpack atau .zip. Untuk yang lain, cari mengikut nama.</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverSearchField</name>
@@ -7265,6 +7301,26 @@ Anda pasti?</numerusform>
         <source>Done</source>
         <translation>Selesai</translation>
     </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>Tukar kepada %1</translation>
+    </message>
+    <message>
+        <source>Now on %1</source>
+        <translation>Kini menggunakan %1</translation>
+    </message>
+    <message>
+        <source>Your worlds and the mods you added yourself weren&apos;t changed.</source>
+        <translation>Dunia anda dan mod yang anda tambah sendiri tidak berubah.</translation>
+    </message>
+    <message>
+        <source>Up to %1 to download</source>
+        <translation>Sehingga %1 untuk dimuat turun</translation>
+    </message>
+    <message>
+        <source>What %1 changes</source>
+        <translation>Perubahan yang dibawa %1</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverUtil</name>
@@ -7380,6 +7436,30 @@ Anda pasti?</numerusform>
         <translation>
             <numerusform>%Ln versi</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The release %1 has no modpack in it. These do.</source>
+        <translation>Keluaran %1 tiada pek mod. Yang ini ada.</translation>
+    </message>
+    <message>
+        <source>%1 is not there any more. These are.</source>
+        <translation>%1 sudah tiada. Yang ini masih ada.</translation>
+    </message>
+    <message>
+        <source>No modpack in its releases</source>
+        <translation>Tiada pek mod dalam keluarannya</translation>
+    </message>
+    <message>
+        <source>No releases yet</source>
+        <translation>Belum ada keluaran</translation>
+    </message>
+    <message>
+        <source>None of them has a .mrpack or a CurseForge pack in it.</source>
+        <translation>Tiada satu pun mengandungi .mrpack atau pek CurseForge.</translation>
+    </message>
+    <message>
+        <source>Packs are installed from a repository&apos;s releases, and this one has none.</source>
+        <translation>Pek dipasang daripada keluaran repositori, dan yang ini tiada.</translation>
     </message>
 </context>
 <context>
@@ -19502,6 +19582,18 @@ Apa yang anda mahu lakukan dengan %2?</translation>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
         <translation>Tetapan dalam zip ini (instance.cfg) tidak dapat dibaca, jadi tiada apa-apa diimport.</translation>
     </message>
+    <message>
+        <source>The pack did not arrive in one piece. Try again.</source>
+        <translation>Pek tidak sampai dengan lengkap. Cuba lagi.</translation>
+    </message>
+    <message>
+        <source>This file is neither a .mrpack nor a CurseForge pack. If you trust it, download it from GitHub and add it from the file.</source>
+        <translation>Fail ini bukan .mrpack atau pek CurseForge. Jika anda mempercayainya, muat turun dari GitHub dan tambah daripada fail.</translation>
+    </message>
+    <message>
+        <source>The new version comes in another pack format than the one you have, so it can&apos;t be put over it. Install it as a new instance instead.</source>
+        <translation>Versi baharu menggunakan format pek yang lain daripada milik anda, jadi ia tidak boleh diletakkan di atasnya. Pasang sebagai instance baharu.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceLaunchButton</name>
@@ -20659,6 +20751,10 @@ Ada kemas kini pack: %1</translation>
         <source>Where you left off</source>
         <translation>Di mana anda berhenti</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>Tunjukkan lagi</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20801,6 +20897,10 @@ Ada kemas kini pack: %1</translation>
         <translation>
             <numerusform>%Ln instance lain turut menggunakannya</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Recipes</source>
+        <translation>Resipi</translation>
     </message>
 </context>
 <context>
@@ -29383,6 +29483,10 @@ Kemas kini %1.</translation>
         <translation>Indeks pack tidak dapat difahami:
 </translation>
     </message>
+    <message>
+        <source>This pack downloads %1 over a connection that isn&apos;t encrypted, so it was not installed.</source>
+        <translation>Pek ini memuat turun %1 melalui sambungan yang tidak disulitkan, jadi ia tidak dipasang.</translation>
+    </message>
 </context>
 <context>
     <name>ModrinthFriends</name>
@@ -35090,6 +35194,10 @@ Teruskan?</translation>
         <source>Checking what fits</source>
         <translation>Menyemak versi yang sesuai</translation>
     </message>
+    <message>
+        <source>Downloaded %1 instead of %2</source>
+        <translation>Memuat turun %1 dan bukannya %2</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -36102,6 +36210,18 @@ Teruskan?</translation>
     <message>
         <source>%1, %2 changes</source>
         <translation>%1, %2 perubahan</translation>
+    </message>
+    <message>
+        <source>%1 off</source>
+        <translation>%1 dimatikan</translation>
+    </message>
+    <message>
+        <source>%1 on</source>
+        <translation>%1 dihidupkan</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
     </message>
 </context>
 <context>
@@ -37697,6 +37817,26 @@ Teruskan?</translation>
     <message>
         <source>The game saves and closes first.</source>
         <translation>Permainan menyimpan dan ditutup dahulu.</translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge has checked this pack, and it downloads files from websites a modpack normally doesn&apos;t use. Only go on if you trust whoever made it.</source>
+        <translation>Modrinth mahupun CurseForge tidak menyemak pek ini, dan ia memuat turun fail dari laman web yang biasanya tidak digunakan oleh pek mod. Teruskan hanya jika anda mempercayai pembuatnya.</translation>
+    </message>
+    <message numerus="yes">
+        <source>It also brings %Ln unchecked files of its own.</source>
+        <translation>
+            <numerusform>Ia juga membawa %Ln fail sendiri yang tidak disemak.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download from %Ln other websites?</source>
+        <translation>
+            <numerusform>Muat turun dari %Ln laman web lain?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Download them</source>
+        <translation>Muat turun</translation>
     </message>
 </context>
 <context>
@@ -40791,6 +40931,18 @@ Teruskan?</translation>
         <source>%1. Close anything that has the mods folder open and try again.</source>
         <translation>%1. Tutup apa-apa yang membuka folder mods dan cuba lagi.</translation>
     </message>
+    <message>
+        <source>Switched on %1, which it needs.</source>
+        <translation>%1 dihidupkan kerana diperlukan.</translation>
+    </message>
+    <message>
+        <source>Switched on %1, which they need.</source>
+        <translation>%1 dihidupkan kerana diperlukan.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
+    </message>
 </context>
 <context>
     <name>Portal::WardrobeBackend</name>
@@ -41215,6 +41367,18 @@ Teruskan?</translation>
     <message>
         <source>The link may be old, or the version was taken down.</source>
         <translation>Pautan ini mungkin sudah lama, atau versinya sudah ditarik balik.</translation>
+    </message>
+    <message>
+        <source>%1 on GitHub</source>
+        <translation>%1 di GitHub</translation>
+    </message>
+    <message>
+        <source>See the modpacks in its releases</source>
+        <translation>Lihat pek mod dalam keluarannya</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a link to Modrinth, CurseForge or GitHub, an invite link or a share code, then paste again.</source>
+        <translation>Salin fail pek, pautan ke Modrinth, CurseForge atau GitHub, pautan jemputan atau kod kongsi, kemudian tampal semula.</translation>
     </message>
 </context>
 <context>
@@ -65812,6 +65976,10 @@ Teruskan?</translation>
         <source>%1, drop to start</source>
         <translation>%1, lepaskan untuk mula</translation>
     </message>
+    <message>
+        <source>GitHub repository</source>
+        <translation>Repositori GitHub</translation>
+    </message>
 </context>
 <context>
     <name>WelcomeStep</name>
@@ -67498,6 +67666,10 @@ Teruskan juga?</translation>
         <source>Try it</source>
         <translation>Cuba</translation>
     </message>
+    <message>
+        <source>Portal can&apos;t try a new version of a pack from GitHub, because nobody has checked what is in it.</source>
+        <translation>Portal tidak boleh mencuba versi baharu pek dari GitHub, kerana tiada sesiapa menyemak isinya.</translation>
+    </message>
 </context>
 <context>
     <name>WorldWords</name>
@@ -68632,6 +68804,233 @@ Sediakan akaun anda mengikut %1.</translation>
     <message>
         <source>Nearest to the middle</source>
         <translation>Paling dekat dengan tengah</translation>
+    </message>
+</context>
+<context>
+    <name>GitHubPacks</name>
+    <message>
+        <source>GitHub could not be reached. Check your connection.</source>
+        <translation>GitHub tidak dapat dihubungi. Semak sambungan anda.</translation>
+    </message>
+    <message>
+        <source>GitHub is getting too many requests. Try again in a minute.</source>
+        <translation>GitHub menerima terlalu banyak permintaan. Cuba lagi sebentar lagi.</translation>
+    </message>
+    <message>
+        <source>GitHub only answers 60 questions an hour from one connection. Portal can ask again at %1.</source>
+        <translation>GitHub hanya menjawab 60 pertanyaan sejam daripada satu sambungan. Portal boleh bertanya lagi pada %1.</translation>
+    </message>
+    <message>
+        <source>There is no public repository at this address. It may be private, renamed or deleted.</source>
+        <translation>Tiada repositori awam di alamat ini. Ia mungkin peribadi, ditukar nama atau dipadam.</translation>
+    </message>
+    <message>
+        <source>GitHub answered with an error. It usually clears up within minutes.</source>
+        <translation>GitHub menjawab dengan ralat. Biasanya ia pulih dalam beberapa minit.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%Ln files)</source>
+        <translation>
+            <numerusform>%1 (%Ln fail)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PackPiecesTask</name>
+    <message>
+        <source>Modpack download</source>
+        <translation>Muat turun modpack</translation>
+    </message>
+    <message>
+        <source>Comparing the pack with what is here</source>
+        <translation>Membandingkan pek dengan yang sedia ada</translation>
+    </message>
+    <message>
+        <source>Downloading what changed in the pack</source>
+        <translation>Memuat turun perubahan dalam pek</translation>
+    </message>
+    <message>
+        <source>Putting the pack together</source>
+        <translation>Menyusun pek</translation>
+    </message>
+</context>
+<context>
+    <name>PlaySetup::Words</name>
+    <message>
+        <source>off</source>
+        <translation>mati</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceRecipesTab</name>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>Membaca resipi</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%1 daripada %2 fail</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>Tiada resipi untuk dicari</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>Belum ada resipi</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>Resipi boleh dicari mulai Minecraft 1.13. Versi lama menyimpannya dengan cara lain.</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>Fail permainan belum ada di PC ini. Ia dimuat turun apabila anda memainkan instance ini buat kali pertama.</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>Cari item</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>Semua item</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Item</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>Tiada item ditemui</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>Cuba perkataan lain. &quot;@create&quot; menunjukkan apa yang ada dalam satu mod.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln resipi</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>%Ln lagi tidak dapat ditunjukkan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>Sesetengah mod menulis resipi dengan caranya sendiri yang Portal tidak dapat baca.</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>Instance ini mempunyai %1. Skripnya boleh mengubah resipi dalam permainan, yang tidak ditunjukkan di sini.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>Resipi Minecraft sendiri tiada sehingga anda memainkan instance ini buat kali pertama.</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>Pilih item</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>Lihat cara ia dibuat dan kegunaannya, tanpa memulakan permainan.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Kembali</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>Cara dibuat</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>Digunakan dalam</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>Tidak digunakan dalam mana-mana resipi</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>Tiada resipi menghasilkan ini</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>Ia mungkin ditemui di dunia, dijatuhkan oleh makhluk atau ditukar.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::RecipeLookup</name>
+    <message>
+        <source>Any of these: %1</source>
+        <translation>Mana-mana satu: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>dan %Ln lagi</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Amount: %1</source>
+        <translation>Jumlah: %1</translation>
+    </message>
+    <message>
+        <source>Chance: %1%</source>
+        <translation>Peluang: %1%</translation>
+    </message>
+    <message>
+        <source>Crafting</source>
+        <translation>Pertukangan</translation>
+    </message>
+    <message>
+        <source>in any order</source>
+        <translation>dalam apa-apa susunan</translation>
+    </message>
+    <message>
+        <source>Furnace</source>
+        <translation>Relau</translation>
+    </message>
+    <message>
+        <source>Blast furnace</source>
+        <translation>Relau bagas</translation>
+    </message>
+    <message>
+        <source>Smoker</source>
+        <translation>Pengasap</translation>
+    </message>
+    <message>
+        <source>Campfire</source>
+        <translation>Unggun api</translation>
+    </message>
+    <message>
+        <source>Stonecutter</source>
+        <translation>Pemotong batu</translation>
+    </message>
+    <message>
+        <source>Smithing table</source>
+        <translation>Meja tukang besi</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>%1 XP</source>
+        <translation>%1 XP</translation>
+    </message>
+    <message>
+        <source>Only in the world %1</source>
+        <translation>Hanya dalam dunia %1</translation>
+    </message>
+    <message>
+        <source>Any of these fits</source>
+        <translation>Mana-mana satu boleh</translation>
     </message>
 </context>
 </TS>

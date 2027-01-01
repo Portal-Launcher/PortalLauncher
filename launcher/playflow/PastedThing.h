@@ -21,23 +21,27 @@ struct Pasted {
         PackFile,    // a .zip or .mrpack on this PC
         PackUrl,     // an address to download a pack from
         CurseForge,  // a curseforge.com project page; Discover searches for it by name
+        GitHub,      // github.com/<owner>/<name>, one of its releases, or a pack in one
         CurseForgeId,  // the CurseForge site's Install button: curseforge://install?addonId=<n>&fileId=<n>
     };
 
     Kind kind = Kind::None;
-    // The invite id, username, instance id, slug, version id, code, file path or address.
+    // The invite id, username, instance id, slug, version id, code, file path, address or "owner/name".
     QString id;
     // A version link from the website also names its project.
     QString project;
-    // The CurseForge file an Install link names.
+    // The CurseForge file an Install link names, or the pack in a GitHub release.
     QString file;
+    // The release a GitHub link names.
+    QString tag;
     // "mod", "modpack", "resourcepack" and so on, when the link says.
     QString type;
     // A bare token that is a share code could just as well be an invite id; this is that reading.
     QString inviteToo;
 
     bool valid() const { return kind != Kind::None; }
-    // "invite", "friend", "instance", "modpack", "project", "version", "shareCode", "packFile", "packUrl", "curseforge", "curseforgeId" or "".
+    // "invite", "friend", "instance", "modpack", "project", "version", "shareCode", "packFile", "packUrl", "curseforge", "curseforgeId",
+    // "github" or "".
     QString kindName() const;
     // Words for a CurseForge slug, for a search.
     QString searchWords() const;

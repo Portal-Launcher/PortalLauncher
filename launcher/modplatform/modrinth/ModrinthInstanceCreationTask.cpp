@@ -19,6 +19,7 @@
 
 #include "net/ApiRequest.h"
 #include "net/NetJob.h"
+#include "packsource/GitHubPacks.h"
 
 #include "modplatform/ModIndex.h"
 #include "settings/INISettingsObject.h"
@@ -299,7 +300,14 @@ void ModrinthCreationTask::createInstance()
 
     PlayersFiles::record(m_stagingPath, m_rootPath);
 
-    if (!promptForUntrustedMods()) {
+    if (m_packSite == GitHubPacks::kType) {
+        const auto index = FS::read(newIndexPlace);
+        if (const auto places = GitHubPacks::placesOf(index.value_or(QByteArray())); !places.unsafe.isEmpty()) {
+            emitFailed(tr("This pack downloads %1 over a connection that isn't encrypted, so it was not installed.").arg(places.unsafe.first()));
+            return;
+        }
+    }
+    if (!(m_packSite == GitHubPacks::kType ? promptForPlaces() : promptForUntrustedMods())) {
         emitAborted();
         return;
     }
@@ -326,7 +334,7 @@ void ModrinthCreationTask::createInstance()
 
     if (m_instIcon != "default") {
         m_newInstance->setIconKey(m_instIcon);
-    } else if (!m_managedId.isEmpty()) {
+    } else if (!m_managedId.isEmpty() && m_packSite.isEmpty()) {
         m_newInstance->setIconKey("modrinth");
     }
 
@@ -595,6 +603,42 @@ void ModrinthCreationTask::ensureMetaLoop()
     m_task = ensureMetadataTask;
 }
 
+QStringList ModrinthCreationTask::modsInPack() const
+{
+    QStringList mods;
+    const QDir mcDir{ FS::PathCombine(m_stagingPath, m_rootPath) };
+    const QString modsPath{ FS::PathCombine(m_stagingPath, m_rootPath, "mods") };
+    if (QDir(modsPath).exists()) {
+        for (const auto& entry :
+             QDirListing(modsPath, QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks |
+                                       QDirListing::IteratorFlag::FollowDirSymlinks | QDirListing::IteratorFlag::Recursive)) {
+            mods.append(mcDir.relativeFilePath(entry.absoluteFilePath()));
+        }
+    }
+    return mods;
+}
+
+// Nobody has looked at a pack from GitHub, and it can send Portal anywhere. Asked before the first of its downloads.
+bool ModrinthCreationTask::promptForPlaces()
+{
+    GitHubPacks::Places before;
+    bool hadMods = false;
+    if (const BaseInstance* inst = shouldOverride() ? instanceToOverride() : nullptr) {
+        const QString record = FS::PathCombine(inst->instanceRoot(), "mrpack");
+        before = GitHubPacks::placesOf(FS::read(FS::PathCombine(record, "modrinth.index.json")).value_or(QByteArray()));
+        const QStringList old = Override::readOverrides("overrides", record) + Override::readOverrides("client-overrides", record);
+        hadMods = std::any_of(old.cbegin(), old.cend(), [](const QString& path) { return path.startsWith("mods/"); });
+    }
+    const auto index = FS::read(FS::PathCombine(m_stagingPath, "mrpack", "modrinth.index.json"));
+    const auto question = GitHubPacks::questionFor(GitHubPacks::placesOf(index.value_or(QByteArray())), modsInPack(), before, hadMods);
+    if (question.nothing())
+        return true;
+    if (auto* prompts = Discovery::Prompts::active())
+        return prompts->trustPlaces(question.places, question.files);
+    UntrustedModsDialog dialog{ question.places + question.files, m_parent };
+    return dialog.exec() == QDialog::Accepted;
+}
+
 bool ModrinthCreationTask::promptForUntrustedMods()
 {
     if (m_trustedSource) {
@@ -612,15 +656,7 @@ bool ModrinthCreationTask::promptForUntrustedMods()
         }
     }
 
-    const QDir mcDir{ FS::PathCombine(m_stagingPath, m_rootPath) };
-    const QString modsPath{ FS::PathCombine(m_stagingPath, m_rootPath, "mods") };
-    if (QDir(modsPath).exists()) {
-        for (const auto& entry :
-             QDirListing(modsPath, QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks |
-                                       QDirListing::IteratorFlag::FollowDirSymlinks | QDirListing::IteratorFlag::Recursive)) {
-            untrustedMods.append(mcDir.relativeFilePath(entry.absoluteFilePath()));
-        }
-    }
+    untrustedMods += modsInPack();
 
     if (untrustedMods.empty()) {
         return true;
@@ -662,7 +698,7 @@ void ModrinthCreationTask::setManagedPack(BaseInstance* instance)
 {
     // Don't add managed info to packs without an ID (most likely imported from ZIP)
     if (!m_managedId.isEmpty()) {
-        instance->setManagedPack("modrinth", m_managedId, m_managedName, m_managedVersionId, version());
+        instance->setManagedPack(m_packSite.isEmpty() ? QStringLiteral("modrinth") : m_packSite, m_managedId, m_managedName, m_managedVersionId, version());
     } else {
         instance->setManagedPack("modrinth", "", name(), "", "");
     }

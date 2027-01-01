@@ -40,6 +40,8 @@
 #include "UiDriver.h"
 #endif
 #include "modplatform/PackUpdateChecker.h"
+#include "packsource/GitHubAsk.h"
+#include "packsource/GitHubPacks.h"
 #include "portalaccount/PlayLedger.h"
 #include "settings/SettingsObject.h"
 
@@ -1178,19 +1180,20 @@ void UpdatesBackend::checkPack(const QString& instanceId)
     if (!APPLICATION->settings()->get("CheckPackUpdates").toBool() || keptFromSites())
         return;
     const QString type = instance->getManagedPackType();
-    if (type != QLatin1String("modrinth") && type != QLatin1String("flame"))
+    const bool github = type == GitHubPacks::kType;
+    if (type != QLatin1String("modrinth") && type != QLatin1String("flame") && !github)
         return;
     const bool flame = type == QLatin1String("flame");
-    if ((flame ? m_curseforge : m_modrinth).waiting(now()))
+    if (!github && (flame ? m_curseforge : m_modrinth).waiting(now()))
         return;
     const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files?pageSize=50").arg(instance->getManagedPackID())
                               : Discovery::modrinthBase() + QStringLiteral("/project/%1/version?include_changelog=false").arg(instance->getManagedPackID());
     QPointer<InstanceItem> guard(item);
-    Discovery::fetch(this, apiUrl(url), [this, guard, flame, type](const Discovery::Reply& reply) {
+    const auto answered = [this, guard, flame, github, type](const Discovery::Reply& reply) {
         if (!guard || !guard->instance() || !reply.ok)
             return;
         const QJsonDocument document = QJsonDocument::fromJson(reply.body);
-        const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
+        const QJsonArray list = github ? QJsonArray() : flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
         QVector<ModPlatform::IndexedVersion> versions;
         for (const QJsonValue& value : list) {
             const Discovery::ParsedVersion parsed = flame ? Discovery::curseforgeVersion(value.toObject()) : Discovery::modrinthVersion(value.toObject());
@@ -1198,6 +1201,10 @@ void UpdatesBackend::checkPack(const QString& instanceId)
                 versions.append(parsed.indexed);
         }
         BaseInstance* instance = guard->instance();
+        if (github) {
+            for (const Discovery::ParsedVersion& parsed : GitHubPacks::readReleases(reply.body, instance->getManagedPackID()).packs)
+                versions.append(parsed.indexed);
+        }
         // One that came from another launcher may only know its version's id. The site has just said what it is called.
         if (instance->getManagedPackVersionName().isEmpty()) {
             for (const ModPlatform::IndexedVersion& version : std::as_const(versions)) {
@@ -1214,7 +1221,12 @@ void UpdatesBackend::checkPack(const QString& instanceId)
         instance->setUpdateAvailable(newer.has_value());
         if (was != instance->hasUpdateAvailable() || before != instance->updateAvailableVersion())
             publish(guard->instanceId());
-    });
+    };
+    // In the round of every day a few hours old will do there; somebody who asks gets what is there now.
+    if (github)
+        GitHubPacks::askReleases(this, instance->getManagedPackID(), m_loud.contains(instanceId) ? GitHubPacks::Ask::Now : GitHubPacks::Ask::Seldom, answered);
+    else
+        Discovery::fetch(this, apiUrl(url), answered);
 }
 
 void UpdatesBackend::publish(const QString& instanceId)

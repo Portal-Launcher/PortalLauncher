@@ -43,6 +43,8 @@ class ModrinthCreationTask final : public InstanceTask {
     ~ModrinthCreationTask() override;
 
     bool abort() override;
+    // Where the pack is from when that is not the site its format belongs to, "github".
+    void setPackSite(const QString& site) { m_packSite = site; }
 
     void createInstance();
     void executeTask() override;
@@ -62,10 +64,14 @@ class ModrinthCreationTask final : public InstanceTask {
     void setManagedPack(BaseInstance* instance);
 
     [[nodiscard]] bool promptForUntrustedMods();
+    // The mods inside the pack itself, by their path in the game folder.
+    [[nodiscard]] QStringList modsInPack() const;
+    [[nodiscard]] bool promptForPlaces();
 
    private:
     QWidget* m_parent = nullptr;
     bool m_trustedSource;
+    QString m_packSite;
 
     QString m_minecraftVersion;
     QList<std::pair<ModLoaderType, QString>> m_loaderVersions;

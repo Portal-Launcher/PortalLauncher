@@ -454,7 +454,7 @@ FocusScope {
     readonly property var suggestions: {
         const out = []
         if (address)
-            return link === "" ? out : [{ label: ["project", "modpack", "version", "curseforgeId"].indexOf(link) >= 0 ? qsTr("Open its page") : linkRead.hint, icon: "arrow-right", run: () => page.followLink("") }]
+            return link === "" ? out : [{ label: ["project", "modpack", "version", "curseforgeId", "github"].indexOf(link) >= 0 ? qsTr("Open its page") : linkRead.hint, icon: "arrow-right", run: () => page.followLink("") }]
         if (context !== null && compatOnly)
             out.push({ label: qsTr("Include what doesn't fit %1").arg(context.name), icon: "", run: () => page.compatOnly = false })
         if (categories.length > 0)
@@ -543,7 +543,7 @@ FocusScope {
     // An address is a place, not words: nobody finds a mod called https://modrinth.com/mod/sodium. So it is never
     // searched for. `linkRead` says what it is; "" for a kind means Portal has nothing that opens it. A bare word
     // that could also be a share code stays a search.
-    readonly property bool address: !favorites && /^((https?|modrinth|curseforge|portal):\/\/|(www\.)?(modrinth|curseforge)\.com\/)/i.test(typed)
+    readonly property bool address: !favorites && /^((https?|modrinth|curseforge|portal):\/\/|(www\.)?(modrinth|curseforge|github)\.com\/)/i.test(typed)
     readonly property var linkRead: address ? WayIn.read(typed) : ({})
     readonly property string link: linkRead.kind || ""
     // The instance things were being added to when a link was followed: its page opens for that one. Nothing is

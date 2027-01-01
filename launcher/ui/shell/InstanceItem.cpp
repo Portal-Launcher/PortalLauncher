@@ -415,7 +415,7 @@ QVariantMap InstanceItem::pack() const
     out.insert("author", m_pack.author);
     out.insert("summary", m_pack.summary);
     out.insert("page", m_pack.page);
-    out.insert("site", type == QLatin1String("modrinth") ? QStringLiteral("Modrinth") : type == QLatin1String("flame") ? QStringLiteral("CurseForge") : type);
+    out.insert("site", type == QLatin1String("modrinth") ? QStringLiteral("Modrinth") : type == QLatin1String("flame") ? QStringLiteral("CurseForge") : type == QLatin1String("github") ? QStringLiteral("GitHub") : type);
     return out;
 }
 

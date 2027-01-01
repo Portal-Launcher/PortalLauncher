@@ -104,7 +104,7 @@ Dialog {
     readonly property bool linkElsewhere: from === "file" && file.length > 0 && !local && ["packUrl", "shareCode", "packFile"].indexOf(fileRead.kind || "") < 0
     readonly property string linkWhy: !linkElsewhere ? ""
         : (fileRead.kind || "").length === 0 ? qsTr("Portal cannot create an instance from that. Paste a link to a .mrpack or .zip, or a CurseForge share code.")
-        : qsTr("That is %1, not a pack file.").arg(fileRead.title)
+        : fileRead.kind === "github" ? "" : qsTr("That is %1, not a pack file.").arg(fileRead.title)
     // A path on this PC, as opposed to an address or a code.
     readonly property bool local: file.length > 0 && (fileRead.kind === "packFile" || /^[A-Za-z]:[\\\/]/.test(file) || file.startsWith("\\\\"))
 
@@ -581,7 +581,7 @@ Dialog {
                         color: dialog.linkWhy.length > 0 ? Theme.danger : Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
-                        text: dialog.linkWhy.length > 0 ? dialog.linkWhy : dialog.fileRead.title || ""
+                        text: dialog.linkWhy.length > 0 ? dialog.linkWhy : dialog.fileRead.kind === "github" ? qsTr("Pick the release on its page.") : dialog.fileRead.title || ""
                     }
                     Button {
                         visible: dialog.linkElsewhere && (dialog.fileRead.kind || "").length > 0

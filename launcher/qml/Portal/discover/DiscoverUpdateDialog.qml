@@ -128,7 +128,7 @@ Dialog {
         case "confirmBack": return qsTr("Go back to %1, the version before the last update.").arg(back.version)
         case "working": return hit ? hit.title : ""
         case "updated": return older ? qsTr("From %1 to %2, in the instance %3.").arg(plan.from).arg(plan.to).arg(plan.instanceName) : Discover.canRollBack ? qsTr("The instance is up to date. If something is wrong, you can go back to %1 on its page.").arg(j.fromVersion) : qsTr("The instance is up to date.")
-        case "rolledBack": return qsTr("The instance wasn't changed. Neither were your worlds and your own mods.")
+        case "rolledBack": return qsTr("Your worlds and the mods you added yourself weren't changed.")
         case "failed": return j.error
         }
         return ""
@@ -178,7 +178,7 @@ Dialog {
 
             Label {
                 anchors.right: parent.right
-                text: dialog.plan ? qsTr("%1 to download").arg(Util.fileSize(dialog.plan.size)) : ""
+                text: dialog.plan ? qsTr("Up to %1 to download").arg(Util.fileSize(dialog.plan.size)) : ""
                 role: "small"
                 color: Theme.textMuted
             }
@@ -207,6 +207,7 @@ Dialog {
 
     ListView {
         id: list
+        readonly property string notes: dialog.plan && dialog.plan.notes ? dialog.plan.notes : ""
         visible: dialog.mode === "review" && dialog.plan !== null
         width: parent.width
         height: dialog.listHeight
@@ -239,7 +240,7 @@ Dialog {
         Label {
             id: nothing
             readonly property bool failed: dialog.plan !== null && dialog.plan.changesFailed === true
-            visible: list.count === 0
+            visible: list.count === 0 && list.notes === ""
             anchors.centerIn: parent
             anchors.verticalCenterOffset: failed ? -20 : 0
             text: failed ? qsTr("Modrinth did not answer, so what changes is not known")
@@ -261,6 +262,30 @@ Dialog {
             onClicked: {
                 Discover.askPlansAgain()
                 dialog.plan = Discover.updatePlan(dialog.hit.id, dialog.versionId)
+            }
+        }
+
+        // A pack that doesn't list its mods can still come with words about them.
+        header: Column {
+            width: list.width - 14
+            spacing: 6
+            visible: list.notes !== ""
+            height: visible ? implicitHeight : 0
+
+            Label {
+                text: dialog.plan ? qsTr("What %1 changes").arg(Util.versionLabel(dialog.plan.to)) : ""
+                role: "strong"
+            }
+            Text {
+                width: parent.width
+                text: list.notes
+                textFormat: Text.RichText
+                wrapMode: Text.WordWrap
+                color: Theme.textMuted
+                font.family: Theme.fontUi
+                font.pixelSize: 13
+                linkColor: Theme.accentText
+                onLinkActivated: url => App.openExternal(url)
             }
         }
 
@@ -440,7 +465,8 @@ Dialog {
                 Label {
                     width: parent.width - 30
                     anchors.verticalCenter: parent.verticalCenter
-                    text: {
+                    text: said + (dialog.job && dialog.job.note !== "" ? "\n" + dialog.job.note + "." : "")
+                    readonly property string said: {
                         if (dialog.mode === "rolledBack")
                             return qsTr("The instance is back on %1. You can update again at any time.").arg(dialog.job ? dialog.job.versionNumber : "")
                         const p = dialog.plan

@@ -4,18 +4,20 @@
 # real services.
 #
 #   python tools\dev\content-standin.py make  --fixture C:\temp\fx
+#   python tools\dev\content-standin.py github --fixture C:\temp\fx --port 8765
 #   python tools\dev\content-standin.py serve --fixture C:\temp\fx --port 8765
 #
 # "make" adds four instances to a data folder made by make-fixture.ps1 (a Fabric
 # instance with 40 mods, a dozen of which have a newer version; a modpack; a
 # Forge instance whose mods come from CurseForge; an empty one) and writes what
 # the stand-in serves next to them in standin\. "serve" answers on 127.0.0.1
-# only. The launcher is pointed at it with PORTAL_CONTENT_STANDIN, which a
+# only. "github" adds repositories with packs in their releases, under the owner wrenhollow. The launcher is pointed at it with PORTAL_CONTENT_STANDIN, which a
 # scripted build reads and nothing else does.
 #
 # POST /_control takes a JSON object that changes how it answers until the next
 # one: { "throttle": 429 count, "throttleFiles": 429 count for downloads, "down": true, "slow": bytes per second,
-#        "badHash": [file names], "gone": [version ids], "goneProjects": [project keys], "status": { name: code } }
+#        "badHash": [file names], "gone": [version ids], "goneProjects": [project keys], "status": { name: code },
+#        "githubLimit": seconds until GitHub answers again, "githubHide": [asset ids not put up yet], "noRanges": true }
 
 import argparse
 import hashlib
@@ -678,8 +680,106 @@ def favorites(fixture):
 # Serving
 
 
+# ---------------------------------------------------------------------------
+# GitHub: repositories with packs in their releases, and the ones that have none.
+
+def github(fixture, port):
+    root = os.path.join(fixture, "standin")
+    os.makedirs(os.path.join(root, "files"), exist_ok=True)
+    known = os.path.join(root, "standin.json")
+    raw = {"projects": {}, "versions": {}, "files": {}}
+    if os.path.exists(known):
+        with open(known, encoding="utf-8") as f:
+            raw = json.load(f)
+    # What is inside a pack is zipped up for good, so its addresses need the port it will be served on.
+    data = Data(root, f"http://127.0.0.1:{port}")
+    data.projects, data.versions, data.files = raw["projects"], raw["versions"], raw["files"]
+    now = int(time.time())
+    repos = {}
+    serial = [310_400_100]
+
+    def asset(name, payload):
+        info = data.add_file(name, payload)
+        serial[0] += 17
+        return {"id": serial[0], "name": name, "state": "uploaded", "size": info["size"], "download_count": 4127,
+                "digest": "sha256:" + hashlib.sha256(payload).hexdigest(), "browser_download_url": f"{{base}}/cdn/{name}"}
+
+    def release(tag, name, days, assets, notes="", test=False):
+        return {"tag_name": tag, "name": name, "draft": False, "prerelease": test, "published_at": iso(now - days * DAY), "body": notes, "assets": assets}
+
+    def repo(owner, name, about, releases, readme="", stars=0):
+        repos[f"{owner}/{name}".lower()] = {
+            "repo": {"full_name": f"{owner}/{name}", "name": name, "description": about, "owner": {"login": owner, "avatar_url": ""},
+                     "stargazers_count": stars, "pushed_at": iso(now - 2 * DAY), "created_at": iso(now - 700 * DAY), "has_issues": True,
+                     "license": {"spdx_id": "MIT"}},
+            "readme": readme, "releases": releases}
+
+    made = set()
+
+    def fetched(mod, version, size=40_000):
+        name = f"{mod}-{version}.jar"
+        # Made once: a zip carries the time it was made, and with it another hash.
+        info = data.files[name] if name in made else data.add_file(name, mod_jar(mod, mod.replace("-", " ").title(), version, "WrenHollow", size))
+        made.add(name)
+        return {"path": f"mods/{name}", "hashes": {"sha1": info["sha1"], "sha512": info["sha512"]}, "fileSize": info["size"],
+                "downloads": [f"{{base}}/cdn/{name}"]}
+
+    def mrpack(title, version, files, inside, loader):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("modrinth.index.json", json.dumps({"formatVersion": 1, "game": "minecraft", "versionId": version, "name": title, "files": files,
+                                                          "dependencies": {"minecraft": "1.21.1", **loader}}, indent=1).replace("{base}", data.base))
+            for path, payload in inside.items():
+                z.writestr("overrides/" + path, payload)
+        return buf.getvalue()
+
+    fabric, neo = {"fabric-loader": "0.16.9"}, {"neoforge": "21.1.77"}
+    title = "Cozy Adventures: Farm & Charm Edition"
+    big = random.Random(5)
+    music = {f"resourcepacks/Cozy Adventures Soundtrack/assets/track{i}.ogg": big.randbytes(1_500_000) for i in range(6)}
+    out = []
+    for at, (version, days, test) in enumerate([("1.4.0", 60, False), ("1.5.0", 20, False), ("1.6.0-beta.1", 3, True)]):
+        assets = []
+        for loader, needs in (("fabric", fabric), ("neoforge", neo)):
+            inside = {**music, "config/cozy-adventures-client.toml": f"# pack {version}\nlanterns = {at}\n", "options.txt": "guiScale:3\n",
+                      f"mods/cozy-core-{loader}-{version}.jar": mod_jar("cozy-core", "Cozy Core", version, "WrenHollow", 30_000)}
+            files = [fetched("lantern-paths", "2.1.0"), fetched("farm-and-charm", version)]
+            assets.append(asset(f"Cozy-Adventures-Farm-and-Charm-Edition-{loader}-{version}+mc1.21.1.mrpack", mrpack(title, version, files, inside, needs)))
+        assets.append(asset(f"Cozy-Adventures-server-{version}.zip", pack_zip("server", "server", at)))
+        out.insert(0, release("v" + version, f"Cozy Adventures {version}", days, assets,
+                              f"## What's new in {version}\n\n- Updated Farm & Charm to {version}\n- Lanterns along every path to the village\n- Fixed cows walking through the new fences\n\n"
+                              "Worlds from the last version open as they are. **Make a copy first** if you care about one.", test))
+    out.insert(0, release("v1.5.1-docs", "Only the guide", 10, [asset("Cozy-guide.pdf", b"%PDF-1.4 nothing")], "The guide, without a new pack."))
+    repo("WrenHollow", "Cozy-Adventures-Farm-and-Charm-Edition", "A cozy farming and building pack with quiet villages, long roads and Friends & Charm, for evenings on a small server.", out,
+         "# Cozy Adventures\n\nA pack for **slow evenings**. Build a farm, meet the village, follow the lanterns.\n\n![the village](docs/village.png)\n\n## Before you start\n\n"
+         "Give the game 6 GB. Read the [guide](docs/GUIDE.md) for the rest.\n\n- 140 mods\n- Works on servers\n- No quests, no hurry\n", 418)
+
+    def flame(version, lines):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("manifest.json", json.dumps({"minecraft": {"version": "1.20.1", "modLoaders": [{"id": "forge-47.3.0", "primary": True}]}, "manifestType": "minecraftModpack",
+                                                    "manifestVersion": 1, "name": "Ironworks", "version": version, "author": "WrenHollow", "files": [], "overrides": "overrides"}))
+            for path, payload in lines.items():
+                z.writestr("overrides/" + path, payload)
+        return buf.getvalue()
+
+    repo("WrenHollow", "ironworks", "", [release("2.1", "", 4, [asset("ironworks-2.1.zip", flame("2.1", {"config/iron.cfg": "b=2\n", "config/new.cfg": "c=3\n"}))], "Faster trains."),
+                                         release("2.0", "", 40, [asset("ironworks-2.0.zip", flame("2.0", {"config/iron.cfg": "a=1\n"}))])])
+    open_file = {"path": "mods/open.jar", "hashes": {"sha1": "0" * 40, "sha512": "0" * 128}, "fileSize": 9, "downloads": ["http://files.example.com/open.jar"]}
+    repo("WrenHollow", "open-door", "Downloads over plain http.", [release("v1", "", 9, [asset("open-door-1.mrpack", mrpack("Open Door", "1", [open_file], {}, fabric))])])
+    repo("WrenHollow", "empty-field", "Nothing released yet.", [])
+    repo("WrenHollow", "just-a-tool", "A tool, not a pack.", [release("v3", "", 9, [asset("tool-sources.zip", pack_zip("tool", "x", 1))])])
+    data.save()
+    with open(os.path.join(root, "github.json"), "w", encoding="utf-8") as f:
+        json.dump(repos, f, indent=1)
+
+
 class State:
     def __init__(self, root):
+        self.github = {}
+        if os.path.exists(os.path.join(root, "github.json")):
+            with open(os.path.join(root, "github.json"), encoding="utf-8") as f:
+                self.github = json.load(f)
         with open(os.path.join(root, "standin.json"), encoding="utf-8") as f:
             raw = json.load(f)
         self.root = root
@@ -849,6 +949,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.serve_file(path[5:])
         if path.startswith("/modrinth/v2"):
             return self.modrinth_get(path[len("/modrinth/v2"):], query, base)
+        if path.startswith("/github/repos/"):
+            return self.github_get([part for part in path[len("/github/repos/"):].split("/") if part], base)
+        if path.startswith("/github-raw/"):
+            parts = path[len("/github-raw/"):].split("/")
+            found = s.github.get("/".join(parts[:2]).lower())
+            if found and found["readme"] and parts[2:] == ["HEAD", "README.md"]:
+                return self.reply(200, found["readme"].encode(), "text/plain")
+            return self.reply(404, {"error": "not here"})
         if path.startswith("/curseforge/v1"):
             return self.curseforge_get(path[len("/curseforge/v1"):], query, base)
         self.reply(404, {"error": "not here"})
@@ -912,6 +1020,25 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"data": {"exactMatches": [], "exactFingerprints": [], "installedFingerprints": body.get("fingerprints", [])}})
         self.reply(404, {"error": "not here"})
 
+    def github_get(self, parts, base):
+        c = self.state.control
+        left = {"X-RateLimit-Remaining": "41", "X-RateLimit-Reset": str(int(time.time()) + 1500)}
+        if c.get("githubLimit"):
+            left = {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": str(int(time.time()) + int(c["githubLimit"]))}
+            return self.reply(403, {"message": "API rate limit exceeded"}, headers=left)
+        found = self.state.github.get("/".join(parts[:2]).lower())
+        if not found:
+            return self.reply(404, {"message": "Not Found"}, headers=left)
+        body = found["repo"]
+        if parts[2:] == ["releases"]:
+            hidden = c.get("githubHide", [])
+            body = [{**r, "assets": [a for a in r["assets"] if a["id"] not in hidden and a["name"] not in hidden]} for r in found["releases"] if r["tag_name"] not in hidden]
+        raw = json.dumps(body).replace("{base}", base).encode()
+        tag = '"' + hashlib.sha1(raw).hexdigest() + '"'
+        if self.headers.get("If-None-Match") == tag:
+            return self.reply(304, b"", headers={"ETag": tag, **left})
+        self.reply(200, raw, headers={"ETag": tag, **left})
+
     def withdrawn(self, vid):
         """A version a test says was taken down after the launcher had looked."""
         v = self.state.versions.get(vid)
@@ -939,9 +1066,28 @@ class Handler(BaseHTTPRequestHandler):
             raw = f.read()
         if name in c.get("badHash", []):
             raw = raw[:-64] + bytes(64)
-        self.send_response(200)
+        # As Modrinth's servers do it: a range with both ends is answered, one from the end of the file is not.
+        asked = self.headers.get("Range")
+        tag = '"' + hashlib.sha1(raw).hexdigest() + '"'
+        whole = len(raw)
+        part = None
+        if asked and not c.get("noRanges"):
+            try:
+                first, last = asked.removeprefix("bytes=").split("-")
+                part = (int(first), min(int(last), whole - 1))
+            except ValueError:
+                return self.reply(501, {"error": "no such range"})
+            raw = raw[part[0]:part[1] + 1]
+        with s.lock:
+            s.log.append(f"SENT {name} {len(raw)} of {whole}")
+        self.send_response(206 if part else 200)
         self.send_header("Content-Type", "application/java-archive")
         self.send_header("Content-Length", str(len(raw)))
+        self.send_header("ETag", tag)
+        if not c.get("noRanges"):
+            self.send_header("Accept-Ranges", "bytes")
+        if part:
+            self.send_header("Content-Range", f"bytes {part[0]}-{part[1]}/{whole}")
         self.end_headers()
         if self.command == "HEAD":
             return
@@ -1042,7 +1188,7 @@ def serve(fixture, port):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=["make", "serve", "favorites"])
+    parser.add_argument("what", choices=["make", "serve", "favorites", "github"])
     parser.add_argument("--fixture", required=True)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--big", type=int, default=0, help="add an instance with this many mods, fifty of them with an update")
@@ -1053,6 +1199,8 @@ def main():
         sys.exit(f"{fixture} was not made by make-fixture.ps1")
     if args.what == "make":
         make(fixture, args.big, args.long)
+    elif args.what == "github":
+        github(fixture, args.port)
     elif args.what == "favorites":
         favorites(fixture)
     else:

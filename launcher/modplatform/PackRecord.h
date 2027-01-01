@@ -10,8 +10,11 @@
 // half of one, and it is read from the version's own file before the first update.
 namespace PackRecord {
 
-// `type` as an instance says it: "modrinth" or "flame". Other kinds of pack keep no such list.
+// `type` as an instance says it: "modrinth", "flame", or "github" for a pack in either format. Other kinds of pack keep no
+// such list.
 bool keeps(const QString& type);
+// Where the list is: the folder "mrpack" or "flame" of the instance, by the format the pack came in.
+QString folder(const QString& instanceRoot, const QString& type);
 // Whether an update can go by what is there.
 bool whole(const QString& instanceRoot, const QString& type);
 // CurseForge's app leaves the pack's manifest in the instance: every mod, but not the pack's other files. Better than nothing

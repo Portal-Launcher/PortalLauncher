@@ -442,7 +442,7 @@ Item {
                 return host.context !== null ? qsTr("Opens its page, where you can add it to %1.").arg(host.context.name)
                                              : qsTr("Opens its page, where you can install it.")
             if (host.address)
-                return qsTr("Links to a project on Modrinth or CurseForge open here, and so does a link that ends in .mrpack or .zip. For anything else, search by its name.")
+                return qsTr("Links to a project on Modrinth or CurseForge open here, and so do a GitHub repository with a modpack and a link that ends in .mrpack or .zip. For anything else, search by its name.")
             const where = qsTr("%1 on %2").arg(host.typeLabel).arg(host.sourceText)
             if (host.suggestions.length === 0)
                 return qsTr("Searched %1. Check the spelling, or try a shorter search.").arg(where)

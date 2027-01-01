@@ -4546,6 +4546,18 @@ Em uma conexão direta, cada um pode ver o endereço de internet do outro, como 
         <source>Create</source>
         <translation>Criar</translation>
     </message>
+    <message>
+        <source>It is at a step that has to finish. Try again in a moment.</source>
+        <translation>Está em uma etapa que precisa terminar. Tente de novo daqui a pouco.</translation>
+    </message>
+    <message>
+        <source>Pick the release on its page.</source>
+        <translation>Escolha o lançamento na página dele.</translation>
+    </message>
+    <message>
+        <source>Creating the instance</source>
+        <translation>Criando a instância</translation>
+    </message>
 </context>
 <context>
     <name>CreateShortcutDialog</name>
@@ -5105,6 +5117,14 @@ Tem certeza?</numerusform>
     <message>
         <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
         <translation>%1 não funciona com o %2 que você tem, então %3 %4 foi escolhido.</translation>
+    </message>
+    <message>
+        <source>Repository on GitHub</source>
+        <translation>Repositório no GitHub</translation>
+    </message>
+    <message>
+        <source>All releases</source>
+        <translation>Todos os lançamentos</translation>
     </message>
 </context>
 <context>
@@ -6486,6 +6506,14 @@ Tem certeza?</numerusform>
         <source>Join %1</source>
         <translation>Entrar em %1</translation>
     </message>
+    <message>
+        <source>Packs on GitHub are not checked by Modrinth or CurseForge. Only install one from somebody you trust.</source>
+        <translation>Packs no GitHub não são verificados pelo Modrinth nem pelo CurseForge. Instale só os de alguém em quem você confia.</translation>
+    </message>
+    <message>
+        <source>Repository not found</source>
+        <translation>Repositório não encontrado</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6560,6 +6588,10 @@ Tem certeza?</numerusform>
     <message>
         <source>Links</source>
         <translation>Links</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation>Estrelas</translation>
     </message>
 </context>
 <context>
@@ -7021,6 +7053,10 @@ Tem certeza?</numerusform>
             <numerusform>%Ln que %2 já tem estão ocultos</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Links to a project on Modrinth or CurseForge open here, and so do a GitHub repository with a modpack and a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
+        <translation>Links para um projeto no Modrinth ou CurseForge abrem aqui, assim como um repositório do GitHub com um modpack e links que terminam em .mrpack ou .zip. Para o resto, busque pelo nome.</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverSearchField</name>
@@ -7296,6 +7332,26 @@ Tem certeza?</numerusform>
         <source>Done</source>
         <translation>Concluído</translation>
     </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>Mudar para %1</translation>
+    </message>
+    <message>
+        <source>Now on %1</source>
+        <translation>Agora em %1</translation>
+    </message>
+    <message>
+        <source>Your worlds and the mods you added yourself weren&apos;t changed.</source>
+        <translation>Seus mundos e os mods que você adicionou não mudaram.</translation>
+    </message>
+    <message>
+        <source>Up to %1 to download</source>
+        <translation>Até %1 para baixar</translation>
+    </message>
+    <message>
+        <source>What %1 changes</source>
+        <translation>O que %1 muda</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverUtil</name>
@@ -7412,6 +7468,30 @@ Tem certeza?</numerusform>
             <numerusform>%Ln versão</numerusform>
             <numerusform>%Ln versões</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The release %1 has no modpack in it. These do.</source>
+        <translation>O lançamento %1 não tem modpack. Estes têm.</translation>
+    </message>
+    <message>
+        <source>%1 is not there any more. These are.</source>
+        <translation>%1 não está mais lá. Estes estão.</translation>
+    </message>
+    <message>
+        <source>No modpack in its releases</source>
+        <translation>Nenhum modpack nos lançamentos</translation>
+    </message>
+    <message>
+        <source>No releases yet</source>
+        <translation>Nenhum lançamento ainda</translation>
+    </message>
+    <message>
+        <source>None of them has a .mrpack or a CurseForge pack in it.</source>
+        <translation>Nenhum deles tem um .mrpack ou um pack do CurseForge.</translation>
+    </message>
+    <message>
+        <source>Packs are installed from a repository&apos;s releases, and this one has none.</source>
+        <translation>Packs são instalados dos lançamentos de um repositório, e este não tem nenhum.</translation>
     </message>
 </context>
 <context>
@@ -19627,6 +19707,18 @@ O que você quer fazer com %2?</translation>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
         <translation>Não foi possível ler as configurações deste zip (instance.cfg), então nada foi importado.</translation>
     </message>
+    <message>
+        <source>The pack did not arrive in one piece. Try again.</source>
+        <translation>O pack não chegou inteiro. Tente de novo.</translation>
+    </message>
+    <message>
+        <source>This file is neither a .mrpack nor a CurseForge pack. If you trust it, download it from GitHub and add it from the file.</source>
+        <translation>Este arquivo não é um .mrpack nem um pack do CurseForge. Se você confia nele, baixe do GitHub e adicione pelo arquivo.</translation>
+    </message>
+    <message>
+        <source>The new version comes in another pack format than the one you have, so it can&apos;t be put over it. Install it as a new instance instead.</source>
+        <translation>A nova versão vem em outro formato de pack, então não pode ser colocada por cima. Instale como uma nova instância.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceLaunchButton</name>
@@ -20800,6 +20892,10 @@ Atualização do pack disponível: %1</translation>
         <source>Where you left off</source>
         <translation>Onde você parou</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>Mostrar mais</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20946,6 +21042,10 @@ Atualização do pack disponível: %1</translation>
             <numerusform>outra instância também os usa</numerusform>
             <numerusform>%Ln outras instâncias também os usam</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Recipes</source>
+        <translation>Receitas</translation>
     </message>
 </context>
 <context>
@@ -29583,6 +29683,10 @@ Atualize o %1.</translation>
         <translation>Não foi possível ler o índice do pack:
 </translation>
     </message>
+    <message>
+        <source>This pack downloads %1 over a connection that isn&apos;t encrypted, so it was not installed.</source>
+        <translation>Este pack baixa %1 por uma conexão sem criptografia, então não foi instalado.</translation>
+    </message>
 </context>
 <context>
     <name>ModrinthFriends</name>
@@ -35336,6 +35440,10 @@ Tem certeza?</translation>
         <source>Checking what fits</source>
         <translation>Verificando o que é compatível</translation>
     </message>
+    <message>
+        <source>Downloaded %1 instead of %2</source>
+        <translation>Baixou %1 em vez de %2</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -36355,6 +36463,18 @@ Tem certeza?</translation>
     <message>
         <source>%1, %2 changes</source>
         <translation>%1, %2 mudanças</translation>
+    </message>
+    <message>
+        <source>%1 off</source>
+        <translation>%1 desativado</translation>
+    </message>
+    <message>
+        <source>%1 on</source>
+        <translation>%1 ativado</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
     </message>
 </context>
 <context>
@@ -37970,6 +38090,28 @@ Tem certeza?</translation>
     <message>
         <source>The game saves and closes first.</source>
         <translation>Primeiro o jogo salva e fecha.</translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge has checked this pack, and it downloads files from websites a modpack normally doesn&apos;t use. Only go on if you trust whoever made it.</source>
+        <translation>Nem o Modrinth nem o CurseForge verificou este pack, e ele baixa arquivos de sites que um modpack normalmente não usa. Só continue se confiar em quem o fez.</translation>
+    </message>
+    <message numerus="yes">
+        <source>It also brings %Ln unchecked files of its own.</source>
+        <translation>
+            <numerusform>Ele também traz %Ln arquivo próprio não verificado.</numerusform>
+            <numerusform>Ele também traz %Ln arquivos próprios não verificados.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download from %Ln other websites?</source>
+        <translation>
+            <numerusform>Baixar de %Ln outro site?</numerusform>
+            <numerusform>Baixar de %Ln outros sites?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Download them</source>
+        <translation>Baixar</translation>
     </message>
 </context>
 <context>
@@ -41083,6 +41225,18 @@ Tem certeza?</translation>
         <source>%1. Close anything that has the mods folder open and try again.</source>
         <translation>%1. Feche o que estiver com a pasta de mods aberta e tente de novo.</translation>
     </message>
+    <message>
+        <source>Switched on %1, which it needs.</source>
+        <translation>Ativado: %1, de que ele precisa.</translation>
+    </message>
+    <message>
+        <source>Switched on %1, which they need.</source>
+        <translation>Ativado: %1, de que eles precisam.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
 </context>
 <context>
     <name>Portal::WardrobeBackend</name>
@@ -41507,6 +41661,18 @@ Tem certeza?</translation>
     <message>
         <source>The link may be old, or the version was taken down.</source>
         <translation>O link pode ser antigo, ou a versão foi tirada do ar.</translation>
+    </message>
+    <message>
+        <source>%1 on GitHub</source>
+        <translation>%1 no GitHub</translation>
+    </message>
+    <message>
+        <source>See the modpacks in its releases</source>
+        <translation>Ver os modpacks nos lançamentos</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a link to Modrinth, CurseForge or GitHub, an invite link or a share code, then paste again.</source>
+        <translation>Copie um arquivo de pack, um link do Modrinth, CurseForge ou GitHub, um convite ou um código de compartilhamento e cole de novo.</translation>
     </message>
 </context>
 <context>
@@ -66281,6 +66447,10 @@ Tem certeza?</translation>
         <source>%1, drop to start</source>
         <translation>%1, solte para começar</translation>
     </message>
+    <message>
+        <source>GitHub repository</source>
+        <translation>Repositório do GitHub</translation>
+    </message>
 </context>
 <context>
     <name>WelcomeStep</name>
@@ -67992,6 +68162,10 @@ Quer continuar?</translation>
         <source>Try it</source>
         <translation>Testar</translation>
     </message>
+    <message>
+        <source>Portal can&apos;t try a new version of a pack from GitHub, because nobody has checked what is in it.</source>
+        <translation>O Portal não pode testar uma nova versão de um pack do GitHub, porque ninguém verificou o que há nele.</translation>
+    </message>
 </context>
 <context>
     <name>WorldWords</name>
@@ -69132,6 +69306,237 @@ Configure sua conta conforme %1.</translation>
     <message>
         <source>Nearest to the middle</source>
         <translation>Mais perto do centro</translation>
+    </message>
+</context>
+<context>
+    <name>GitHubPacks</name>
+    <message>
+        <source>GitHub could not be reached. Check your connection.</source>
+        <translation>Não foi possível acessar o GitHub. Verifique sua conexão.</translation>
+    </message>
+    <message>
+        <source>GitHub is getting too many requests. Try again in a minute.</source>
+        <translation>O GitHub está recebendo pedidos demais. Tente de novo em um minuto.</translation>
+    </message>
+    <message>
+        <source>GitHub only answers 60 questions an hour from one connection. Portal can ask again at %1.</source>
+        <translation>O GitHub só responde 60 pedidos por hora de uma conexão. O Portal pode perguntar de novo às %1.</translation>
+    </message>
+    <message>
+        <source>There is no public repository at this address. It may be private, renamed or deleted.</source>
+        <translation>Não há repositório público neste endereço. Ele pode ser privado, ter outro nome ou ter sido apagado.</translation>
+    </message>
+    <message>
+        <source>GitHub answered with an error. It usually clears up within minutes.</source>
+        <translation>O GitHub respondeu com um erro. Costuma se resolver em minutos.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%Ln files)</source>
+        <translation>
+            <numerusform>%1 (%Ln arquivo)</numerusform>
+            <numerusform>%1 (%Ln arquivos)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PackPiecesTask</name>
+    <message>
+        <source>Modpack download</source>
+        <translation>Download do modpack</translation>
+    </message>
+    <message>
+        <source>Comparing the pack with what is here</source>
+        <translation>Comparando o pack com o que já está aqui</translation>
+    </message>
+    <message>
+        <source>Downloading what changed in the pack</source>
+        <translation>Baixando o que mudou no pack</translation>
+    </message>
+    <message>
+        <source>Putting the pack together</source>
+        <translation>Montando o pack</translation>
+    </message>
+</context>
+<context>
+    <name>PlaySetup::Words</name>
+    <message>
+        <source>off</source>
+        <translation>desligado</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceRecipesTab</name>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>Lendo as receitas</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%1 de %2 arquivos</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>Nenhuma receita para consultar</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>Nenhuma receita ainda</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>Dá para consultar receitas a partir do Minecraft 1.13. Versões antigas as guardam de outro jeito.</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>Os arquivos do jogo ainda não estão neste PC. Eles são baixados na primeira vez que você joga esta instância.</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>Buscar itens</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>Todos os itens</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Itens</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>Nenhum item encontrado</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>Tente outra palavra. &quot;@create&quot; mostra o que um mod tem.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln receita</numerusform>
+            <numerusform>%Ln receitas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>Mais %Ln não pode ser mostrada</numerusform>
+            <numerusform>Mais %Ln não podem ser mostradas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>Alguns mods escrevem receitas de um jeito próprio que o Portal não consegue ler.</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>Esta instância tem %1. Os scripts dele podem mudar receitas no jogo, o que não aparece aqui.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>As receitas do próprio Minecraft faltam até você jogar esta instância pela primeira vez.</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>Escolha um item</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>Veja como é feito e onde é usado, sem abrir o jogo.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>Como é feito</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>Usado em</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>Não é usado em nenhuma receita</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>Nenhuma receita faz isto</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>Pode ser encontrado no mundo, solto por uma criatura ou obtido em troca.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::RecipeLookup</name>
+    <message>
+        <source>Any of these: %1</source>
+        <translation>Qualquer um destes: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>e mais %Ln</numerusform>
+            <numerusform>e mais %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Amount: %1</source>
+        <translation>Quantidade: %1</translation>
+    </message>
+    <message>
+        <source>Chance: %1%</source>
+        <translation>Chance: %1%</translation>
+    </message>
+    <message>
+        <source>Crafting</source>
+        <translation>Fabricação</translation>
+    </message>
+    <message>
+        <source>in any order</source>
+        <translation>em qualquer ordem</translation>
+    </message>
+    <message>
+        <source>Furnace</source>
+        <translation>Fornalha</translation>
+    </message>
+    <message>
+        <source>Blast furnace</source>
+        <translation>Alto-forno</translation>
+    </message>
+    <message>
+        <source>Smoker</source>
+        <translation>Defumador</translation>
+    </message>
+    <message>
+        <source>Campfire</source>
+        <translation>Fogueira</translation>
+    </message>
+    <message>
+        <source>Stonecutter</source>
+        <translation>Cortador de pedras</translation>
+    </message>
+    <message>
+        <source>Smithing table</source>
+        <translation>Bancada de ferraria</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <source>%1 XP</source>
+        <translation>%1 XP</translation>
+    </message>
+    <message>
+        <source>Only in the world %1</source>
+        <translation>Só no mundo %1</translation>
+    </message>
+    <message>
+        <source>Any of these fits</source>
+        <translation>Qualquer um destes serve</translation>
     </message>
 </context>
 </TS>

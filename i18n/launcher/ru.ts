@@ -4552,6 +4552,18 @@ On a direct connection each of you can see the other&apos;s internet address, th
         <source>Create</source>
         <translation>Создать</translation>
     </message>
+    <message>
+        <source>It is at a step that has to finish. Try again in a moment.</source>
+        <translation>Этот шаг нужно довести до конца. Попробуйте чуть позже.</translation>
+    </message>
+    <message>
+        <source>Pick the release on its page.</source>
+        <translation>Выберите выпуск на его странице.</translation>
+    </message>
+    <message>
+        <source>Creating the instance</source>
+        <translation>Создание экземпляра</translation>
+    </message>
 </context>
 <context>
     <name>CreateShortcutDialog</name>
@@ -5114,6 +5126,14 @@ Are you sure?</source>
     <message>
         <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
         <translation>%1 не работает с вашим %2, поэтому выбран %3 %4.</translation>
+    </message>
+    <message>
+        <source>Repository on GitHub</source>
+        <translation>Репозиторий на GitHub</translation>
+    </message>
+    <message>
+        <source>All releases</source>
+        <translation>Все выпуски</translation>
     </message>
 </context>
 <context>
@@ -6508,6 +6528,14 @@ Are you sure?</source>
         <source>Join %1</source>
         <translation>Присоединиться к %1</translation>
     </message>
+    <message>
+        <source>Packs on GitHub are not checked by Modrinth or CurseForge. Only install one from somebody you trust.</source>
+        <translation>Сборки на GitHub не проверяют ни Modrinth, ни CurseForge. Устанавливайте только от тех, кому доверяете.</translation>
+    </message>
+    <message>
+        <source>Repository not found</source>
+        <translation>Репозиторий не найден</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6582,6 +6610,10 @@ Are you sure?</source>
     <message>
         <source>Links</source>
         <translation>Ссылки</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation>Звёзды</translation>
     </message>
 </context>
 <context>
@@ -7049,6 +7081,10 @@ Are you sure?</source>
             <numerusform>Скрыто %Ln проектов, которые уже есть в «%2»</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Links to a project on Modrinth or CurseForge open here, and so do a GitHub repository with a modpack and a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
+        <translation>Здесь открываются ссылки на проекты Modrinth и CurseForge, на репозиторий GitHub со сборкой и ссылки на .mrpack или .zip. Остальное ищите по названию.</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverSearchField</name>
@@ -7324,6 +7360,26 @@ Are you sure?</source>
         <source>Done</source>
         <translation>Готово</translation>
     </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>Сменить на %1</translation>
+    </message>
+    <message>
+        <source>Now on %1</source>
+        <translation>Теперь на %1</translation>
+    </message>
+    <message>
+        <source>Your worlds and the mods you added yourself weren&apos;t changed.</source>
+        <translation>Ваши миры и добавленные вами моды не изменились.</translation>
+    </message>
+    <message>
+        <source>Up to %1 to download</source>
+        <translation>Скачать не больше %1</translation>
+    </message>
+    <message>
+        <source>What %1 changes</source>
+        <translation>Что меняет %1</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverUtil</name>
@@ -7441,6 +7497,30 @@ Are you sure?</source>
             <numerusform>%Ln версии</numerusform>
             <numerusform>%Ln версий</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The release %1 has no modpack in it. These do.</source>
+        <translation>В выпуске %1 нет сборки. В этих есть.</translation>
+    </message>
+    <message>
+        <source>%1 is not there any more. These are.</source>
+        <translation>%1 больше нет. Эти есть.</translation>
+    </message>
+    <message>
+        <source>No modpack in its releases</source>
+        <translation>В выпусках нет сборки</translation>
+    </message>
+    <message>
+        <source>No releases yet</source>
+        <translation>Выпусков пока нет</translation>
+    </message>
+    <message>
+        <source>None of them has a .mrpack or a CurseForge pack in it.</source>
+        <translation>Ни в одном нет .mrpack или сборки CurseForge.</translation>
+    </message>
+    <message>
+        <source>Packs are installed from a repository&apos;s releases, and this one has none.</source>
+        <translation>Сборки устанавливаются из выпусков репозитория, а здесь их нет.</translation>
     </message>
 </context>
 <context>
@@ -19749,6 +19829,18 @@ What would you like to do with %2?</source>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
         <translation>Не удалось прочитать настройки в этом архиве (instance.cfg), поэтому ничего не импортировано.</translation>
     </message>
+    <message>
+        <source>The pack did not arrive in one piece. Try again.</source>
+        <translation>Сборка пришла не целиком. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>This file is neither a .mrpack nor a CurseForge pack. If you trust it, download it from GitHub and add it from the file.</source>
+        <translation>Этот файл не .mrpack и не сборка CurseForge. Если вы ему доверяете, скачайте его с GitHub и добавьте из файла.</translation>
+    </message>
+    <message>
+        <source>The new version comes in another pack format than the one you have, so it can&apos;t be put over it. Install it as a new instance instead.</source>
+        <translation>Новая версия в другом формате сборки, поэтому поставить её поверх нельзя. Установите её как новый экземпляр.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceLaunchButton</name>
@@ -20938,6 +21030,10 @@ Pack update available: %1</source>
         <source>Where you left off</source>
         <translation>Где вы остановились</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>Показать ещё</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -21088,6 +21184,10 @@ Pack update available: %1</source>
             <numerusform>их используют ещё %Ln экземпляра</numerusform>
             <numerusform>их используют ещё %Ln экземпляров</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Recipes</source>
+        <translation>Рецепты</translation>
     </message>
 </context>
 <context>
@@ -29780,6 +29880,10 @@ Please update %1!</source>
         <translation>Не удалось разобрать индекс сборки:
 </translation>
     </message>
+    <message>
+        <source>This pack downloads %1 over a connection that isn&apos;t encrypted, so it was not installed.</source>
+        <translation>Эта сборка скачивает %1 по незашифрованному соединению, поэтому она не установлена.</translation>
+    </message>
 </context>
 <context>
     <name>ModrinthFriends</name>
@@ -35579,6 +35683,10 @@ Are you sure?</source>
         <source>Checking what fits</source>
         <translation>Подбирается подходящая версия</translation>
     </message>
+    <message>
+        <source>Downloaded %1 instead of %2</source>
+        <translation>Скачано %1 вместо %2</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -36605,6 +36713,18 @@ Are you sure?</source>
     <message>
         <source>%1, %2 changes</source>
         <translation>%1, изменений: %2</translation>
+    </message>
+    <message>
+        <source>%1 off</source>
+        <translation>%1 выкл.</translation>
+    </message>
+    <message>
+        <source>%1 on</source>
+        <translation>%1 вкл.</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
     </message>
 </context>
 <context>
@@ -38240,6 +38360,30 @@ Are you sure?</source>
     <message>
         <source>The game saves and closes first.</source>
         <translation>Сначала игра сохранится и закроется.</translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge has checked this pack, and it downloads files from websites a modpack normally doesn&apos;t use. Only go on if you trust whoever made it.</source>
+        <translation>Ни Modrinth, ни CurseForge не проверяли эту сборку, и она скачивает файлы с сайтов, которыми сборки обычно не пользуются. Продолжайте, только если доверяете автору.</translation>
+    </message>
+    <message numerus="yes">
+        <source>It also brings %Ln unchecked files of its own.</source>
+        <translation>
+            <numerusform>В ней также есть %Ln свой непроверенный файл.</numerusform>
+            <numerusform>В ней также есть %Ln своих непроверенных файла.</numerusform>
+            <numerusform>В ней также есть %Ln своих непроверенных файлов.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download from %Ln other websites?</source>
+        <translation>
+            <numerusform>Скачать с %Ln другого сайта?</numerusform>
+            <numerusform>Скачать с %Ln других сайтов?</numerusform>
+            <numerusform>Скачать с %Ln других сайтов?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Download them</source>
+        <translation>Скачать</translation>
     </message>
 </context>
 <context>
@@ -41372,6 +41516,18 @@ Are you sure?</source>
         <source>%1. Close anything that has the mods folder open and try again.</source>
         <translation>%1. Закройте все программы, в которых открыта папка модов, и попробуйте снова.</translation>
     </message>
+    <message>
+        <source>Switched on %1, which it needs.</source>
+        <translation>Включено то, что ему нужно: %1.</translation>
+    </message>
+    <message>
+        <source>Switched on %1, which they need.</source>
+        <translation>Включено то, что им нужно: %1.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
 </context>
 <context>
     <name>Portal::WardrobeBackend</name>
@@ -41796,6 +41952,18 @@ Are you sure?</source>
     <message>
         <source>The link may be old, or the version was taken down.</source>
         <translation>Возможно, ссылка устарела или версию удалили.</translation>
+    </message>
+    <message>
+        <source>%1 on GitHub</source>
+        <translation>%1 на GitHub</translation>
+    </message>
+    <message>
+        <source>See the modpacks in its releases</source>
+        <translation>Посмотреть сборки в выпусках</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a link to Modrinth, CurseForge or GitHub, an invite link or a share code, then paste again.</source>
+        <translation>Скопируйте файл сборки, ссылку на Modrinth, CurseForge или GitHub, приглашение или код обмена и вставьте снова.</translation>
     </message>
 </context>
 <context>
@@ -66740,6 +66908,10 @@ Are you sure?</source>
         <source>%1, drop to start</source>
         <translation>%1 — отпустите, чтобы начать</translation>
     </message>
+    <message>
+        <source>GitHub repository</source>
+        <translation>Репозиторий GitHub</translation>
+    </message>
 </context>
 <context>
     <name>WelcomeStep</name>
@@ -68476,6 +68648,10 @@ Do you wish to proceed?</source>
         <source>Try it</source>
         <translation>Проверить</translation>
     </message>
+    <message>
+        <source>Portal can&apos;t try a new version of a pack from GitHub, because nobody has checked what is in it.</source>
+        <translation>Portal не может испытать новую версию сборки с GitHub: её содержимое никто не проверял.</translation>
+    </message>
 </context>
 <context>
     <name>WorldWords</name>
@@ -69622,6 +69798,241 @@ Please set up your account according to %1.</source>
     <message>
         <source>Nearest to the middle</source>
         <translation>Ближайшее к центру</translation>
+    </message>
+</context>
+<context>
+    <name>GitHubPacks</name>
+    <message>
+        <source>GitHub could not be reached. Check your connection.</source>
+        <translation>Не удалось связаться с GitHub. Проверьте подключение.</translation>
+    </message>
+    <message>
+        <source>GitHub is getting too many requests. Try again in a minute.</source>
+        <translation>GitHub получает слишком много запросов. Повторите через минуту.</translation>
+    </message>
+    <message>
+        <source>GitHub only answers 60 questions an hour from one connection. Portal can ask again at %1.</source>
+        <translation>GitHub отвечает только на 60 запросов в час с одного подключения. Portal сможет спросить снова в %1.</translation>
+    </message>
+    <message>
+        <source>There is no public repository at this address. It may be private, renamed or deleted.</source>
+        <translation>По этому адресу нет открытого репозитория. Возможно, он закрыт, переименован или удалён.</translation>
+    </message>
+    <message>
+        <source>GitHub answered with an error. It usually clears up within minutes.</source>
+        <translation>GitHub ответил ошибкой. Обычно это проходит за несколько минут.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%Ln files)</source>
+        <translation>
+            <numerusform>%1 (%Ln файл)</numerusform>
+            <numerusform>%1 (%Ln файла)</numerusform>
+            <numerusform>%1 (%Ln файлов)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PackPiecesTask</name>
+    <message>
+        <source>Modpack download</source>
+        <translation>Скачивание сборки</translation>
+    </message>
+    <message>
+        <source>Comparing the pack with what is here</source>
+        <translation>Сравнение сборки с тем, что уже есть</translation>
+    </message>
+    <message>
+        <source>Downloading what changed in the pack</source>
+        <translation>Скачивается то, что изменилось в сборке</translation>
+    </message>
+    <message>
+        <source>Putting the pack together</source>
+        <translation>Сборка пакета</translation>
+    </message>
+</context>
+<context>
+    <name>PlaySetup::Words</name>
+    <message>
+        <source>off</source>
+        <translation>выкл.</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceRecipesTab</name>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>Чтение рецептов</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%1 из %2 файлов</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>Рецептов для поиска нет</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>Рецептов пока нет</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>Рецепты можно смотреть начиная с Minecraft 1.13. Старые версии хранят их иначе.</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>Файлов игры ещё нет на этом ПК. Они скачаются при первом запуске этого экземпляра.</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>Поиск предметов</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>Все предметы</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Предметы</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>Предметы не найдены</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>Попробуйте другое слово. «@create» покажет предметы одного мода.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln рецепт</numerusform>
+            <numerusform>%Ln рецепта</numerusform>
+            <numerusform>%Ln рецептов</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>Ещё %Ln показать нельзя</numerusform>
+            <numerusform>Ещё %Ln показать нельзя</numerusform>
+            <numerusform>Ещё %Ln показать нельзя</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>Некоторые моды записывают рецепты по-своему, и Portal не может их прочитать.</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>В этом экземпляре есть %1. Его скрипты могут менять рецепты в игре, здесь этого не видно.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>Рецептов самой Minecraft не будет, пока вы не запустите этот экземпляр впервые.</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>Выберите предмет</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>Узнайте, как его сделать и где он нужен, не запуская игру.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>Как сделать</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>Где нужен</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>Не нужен ни в одном рецепте</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>Ни один рецепт этого не даёт</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>Возможно, его находят в мире, выбивают из существ или выменивают.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::RecipeLookup</name>
+    <message>
+        <source>Any of these: %1</source>
+        <translation>Любой из этих: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>и ещё %Ln</numerusform>
+            <numerusform>и ещё %Ln</numerusform>
+            <numerusform>и ещё %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Amount: %1</source>
+        <translation>Количество: %1</translation>
+    </message>
+    <message>
+        <source>Chance: %1%</source>
+        <translation>Шанс: %1%</translation>
+    </message>
+    <message>
+        <source>Crafting</source>
+        <translation>Создание</translation>
+    </message>
+    <message>
+        <source>in any order</source>
+        <translation>в любом порядке</translation>
+    </message>
+    <message>
+        <source>Furnace</source>
+        <translation>Печь</translation>
+    </message>
+    <message>
+        <source>Blast furnace</source>
+        <translation>Плавильная печь</translation>
+    </message>
+    <message>
+        <source>Smoker</source>
+        <translation>Коптильня</translation>
+    </message>
+    <message>
+        <source>Campfire</source>
+        <translation>Костёр</translation>
+    </message>
+    <message>
+        <source>Stonecutter</source>
+        <translation>Камнерез</translation>
+    </message>
+    <message>
+        <source>Smithing table</source>
+        <translation>Кузнечный стол</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 с</translation>
+    </message>
+    <message>
+        <source>%1 XP</source>
+        <translation>%1 ед. опыта</translation>
+    </message>
+    <message>
+        <source>Only in the world %1</source>
+        <translation>Только в мире %1</translation>
+    </message>
+    <message>
+        <source>Any of these fits</source>
+        <translation>Подойдёт любой из этих</translation>
     </message>
 </context>
 </TS>

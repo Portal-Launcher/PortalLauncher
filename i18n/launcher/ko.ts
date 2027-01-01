@@ -4537,6 +4537,18 @@ On a direct connection each of you can see the other&apos;s internet address, th
         <source>Create</source>
         <translation>만들기</translation>
     </message>
+    <message>
+        <source>It is at a step that has to finish. Try again in a moment.</source>
+        <translation>중간에 멈출 수 없는 단계예요. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Pick the release on its page.</source>
+        <translation>페이지에서 릴리스를 고르세요.</translation>
+    </message>
+    <message>
+        <source>Creating the instance</source>
+        <translation>인스턴스 만드는 중</translation>
+    </message>
 </context>
 <context>
     <name>CreateShortcutDialog</name>
@@ -5093,6 +5105,14 @@ Are you sure?</source>
     <message>
         <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
         <translation>%1은(는) 지금 있는 %2에서 작동하지 않아서 %3 %4을(를) 골랐어요.</translation>
+    </message>
+    <message>
+        <source>Repository on GitHub</source>
+        <translation>GitHub 저장소</translation>
+    </message>
+    <message>
+        <source>All releases</source>
+        <translation>모든 릴리스</translation>
     </message>
 </context>
 <context>
@@ -6461,6 +6481,14 @@ Are you sure?</source>
         <source>Join %1</source>
         <translation>%1 참가</translation>
     </message>
+    <message>
+        <source>Packs on GitHub are not checked by Modrinth or CurseForge. Only install one from somebody you trust.</source>
+        <translation>GitHub의 팩은 Modrinth나 CurseForge가 확인하지 않아요. 믿을 수 있는 사람의 팩만 설치하세요.</translation>
+    </message>
+    <message>
+        <source>Repository not found</source>
+        <translation>저장소를 찾을 수 없어요</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6535,6 +6563,10 @@ Are you sure?</source>
     <message>
         <source>Links</source>
         <translation>링크</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation>별</translation>
     </message>
 </context>
 <context>
@@ -6990,6 +7022,10 @@ Are you sure?</source>
             <numerusform>%2에 이미 있는 %Ln개는 숨겼어요</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Links to a project on Modrinth or CurseForge open here, and so do a GitHub repository with a modpack and a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
+        <translation>Modrinth나 CurseForge 프로젝트 링크, 모드팩이 있는 GitHub 저장소, .mrpack이나 .zip으로 끝나는 링크는 여기서 열려요. 그 밖에는 이름으로 검색하세요.</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverSearchField</name>
@@ -7265,6 +7301,26 @@ Are you sure?</source>
         <source>Done</source>
         <translation>완료</translation>
     </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>%1(으)로 변경</translation>
+    </message>
+    <message>
+        <source>Now on %1</source>
+        <translation>현재 %1</translation>
+    </message>
+    <message>
+        <source>Your worlds and the mods you added yourself weren&apos;t changed.</source>
+        <translation>내 세계와 직접 추가한 모드는 그대로예요.</translation>
+    </message>
+    <message>
+        <source>Up to %1 to download</source>
+        <translation>최대 %1 다운로드</translation>
+    </message>
+    <message>
+        <source>What %1 changes</source>
+        <translation>%1에서 바뀌는 점</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverUtil</name>
@@ -7380,6 +7436,30 @@ Are you sure?</source>
         <translation>
             <numerusform>버전 %Ln개</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The release %1 has no modpack in it. These do.</source>
+        <translation>릴리스 %1에는 모드팩이 없어요. 여기에는 있어요.</translation>
+    </message>
+    <message>
+        <source>%1 is not there any more. These are.</source>
+        <translation>%1은(는) 이제 없어요. 이것들은 있어요.</translation>
+    </message>
+    <message>
+        <source>No modpack in its releases</source>
+        <translation>릴리스에 모드팩이 없어요</translation>
+    </message>
+    <message>
+        <source>No releases yet</source>
+        <translation>아직 릴리스가 없어요</translation>
+    </message>
+    <message>
+        <source>None of them has a .mrpack or a CurseForge pack in it.</source>
+        <translation>.mrpack이나 CurseForge 팩이 들어 있는 것이 없어요.</translation>
+    </message>
+    <message>
+        <source>Packs are installed from a repository&apos;s releases, and this one has none.</source>
+        <translation>팩은 저장소의 릴리스에서 설치하는데, 여기에는 릴리스가 없어요.</translation>
     </message>
 </context>
 <context>
@@ -19502,6 +19582,18 @@ What would you like to do with %2?</source>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
         <translation>이 ZIP 파일의 설정(instance.cfg)을 읽지 못해서 아무것도 가져오지 않았어요.</translation>
     </message>
+    <message>
+        <source>The pack did not arrive in one piece. Try again.</source>
+        <translation>팩이 온전히 도착하지 않았어요. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>This file is neither a .mrpack nor a CurseForge pack. If you trust it, download it from GitHub and add it from the file.</source>
+        <translation>이 파일은 .mrpack도 CurseForge 팩도 아니에요. 믿을 수 있다면 GitHub에서 내려받아 파일로 추가하세요.</translation>
+    </message>
+    <message>
+        <source>The new version comes in another pack format than the one you have, so it can&apos;t be put over it. Install it as a new instance instead.</source>
+        <translation>새 버전은 지금 것과 팩 형식이 달라서 덮어쓸 수 없어요. 새 인스턴스로 설치하세요.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceLaunchButton</name>
@@ -20659,6 +20751,10 @@ Pack update available: %1</source>
         <source>Where you left off</source>
         <translation>지난번에 멈춘 곳</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>더 보기</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20801,6 +20897,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>다른 인스턴스 %Ln개도 쓰고 있어서</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Recipes</source>
+        <translation>제작법</translation>
     </message>
 </context>
 <context>
@@ -29383,6 +29483,10 @@ Please update %1!</source>
         <translation>팩 인덱스를 분석하지 못함:
 </translation>
     </message>
+    <message>
+        <source>This pack downloads %1 over a connection that isn&apos;t encrypted, so it was not installed.</source>
+        <translation>이 팩은 암호화되지 않은 연결로 %1을(를) 내려받기 때문에 설치하지 않았어요.</translation>
+    </message>
 </context>
 <context>
     <name>ModrinthFriends</name>
@@ -35090,6 +35194,10 @@ Are you sure?</source>
         <source>Checking what fits</source>
         <translation>맞는 버전 확인 중</translation>
     </message>
+    <message>
+        <source>Downloaded %1 instead of %2</source>
+        <translation>%2 대신 %1만 내려받았어요</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -36102,6 +36210,18 @@ Are you sure?</source>
     <message>
         <source>%1, %2 changes</source>
         <translation>%1, 변경 %2개</translation>
+    </message>
+    <message>
+        <source>%1 off</source>
+        <translation>%1 끔</translation>
+    </message>
+    <message>
+        <source>%1 on</source>
+        <translation>%1 켬</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
     </message>
 </context>
 <context>
@@ -37697,6 +37817,26 @@ Are you sure?</source>
     <message>
         <source>The game saves and closes first.</source>
         <translation>먼저 게임을 저장하고 닫아요.</translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge has checked this pack, and it downloads files from websites a modpack normally doesn&apos;t use. Only go on if you trust whoever made it.</source>
+        <translation>Modrinth도 CurseForge도 이 팩을 확인하지 않았고, 모드팩이 보통 쓰지 않는 사이트에서 파일을 내려받아요. 만든 사람을 믿을 때만 계속하세요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>It also brings %Ln unchecked files of its own.</source>
+        <translation>
+            <numerusform>확인되지 않은 자체 파일도 %Ln개 들어 있어요.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download from %Ln other websites?</source>
+        <translation>
+            <numerusform>다른 웹사이트 %Ln곳에서 내려받을까요?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Download them</source>
+        <translation>내려받기</translation>
     </message>
 </context>
 <context>
@@ -40791,6 +40931,18 @@ Are you sure?</source>
         <source>%1. Close anything that has the mods folder open and try again.</source>
         <translation>%1. mods 폴더를 열고 있는 프로그램을 닫고 다시 시도하세요.</translation>
     </message>
+    <message>
+        <source>Switched on %1, which it needs.</source>
+        <translation>필요한 %1을(를) 켰어요.</translation>
+    </message>
+    <message>
+        <source>Switched on %1, which they need.</source>
+        <translation>필요한 %1을(를) 켰어요.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
 </context>
 <context>
     <name>Portal::WardrobeBackend</name>
@@ -41215,6 +41367,18 @@ Are you sure?</source>
     <message>
         <source>The link may be old, or the version was taken down.</source>
         <translation>링크가 오래됐거나 버전이 내려갔을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>%1 on GitHub</source>
+        <translation>GitHub의 %1</translation>
+    </message>
+    <message>
+        <source>See the modpacks in its releases</source>
+        <translation>릴리스에 있는 모드팩 보기</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a link to Modrinth, CurseForge or GitHub, an invite link or a share code, then paste again.</source>
+        <translation>팩 파일, Modrinth, CurseForge 또는 GitHub 링크, 초대 링크나 공유 코드를 복사한 뒤 다시 붙여 넣으세요.</translation>
     </message>
 </context>
 <context>
@@ -65811,6 +65975,10 @@ Are you sure?</source>
         <source>%1, drop to start</source>
         <translation>%1, 놓으면 시작</translation>
     </message>
+    <message>
+        <source>GitHub repository</source>
+        <translation>GitHub 저장소</translation>
+    </message>
 </context>
 <context>
     <name>WelcomeStep</name>
@@ -67497,6 +67665,10 @@ Do you wish to proceed?</source>
         <source>Try it</source>
         <translation>시험해 보기</translation>
     </message>
+    <message>
+        <source>Portal can&apos;t try a new version of a pack from GitHub, because nobody has checked what is in it.</source>
+        <translation>GitHub 팩은 내용을 확인한 사람이 없어서 Portal이 새 버전을 시험해 볼 수 없어요.</translation>
+    </message>
 </context>
 <context>
     <name>WorldWords</name>
@@ -68631,6 +68803,233 @@ Please set up your account according to %1.</source>
     <message>
         <source>Nearest to the middle</source>
         <translation>중앙에서 가장 가까운 곳</translation>
+    </message>
+</context>
+<context>
+    <name>GitHubPacks</name>
+    <message>
+        <source>GitHub could not be reached. Check your connection.</source>
+        <translation>GitHub에 연결할 수 없어요. 연결을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>GitHub is getting too many requests. Try again in a minute.</source>
+        <translation>GitHub에 요청이 너무 많아요. 1분 뒤에 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>GitHub only answers 60 questions an hour from one connection. Portal can ask again at %1.</source>
+        <translation>GitHub는 한 연결에서 한 시간에 60번만 답해요. Portal은 %1에 다시 물어볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>There is no public repository at this address. It may be private, renamed or deleted.</source>
+        <translation>이 주소에는 공개 저장소가 없어요. 비공개이거나 이름이 바뀌었거나 삭제됐을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>GitHub answered with an error. It usually clears up within minutes.</source>
+        <translation>GitHub가 오류로 답했어요. 보통 몇 분 안에 해결돼요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%Ln files)</source>
+        <translation>
+            <numerusform>%1(파일 %Ln개)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PackPiecesTask</name>
+    <message>
+        <source>Modpack download</source>
+        <translation>모드팩 다운로드</translation>
+    </message>
+    <message>
+        <source>Comparing the pack with what is here</source>
+        <translation>팩을 지금 있는 것과 비교하는 중</translation>
+    </message>
+    <message>
+        <source>Downloading what changed in the pack</source>
+        <translation>팩에서 바뀐 부분 내려받는 중</translation>
+    </message>
+    <message>
+        <source>Putting the pack together</source>
+        <translation>팩 맞추는 중</translation>
+    </message>
+</context>
+<context>
+    <name>PlaySetup::Words</name>
+    <message>
+        <source>off</source>
+        <translation>꺼짐</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceRecipesTab</name>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>제작법 읽는 중</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>파일 %2개 중 %1개</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>찾아볼 제작법이 없어요</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>아직 제작법이 없어요</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>제작법은 Minecraft 1.13부터 찾아볼 수 있어요. 이전 버전은 다른 방식으로 보관해요.</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>게임 파일이 아직 이 PC에 없어요. 이 인스턴스를 처음 플레이할 때 내려받아요.</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>아이템 검색</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>모든 아이템</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>아이템</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>찾은 아이템이 없어요</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>다른 단어로 찾아보세요. &quot;@create&quot;처럼 쓰면 한 모드의 아이템만 보여요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>제작법 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>%Ln개는 더 보여 줄 수 없어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>일부 모드는 Portal이 읽을 수 없는 자기만의 방식으로 제작법을 써요.</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>이 인스턴스에는 %1이(가) 있어요. 스크립트가 게임 속 제작법을 바꿀 수 있는데, 여기에는 보이지 않아요.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>이 인스턴스를 처음 플레이하기 전까지는 Minecraft 자체의 제작법이 빠져 있어요.</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>아이템을 고르세요</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>게임을 켜지 않고도 만드는 법과 쓰임새를 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>뒤로</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>만드는 법</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>쓰임새</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>어떤 제작법에도 쓰이지 않아요</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>이것을 만드는 제작법이 없어요</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>세계에서 찾거나 생물이 떨어뜨리거나 거래로 얻을 수 있어요.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::RecipeLookup</name>
+    <message>
+        <source>Any of these: %1</source>
+        <translation>이 중 아무거나: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>외 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Amount: %1</source>
+        <translation>수량: %1</translation>
+    </message>
+    <message>
+        <source>Chance: %1%</source>
+        <translation>확률: %1%</translation>
+    </message>
+    <message>
+        <source>Crafting</source>
+        <translation>제작</translation>
+    </message>
+    <message>
+        <source>in any order</source>
+        <translation>순서 상관없음</translation>
+    </message>
+    <message>
+        <source>Furnace</source>
+        <translation>화로</translation>
+    </message>
+    <message>
+        <source>Blast furnace</source>
+        <translation>용광로</translation>
+    </message>
+    <message>
+        <source>Smoker</source>
+        <translation>훈연기</translation>
+    </message>
+    <message>
+        <source>Campfire</source>
+        <translation>모닥불</translation>
+    </message>
+    <message>
+        <source>Stonecutter</source>
+        <translation>석재 절단기</translation>
+    </message>
+    <message>
+        <source>Smithing table</source>
+        <translation>대장장이 작업대</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1초</translation>
+    </message>
+    <message>
+        <source>%1 XP</source>
+        <translation>경험치 %1</translation>
+    </message>
+    <message>
+        <source>Only in the world %1</source>
+        <translation>%1 세계에서만</translation>
+    </message>
+    <message>
+        <source>Any of these fits</source>
+        <translation>이 중 아무거나 돼요</translation>
     </message>
 </context>
 </TS>

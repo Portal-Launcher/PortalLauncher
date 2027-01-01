@@ -4534,6 +4534,18 @@ On a direct connection each of you can see the other&apos;s internet address, th
         <source>Create</source>
         <translation>作成</translation>
     </message>
+    <message>
+        <source>It is at a step that has to finish. Try again in a moment.</source>
+        <translation>完了が必要な手順の途中です。少し待ってから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Pick the release on its page.</source>
+        <translation>ページでリリースを選んでください。</translation>
+    </message>
+    <message>
+        <source>Creating the instance</source>
+        <translation>起動構成を作成中</translation>
+    </message>
 </context>
 <context>
     <name>CreateShortcutDialog</name>
@@ -5090,6 +5102,14 @@ Are you sure?</source>
     <message>
         <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
         <translation>%1はお使いの%2では動作しないため、%3 %4を選びました。</translation>
+    </message>
+    <message>
+        <source>Repository on GitHub</source>
+        <translation>GitHubのリポジトリ</translation>
+    </message>
+    <message>
+        <source>All releases</source>
+        <translation>すべてのリリース</translation>
     </message>
 </context>
 <context>
@@ -6458,6 +6478,14 @@ Are you sure?</source>
         <source>Join %1</source>
         <translation>%1に参加</translation>
     </message>
+    <message>
+        <source>Packs on GitHub are not checked by Modrinth or CurseForge. Only install one from somebody you trust.</source>
+        <translation>GitHubのパックはModrinthやCurseForgeの確認を受けていません。信頼できる人のものだけを入れてください。</translation>
+    </message>
+    <message>
+        <source>Repository not found</source>
+        <translation>リポジトリが見つかりません</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6532,6 +6560,10 @@ Are you sure?</source>
     <message>
         <source>Links</source>
         <translation>リンク</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation>スター</translation>
     </message>
 </context>
 <context>
@@ -6987,6 +7019,10 @@ Are you sure?</source>
             <numerusform>%2に導入済みの%Ln個を非表示にしています</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Links to a project on Modrinth or CurseForge open here, and so do a GitHub repository with a modpack and a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
+        <translation>ModrinthやCurseForgeのプロジェクト、Modパックのあるリポジトリ（GitHub）、.mrpackや.zipで終わるリンクはここで開けます。それ以外は名前で検索してください。</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverSearchField</name>
@@ -7262,6 +7298,26 @@ Are you sure?</source>
         <source>Done</source>
         <translation>完了</translation>
     </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>%1に変更</translation>
+    </message>
+    <message>
+        <source>Now on %1</source>
+        <translation>現在%1</translation>
+    </message>
+    <message>
+        <source>Your worlds and the mods you added yourself weren&apos;t changed.</source>
+        <translation>ワールドと自分で追加したModは変わっていません。</translation>
+    </message>
+    <message>
+        <source>Up to %1 to download</source>
+        <translation>ダウンロードは最大%1</translation>
+    </message>
+    <message>
+        <source>What %1 changes</source>
+        <translation>%1の変更内容</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverUtil</name>
@@ -7377,6 +7433,30 @@ Are you sure?</source>
         <translation>
             <numerusform>バージョン%Ln個</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The release %1 has no modpack in it. These do.</source>
+        <translation>リリース%1にModパックはありません。こちらにはあります。</translation>
+    </message>
+    <message>
+        <source>%1 is not there any more. These are.</source>
+        <translation>%1はもうありません。こちらはあります。</translation>
+    </message>
+    <message>
+        <source>No modpack in its releases</source>
+        <translation>リリースにModパックがありません</translation>
+    </message>
+    <message>
+        <source>No releases yet</source>
+        <translation>リリースはまだありません</translation>
+    </message>
+    <message>
+        <source>None of them has a .mrpack or a CurseForge pack in it.</source>
+        <translation>.mrpackもCurseForgeのパックも入っていません。</translation>
+    </message>
+    <message>
+        <source>Packs are installed from a repository&apos;s releases, and this one has none.</source>
+        <translation>パックはリポジトリのリリースから入れますが、ここにはありません。</translation>
     </message>
 </context>
 <context>
@@ -19499,6 +19579,18 @@ What would you like to do with %2?</source>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
         <translation>このzipの設定（instance.cfg）を読み込めなかったため、何もインポートしませんでした。</translation>
     </message>
+    <message>
+        <source>The pack did not arrive in one piece. Try again.</source>
+        <translation>パックが完全に届きませんでした。もう一度試してください。</translation>
+    </message>
+    <message>
+        <source>This file is neither a .mrpack nor a CurseForge pack. If you trust it, download it from GitHub and add it from the file.</source>
+        <translation>このファイルは.mrpackでもCurseForgeのパックでもありません。信頼できるなら、GitHubからダウンロードしてファイルから追加してください。</translation>
+    </message>
+    <message>
+        <source>The new version comes in another pack format than the one you have, so it can&apos;t be put over it. Install it as a new instance instead.</source>
+        <translation>新しいバージョンは今のものとパックの形式が違うため、上書きできません。新しいインスタンスとして入れてください。</translation>
+    </message>
 </context>
 <context>
     <name>InstanceLaunchButton</name>
@@ -20656,6 +20748,10 @@ Pack update available: %1</source>
         <source>Where you left off</source>
         <translation>前回の続き</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>もっと見る</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20798,6 +20894,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>ほかの%Ln個の起動構成でも使われている</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Recipes</source>
+        <translation>レシピ</translation>
     </message>
 </context>
 <context>
@@ -29380,6 +29480,10 @@ Please update %1!</source>
         <translation>パックのインデックスを解釈できませんでした：
 </translation>
     </message>
+    <message>
+        <source>This pack downloads %1 over a connection that isn&apos;t encrypted, so it was not installed.</source>
+        <translation>このパックは暗号化されていない接続で%1をダウンロードするため、入れませんでした。</translation>
+    </message>
 </context>
 <context>
     <name>ModrinthFriends</name>
@@ -35087,6 +35191,10 @@ Are you sure?</source>
         <source>Checking what fits</source>
         <translation>合うバージョンを確認中</translation>
     </message>
+    <message>
+        <source>Downloaded %1 instead of %2</source>
+        <translation>%2ではなく%1だけダウンロードしました</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -36099,6 +36207,18 @@ Are you sure?</source>
     <message>
         <source>%1, %2 changes</source>
         <translation>%1、%2件の変更</translation>
+    </message>
+    <message>
+        <source>%1 off</source>
+        <translation>%1をオフ</translation>
+    </message>
+    <message>
+        <source>%1 on</source>
+        <translation>%1をオン</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
     </message>
 </context>
 <context>
@@ -37694,6 +37814,26 @@ Are you sure?</source>
     <message>
         <source>The game saves and closes first.</source>
         <translation>先にゲームを保存して終了します。</translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge has checked this pack, and it downloads files from websites a modpack normally doesn&apos;t use. Only go on if you trust whoever made it.</source>
+        <translation>このパックはModrinthにもCurseForgeにも確認されておらず、Modパックが普段使わないサイトからファイルをダウンロードします。作者を信頼できる場合だけ続けてください。</translation>
+    </message>
+    <message numerus="yes">
+        <source>It also brings %Ln unchecked files of its own.</source>
+        <translation>
+            <numerusform>確認されていない独自のファイルも%Ln個含まれます。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download from %Ln other websites?</source>
+        <translation>
+            <numerusform>ほかの%Lnサイトからダウンロードしますか？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Download them</source>
+        <translation>ダウンロードする</translation>
     </message>
 </context>
 <context>
@@ -40788,6 +40928,18 @@ Are you sure?</source>
         <source>%1. Close anything that has the mods folder open and try again.</source>
         <translation>%1。modsフォルダーを開いているプログラムを閉じてから、もう一度お試しください。</translation>
     </message>
+    <message>
+        <source>Switched on %1, which it needs.</source>
+        <translation>必要な%1をオンにしました。</translation>
+    </message>
+    <message>
+        <source>Switched on %1, which they need.</source>
+        <translation>必要な%1をオンにしました。</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
 </context>
 <context>
     <name>Portal::WardrobeBackend</name>
@@ -41212,6 +41364,18 @@ Are you sure?</source>
     <message>
         <source>The link may be old, or the version was taken down.</source>
         <translation>リンクが古いか、バージョンが取り下げられた可能性があります。</translation>
+    </message>
+    <message>
+        <source>%1 on GitHub</source>
+        <translation>GitHubの%1</translation>
+    </message>
+    <message>
+        <source>See the modpacks in its releases</source>
+        <translation>リリースにあるModパックを見る</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a link to Modrinth, CurseForge or GitHub, an invite link or a share code, then paste again.</source>
+        <translation>パックのファイル、Modrinth・CurseForge・GitHubのリンク、招待リンク、共有コードのどれかをコピーして、もう一度貼り付けてください。</translation>
     </message>
 </context>
 <context>
@@ -65808,6 +65972,10 @@ Are you sure?</source>
         <source>%1, drop to start</source>
         <translation>%1、ドロップすると開始</translation>
     </message>
+    <message>
+        <source>GitHub repository</source>
+        <translation>GitHubリポジトリ</translation>
+    </message>
 </context>
 <context>
     <name>WelcomeStep</name>
@@ -67494,6 +67662,10 @@ Do you wish to proceed?</source>
         <source>Try it</source>
         <translation>試す</translation>
     </message>
+    <message>
+        <source>Portal can&apos;t try a new version of a pack from GitHub, because nobody has checked what is in it.</source>
+        <translation>GitHubのパックは中身を誰も確認していないため、Portalで新しいバージョンを試すことはできません。</translation>
+    </message>
 </context>
 <context>
     <name>WorldWords</name>
@@ -68628,6 +68800,233 @@ Please set up your account according to %1.</source>
     <message>
         <source>Nearest to the middle</source>
         <translation>中央に近い順</translation>
+    </message>
+</context>
+<context>
+    <name>GitHubPacks</name>
+    <message>
+        <source>GitHub could not be reached. Check your connection.</source>
+        <translation>GitHubにつながりません。接続を確認してください。</translation>
+    </message>
+    <message>
+        <source>GitHub is getting too many requests. Try again in a minute.</source>
+        <translation>GitHubへのリクエストが多すぎます。1分後にもう一度試してください。</translation>
+    </message>
+    <message>
+        <source>GitHub only answers 60 questions an hour from one connection. Portal can ask again at %1.</source>
+        <translation>GitHubが1つの回線に答えるのは1時間に60回までです。Portalは%1にもう一度たずねられます。</translation>
+    </message>
+    <message>
+        <source>There is no public repository at this address. It may be private, renamed or deleted.</source>
+        <translation>このアドレスに公開リポジトリはありません。非公開か、名前が変わったか、削除された可能性があります。</translation>
+    </message>
+    <message>
+        <source>GitHub answered with an error. It usually clears up within minutes.</source>
+        <translation>GitHubがエラーを返しました。たいてい数分で直ります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%Ln files)</source>
+        <translation>
+            <numerusform>%1（%Ln個のファイル）</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PackPiecesTask</name>
+    <message>
+        <source>Modpack download</source>
+        <translation>Modパックのダウンロード</translation>
+    </message>
+    <message>
+        <source>Comparing the pack with what is here</source>
+        <translation>パックと手元のファイルを比較中</translation>
+    </message>
+    <message>
+        <source>Downloading what changed in the pack</source>
+        <translation>パックの変わった部分をダウンロード中</translation>
+    </message>
+    <message>
+        <source>Putting the pack together</source>
+        <translation>パックを組み立て中</translation>
+    </message>
+</context>
+<context>
+    <name>PlaySetup::Words</name>
+    <message>
+        <source>off</source>
+        <translation>オフ</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceRecipesTab</name>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>レシピを読み込み中</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%2個中%1個のファイル</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>調べられるレシピがありません</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>レシピはまだありません</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>レシピはMinecraft 1.13から調べられます。古いバージョンは別の形で持っています。</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>ゲームのファイルがまだこのPCにありません。このインスタンスを初めて遊ぶときにダウンロードされます。</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>アイテムを検索</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>すべてのアイテム</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>アイテム</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>アイテムが見つかりません</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>別の言葉を試してください。「@create」のように書くと、そのModのものだけを表示します。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>レシピ%Ln件</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>ほか%Ln件は表示できません</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>Portalが読めない独自の書き方でレシピを持つModがあります。</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>このインスタンスには%1があります。スクリプトがゲーム内でレシピを変えることがあり、ここには表示されません。</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>Minecraft自体のレシピは、このインスタンスを初めて遊ぶまで表示されません。</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>アイテムを選んでください</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>ゲームを起動せずに、作り方と使い道を見られます。</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>戻る</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>作り方</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>使い道</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>どのレシピにも使われません</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>これを作るレシピはありません</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>世界で見つけたり、生き物が落としたり、取引で手に入ったりするかもしれません。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::RecipeLookup</name>
+    <message>
+        <source>Any of these: %1</source>
+        <translation>このうちどれか: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>ほか%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Amount: %1</source>
+        <translation>量: %1</translation>
+    </message>
+    <message>
+        <source>Chance: %1%</source>
+        <translation>確率: %1%</translation>
+    </message>
+    <message>
+        <source>Crafting</source>
+        <translation>クラフト</translation>
+    </message>
+    <message>
+        <source>in any order</source>
+        <translation>並べ方は自由</translation>
+    </message>
+    <message>
+        <source>Furnace</source>
+        <translation>かまど</translation>
+    </message>
+    <message>
+        <source>Blast furnace</source>
+        <translation>溶鉱炉</translation>
+    </message>
+    <message>
+        <source>Smoker</source>
+        <translation>燻製器</translation>
+    </message>
+    <message>
+        <source>Campfire</source>
+        <translation>焚き火</translation>
+    </message>
+    <message>
+        <source>Stonecutter</source>
+        <translation>石切台</translation>
+    </message>
+    <message>
+        <source>Smithing table</source>
+        <translation>鍛冶台</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1秒</translation>
+    </message>
+    <message>
+        <source>%1 XP</source>
+        <translation>経験値%1</translation>
+    </message>
+    <message>
+        <source>Only in the world %1</source>
+        <translation>ワールド「%1」だけ</translation>
+    </message>
+    <message>
+        <source>Any of these fits</source>
+        <translation>どれでも使えます</translation>
     </message>
 </context>
 </TS>

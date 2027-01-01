@@ -10,6 +10,8 @@ Row {
     property string title
     // "rateLimited", "server" or "offline".
     property string problem: ""
+    // What the site itself has to say about it, in place of the words for the problem.
+    property string said: ""
 
     signal retryRequested()
 
@@ -27,7 +29,7 @@ Row {
     }
     Label {
         anchors.verticalCenter: parent.verticalCenter
-        text: note.title + " " + (note.problem === "rateLimited" ? qsTr("The site asked us to slow down.")
+        text: note.title + " " + (note.said !== "" ? note.said : note.problem === "rateLimited" ? qsTr("The site asked us to slow down.")
             : note.problem === "server" ? qsTr("The site answered with an error.") : qsTr("Check your connection."))
         color: Theme.textMuted
     }

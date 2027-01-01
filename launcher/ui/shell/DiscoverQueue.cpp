@@ -52,6 +52,9 @@
 #include "net/Online.h"
 #include "settings/SettingsObject.h"
 #include "net/SpeedLimit.h"
+#include "SafeNames.h"
+#include "packsource/GitHubAsk.h"
+#include "packsource/GitHubPacks.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 #include "portalaccount/PlayLedger.h"
 
@@ -68,6 +71,8 @@ QUrl apiUrl(const QString& text)
 
 QString problemText(const QString& problem, const QString& site)
 {
+    if (site == QLatin1String("GitHub"))
+        return GitHubPacks::problemText(problem);
     if (problem == QLatin1String("offline"))
         return Discover::tr("%1 could not be reached. Check your connection.").arg(site);
     if (problem == QLatin1String("rateLimited"))
@@ -116,6 +121,8 @@ QString filePage(const QString& source, const QString& type, const QString& slug
                                                                         : QStringLiteral("mc-mods");
         return QStringLiteral("https://www.curseforge.com/minecraft/%1/%2/files/%3").arg(section, slug, versionId);
     }
+    if (source == GitHubPacks::kType)
+        return QStringLiteral("https://github.com/%1/releases").arg(slug);
     return QStringLiteral("https://modrinth.com/%1/%2/version/%3").arg(type, slug, versionId);
 }
 
@@ -724,7 +731,7 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
     QString detail = where.isEmpty() ? QString() : tr("Added to %1").arg(where);
     if (job->kind() == QLatin1String("update")) {
         title = tr("%1 updated to %2").arg(job->title(), job->versionNumber());
-        detail = where;
+        detail = job->note().isEmpty() ? where : where + QStringLiteral(". ") + job->note();
     } else if (job->kind() == QLatin1String("rollback")) {
         title = tr("%1 is back on %2").arg(job->title(), job->versionNumber());
         detail = where;
@@ -973,7 +980,8 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             return;
         }
         const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw : Discovery::modrinthBase() + QStringLiteral("/project/") + raw;
-        Discovery::fetch(this, apiUrl(url), [this, run, key, type, flame, site, done, resolved](const Discovery::Reply& reply) mutable {
+        const bool github = Discovery::sourceOfKey(key) == GitHubPacks::kType;
+        const auto answered = [this, run, key, type, flame, github, site, done, resolved](const Discovery::Reply& reply) mutable {
             if (run->cancelled)
                 return;
             const QJsonObject root = QJsonDocument::fromJson(reply.body).object();
@@ -985,14 +993,18 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
                 done(resolved);
                 return;
             }
-            QVariantMap hit = flame ? Discovery::curseforgeProject(project, type) : Discovery::modrinthProject(project, type);
+            QVariantMap hit = github ? GitHubPacks::readProject(reply.body).hit : flame ? Discovery::curseforgeProject(project, type) : Discovery::modrinthProject(project, type);
             hit.insert(QStringLiteral("id"), key);
             remember(hit);
             resolved.pack = packFrom(hit);
             resolved.title = resolved.pack.name;
             resolved.ok = true;
             done(resolved);
-        });
+        };
+        if (github)
+            GitHubPacks::askProject(this, raw, GitHubPacks::Ask::Page, answered);
+        else
+            Discovery::fetch(this, apiUrl(url), answered);
     };
 
     // A pack's update is not simply its newest release: it has to be newer than the version that is there.
@@ -1070,7 +1082,8 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
     } else {
         url = flame ? Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), raw, scope) : Discovery::modrinthVersionsUrl(Discovery::modrinthBase(), raw, scope);
     }
-    Discovery::fetch(this, url, [run, key, flame, site, choose, done](const Discovery::Reply& reply) {
+    const bool github = Discovery::sourceOfKey(key) == GitHubPacks::kType;
+    const auto answered = [run, key, raw, flame, github, site, choose, done](const Discovery::Reply& reply) {
         if (run->cancelled)
             return;
         if (!reply.ok) {
@@ -1080,6 +1093,10 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             resolved.why = reply.problem;
             resolved.unreached = reply.problem != QLatin1String("notFound");
             done(resolved);
+            return;
+        }
+        if (github) {
+            choose(GitHubPacks::readReleases(reply.body, raw).packs);
             return;
         }
         const QJsonDocument document = QJsonDocument::fromJson(reply.body);
@@ -1100,7 +1117,11 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             return a.row.value(QStringLiteral("published")).toDouble() > b.row.value(QStringLiteral("published")).toDouble();
         });
         choose(versions);
-    });
+    };
+    if (github)
+        GitHubPacks::askReleases(this, raw, GitHubPacks::Ask::Page, answered);
+    else
+        Discovery::fetch(this, url, answered);
 }
 
 // The same for something another project needs. It is not always what that one is: a resource pack can
@@ -1432,7 +1453,7 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
                     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
                 };
                 const QString root = instance->instanceRoot();
-                const bool flame = item->packType() == QLatin1String("flame");
+                const bool flame = QFileInfo(PackRecord::folder(root, item->packType())).fileName() == QLatin1String("flame");
                 const auto pack = flame ? ContentFacts::flamePack(bytes(root + QStringLiteral("/flame/manifest.json")), bytes(root + QStringLiteral("/flame/overrides.txt")))
                                        : ContentFacts::modrinthPack(bytes(root + QStringLiteral("/mrpack/modrinth.index.json")), bytes(root + QStringLiteral("/mrpack/overrides.txt")) + '\n' + bytes(root + QStringLiteral("/mrpack/client-overrides.txt")));
                 if (pack.known) {
@@ -1953,6 +1974,11 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
     QMap<QString, QString> extra;
     extra.insert(QStringLiteral("pack_id"), resolved.pack.addonId.toString());
     extra.insert(QStringLiteral("pack_version_id"), resolved.version.indexed.fileId.toString());
+    extra.insert(QStringLiteral("pack_hash"), resolved.version.indexed.hash);
+    extra.insert(QStringLiteral("pack_hash_type"), resolved.version.indexed.hashType);
+    const bool github = Discovery::sourceOfKey(run->key) == GitHubPacks::kType;
+    if (github)
+        extra.insert(QStringLiteral("pack_site"), GitHubPacks::kType);
     BaseInstance* original = nullptr;
     if (update) {
         original = APPLICATION->instances()->getInstanceById(run->instanceId);
@@ -1963,7 +1989,7 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
         extra.insert(QStringLiteral("original_instance_id"), run->instanceId);
     }
 
-    auto* task = new InstanceImportTask(QUrl(resolved.version.indexed.downloadUrl), true, nullptr, std::move(extra));
+    auto* task = new InstanceImportTask(QUrl(resolved.version.indexed.downloadUrl), !github, nullptr, std::move(extra));
     if (original) {
         // As the instance's own update page does it: a name that carries the old version follows the new one.
         task->setOriginalName(original->getManagedPackName(), number);
@@ -1980,7 +2006,7 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
             taken.append(instances->at(i)->name());
         task->setName(Discovery::freeInstanceName(resolved.title, taken));
         // The pack's own picture becomes the instance's icon when it is already on disk.
-        const QString slug = resolved.pack.slug.isEmpty() ? resolved.pack.addonId.toString() : resolved.pack.slug;
+        const QString slug = SafeNames::plain(resolved.pack.slug.isEmpty() ? resolved.pack.addonId.toString() : resolved.pack.slug);
         const QString cached = DiscoverImageProvider::fileFor(resolved.pack.logoUrl);
         QString icon = QStringLiteral("default");
         if (!resolved.pack.logoUrl.isEmpty() && QFileInfo::exists(cached)) {
@@ -1994,6 +2020,12 @@ void Discover::runPackTask(const std::shared_ptr<Run>& run, const Resolved& reso
         }
         task->setIcon(icon);
     }
+
+    connect(task, &InstanceImportTask::fetchedPart, this, [run, job](qint64 received, qint64 whole) {
+        const QLocale locale;
+        if (!run->cancelled)
+            job->setNote(tr("Downloaded %1 instead of %2").arg(locale.formattedDataSize(received, 1, QLocale::DataSizeTraditionalFormat), locale.formattedDataSize(whole, 1, QLocale::DataSizeTraditionalFormat)));
+    });
 
     Task* staged = APPLICATION->instances()->wrapInstanceTask(task);
     run->staged = staged;
@@ -2097,6 +2129,16 @@ bool Discover::trustFiles(const QStringList& files)
         return false;
     run->job->setStage(tr("Waiting for your answer"));
     const bool take = m_library->askToTrustFiles(run->job->title(), files);
+    return take && !run->cancelled;
+}
+
+bool Discover::trustPlaces(const QStringList& places, const QStringList& files)
+{
+    const std::shared_ptr<Run> run = m_packRun;
+    if (!run || run->cancelled)
+        return false;
+    run->job->setStage(tr("Waiting for your answer"));
+    const bool take = m_library->askAboutGitHub(run->job->title(), places, files);
     return take && !run->cancelled;
 }
 

@@ -4534,6 +4534,18 @@ On a direct connection each of you can see the other&apos;s internet address, th
         <source>Create</source>
         <translation>创建</translation>
     </message>
+    <message>
+        <source>It is at a step that has to finish. Try again in a moment.</source>
+        <translation>当前步骤必须完成，不能中断。稍后再试。</translation>
+    </message>
+    <message>
+        <source>Pick the release on its page.</source>
+        <translation>请在其页面上选择发行版。</translation>
+    </message>
+    <message>
+        <source>Creating the instance</source>
+        <translation>正在创建实例</translation>
+    </message>
 </context>
 <context>
     <name>CreateShortcutDialog</name>
@@ -5090,6 +5102,14 @@ Are you sure?</source>
     <message>
         <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
         <translation>%1 无法与你现有的 %2 一起使用，因此选择了 %3 %4。</translation>
+    </message>
+    <message>
+        <source>Repository on GitHub</source>
+        <translation>GitHub 上的仓库</translation>
+    </message>
+    <message>
+        <source>All releases</source>
+        <translation>所有发行版</translation>
     </message>
 </context>
 <context>
@@ -6458,6 +6478,14 @@ Are you sure?</source>
         <source>Join %1</source>
         <translation>加入 %1</translation>
     </message>
+    <message>
+        <source>Packs on GitHub are not checked by Modrinth or CurseForge. Only install one from somebody you trust.</source>
+        <translation>GitHub 上的整合包未经 Modrinth 或 CurseForge 审核。请只安装你信任的人发布的。</translation>
+    </message>
+    <message>
+        <source>Repository not found</source>
+        <translation>未找到仓库</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6532,6 +6560,10 @@ Are you sure?</source>
     <message>
         <source>Links</source>
         <translation>链接</translation>
+    </message>
+    <message>
+        <source>Stars</source>
+        <translation>星标</translation>
     </message>
 </context>
 <context>
@@ -6987,6 +7019,10 @@ Are you sure?</source>
             <numerusform>已隐藏 %2 已有的 %Ln 项</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Links to a project on Modrinth or CurseForge open here, and so do a GitHub repository with a modpack and a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
+        <translation>这里可以打开 Modrinth 或 CurseForge 项目链接、含整合包的 GitHub 仓库，以及以 .mrpack 或 .zip 结尾的链接。其他内容请按名称搜索。</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverSearchField</name>
@@ -7262,6 +7298,26 @@ Are you sure?</source>
         <source>Done</source>
         <translation>完成</translation>
     </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>更改为 %1</translation>
+    </message>
+    <message>
+        <source>Now on %1</source>
+        <translation>当前为 %1</translation>
+    </message>
+    <message>
+        <source>Your worlds and the mods you added yourself weren&apos;t changed.</source>
+        <translation>你的世界和你自己添加的模组没有变动。</translation>
+    </message>
+    <message>
+        <source>Up to %1 to download</source>
+        <translation>最多需下载 %1</translation>
+    </message>
+    <message>
+        <source>What %1 changes</source>
+        <translation>%1 带来的变化</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverUtil</name>
@@ -7377,6 +7433,30 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln 个版本</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The release %1 has no modpack in it. These do.</source>
+        <translation>发行版 %1 中没有整合包。以下这些有。</translation>
+    </message>
+    <message>
+        <source>%1 is not there any more. These are.</source>
+        <translation>%1 已不存在。以下这些还在。</translation>
+    </message>
+    <message>
+        <source>No modpack in its releases</source>
+        <translation>其发行版中没有整合包</translation>
+    </message>
+    <message>
+        <source>No releases yet</source>
+        <translation>还没有发行版</translation>
+    </message>
+    <message>
+        <source>None of them has a .mrpack or a CurseForge pack in it.</source>
+        <translation>其中都没有 .mrpack 或 CurseForge 整合包。</translation>
+    </message>
+    <message>
+        <source>Packs are installed from a repository&apos;s releases, and this one has none.</source>
+        <translation>整合包从仓库的发行版安装，而这个仓库没有发行版。</translation>
     </message>
 </context>
 <context>
@@ -19499,6 +19579,18 @@ What would you like to do with %2?</source>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
         <translation>无法读取此 zip 中的设置（instance.cfg），因此未导入任何内容。</translation>
     </message>
+    <message>
+        <source>The pack did not arrive in one piece. Try again.</source>
+        <translation>整合包未完整下载。请重试。</translation>
+    </message>
+    <message>
+        <source>This file is neither a .mrpack nor a CurseForge pack. If you trust it, download it from GitHub and add it from the file.</source>
+        <translation>此文件既不是 .mrpack 也不是 CurseForge 整合包。如果你信任它，请从 GitHub 下载后从文件添加。</translation>
+    </message>
+    <message>
+        <source>The new version comes in another pack format than the one you have, so it can&apos;t be put over it. Install it as a new instance instead.</source>
+        <translation>新版本的整合包格式与你现有的不同，无法覆盖安装。请将它安装为新实例。</translation>
+    </message>
 </context>
 <context>
     <name>InstanceLaunchButton</name>
@@ -20656,6 +20748,10 @@ Pack update available: %1</source>
         <source>Where you left off</source>
         <translation>上次玩到哪里</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>显示更多</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20798,6 +20894,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>另外 %Ln 个实例也在使用它们</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Recipes</source>
+        <translation>配方</translation>
     </message>
 </context>
 <context>
@@ -29380,6 +29480,10 @@ Please update %1!</source>
         <translation>无法解析整合包索引：
 </translation>
     </message>
+    <message>
+        <source>This pack downloads %1 over a connection that isn&apos;t encrypted, so it was not installed.</source>
+        <translation>此整合包通过未加密的连接下载 %1，因此未安装。</translation>
+    </message>
 </context>
 <context>
     <name>ModrinthFriends</name>
@@ -35087,6 +35191,10 @@ Are you sure?</source>
         <source>Checking what fits</source>
         <translation>正在检查适用的版本</translation>
     </message>
+    <message>
+        <source>Downloaded %1 instead of %2</source>
+        <translation>只下载了 %1，而非 %2</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -36099,6 +36207,18 @@ Are you sure?</source>
     <message>
         <source>%1, %2 changes</source>
         <translation>%1，%2 处更改</translation>
+    </message>
+    <message>
+        <source>%1 off</source>
+        <translation>关闭 %1</translation>
+    </message>
+    <message>
+        <source>%1 on</source>
+        <translation>开启 %1</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
     </message>
 </context>
 <context>
@@ -37694,6 +37814,26 @@ Are you sure?</source>
     <message>
         <source>The game saves and closes first.</source>
         <translation>游戏会先保存并关闭。</translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge has checked this pack, and it downloads files from websites a modpack normally doesn&apos;t use. Only go on if you trust whoever made it.</source>
+        <translation>Modrinth 和 CurseForge 都没有审核过此整合包，并且它会从整合包通常不使用的网站下载文件。请仅在信任作者时继续。</translation>
+    </message>
+    <message numerus="yes">
+        <source>It also brings %Ln unchecked files of its own.</source>
+        <translation>
+            <numerusform>它还自带 %Ln 个未经审核的文件。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Download from %Ln other websites?</source>
+        <translation>
+            <numerusform>要从另外 %Ln 个网站下载吗？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Download them</source>
+        <translation>下载</translation>
     </message>
 </context>
 <context>
@@ -40788,6 +40928,18 @@ Are you sure?</source>
         <source>%1. Close anything that has the mods folder open and try again.</source>
         <translation>%1。关闭所有正在使用 mods 文件夹的程序，然后重试。</translation>
     </message>
+    <message>
+        <source>Switched on %1, which it needs.</source>
+        <translation>已开启它需要的 %1。</translation>
+    </message>
+    <message>
+        <source>Switched on %1, which they need.</source>
+        <translation>已开启它们需要的 %1。</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
 </context>
 <context>
     <name>Portal::WardrobeBackend</name>
@@ -41212,6 +41364,18 @@ Are you sure?</source>
     <message>
         <source>The link may be old, or the version was taken down.</source>
         <translation>链接可能已过期，或者该版本已被撤下。</translation>
+    </message>
+    <message>
+        <source>%1 on GitHub</source>
+        <translation>GitHub 上的 %1</translation>
+    </message>
+    <message>
+        <source>See the modpacks in its releases</source>
+        <translation>查看其发行版中的整合包</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a link to Modrinth, CurseForge or GitHub, an invite link or a share code, then paste again.</source>
+        <translation>请复制整合包文件、Modrinth、CurseForge 或 GitHub 链接、邀请链接或分享码，然后重新粘贴。</translation>
     </message>
 </context>
 <context>
@@ -65808,6 +65972,10 @@ Are you sure?</source>
         <source>%1, drop to start</source>
         <translation>%1，松开即可开始</translation>
     </message>
+    <message>
+        <source>GitHub repository</source>
+        <translation>GitHub 仓库</translation>
+    </message>
 </context>
 <context>
     <name>WelcomeStep</name>
@@ -67494,6 +67662,10 @@ Do you wish to proceed?</source>
         <source>Try it</source>
         <translation>试一试</translation>
     </message>
+    <message>
+        <source>Portal can&apos;t try a new version of a pack from GitHub, because nobody has checked what is in it.</source>
+        <translation>Portal 无法试用 GitHub 整合包的新版本，因为没有人审核过其内容。</translation>
+    </message>
 </context>
 <context>
     <name>WorldWords</name>
@@ -68628,6 +68800,233 @@ Please set up your account according to %1.</source>
     <message>
         <source>Nearest to the middle</source>
         <translation>离中心最近</translation>
+    </message>
+</context>
+<context>
+    <name>GitHubPacks</name>
+    <message>
+        <source>GitHub could not be reached. Check your connection.</source>
+        <translation>无法连接 GitHub。请检查你的网络。</translation>
+    </message>
+    <message>
+        <source>GitHub is getting too many requests. Try again in a minute.</source>
+        <translation>GitHub 收到的请求过多。请一分钟后再试。</translation>
+    </message>
+    <message>
+        <source>GitHub only answers 60 questions an hour from one connection. Portal can ask again at %1.</source>
+        <translation>GitHub 每小时只回应同一网络的 60 次请求。Portal 可在 %1 再次查询。</translation>
+    </message>
+    <message>
+        <source>There is no public repository at this address. It may be private, renamed or deleted.</source>
+        <translation>此地址没有公开仓库。它可能是私有的、已改名或已删除。</translation>
+    </message>
+    <message>
+        <source>GitHub answered with an error. It usually clears up within minutes.</source>
+        <translation>GitHub 返回了错误。通常几分钟内会恢复。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 (%Ln files)</source>
+        <translation>
+            <numerusform>%1（%Ln 个文件）</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PackPiecesTask</name>
+    <message>
+        <source>Modpack download</source>
+        <translation>下载整合包</translation>
+    </message>
+    <message>
+        <source>Comparing the pack with what is here</source>
+        <translation>正在将整合包与现有文件比较</translation>
+    </message>
+    <message>
+        <source>Downloading what changed in the pack</source>
+        <translation>正在下载整合包中变动的部分</translation>
+    </message>
+    <message>
+        <source>Putting the pack together</source>
+        <translation>正在组合整合包</translation>
+    </message>
+</context>
+<context>
+    <name>PlaySetup::Words</name>
+    <message>
+        <source>off</source>
+        <translation>关</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceRecipesTab</name>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>正在读取配方</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%1 / %2 个文件</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>没有可查询的配方</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>还没有配方</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>Minecraft 1.13 及以上可查询配方。旧版本以其他方式保存。</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>游戏文件尚未下载到此电脑。首次游玩此实例时会下载。</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>搜索物品</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>所有物品</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>物品</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>未找到物品</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>换个词试试。“@create”会显示某个模组的物品。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln 个配方</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>另有 %Ln 个无法显示</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>有些模组以自己的方式编写配方，Portal 无法读取。</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>此实例装有 %1。其脚本可能会在游戏中修改配方，这里不会显示。</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>首次游玩此实例之前，这里没有 Minecraft 自带的配方。</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>选择一个物品</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>无需启动游戏，即可查看它的制作方法和用途。</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>返回</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>制作方法</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>用途</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>没有配方使用它</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>没有配方能制作它</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>它可能在世界中找到、由生物掉落或通过交易获得。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::RecipeLookup</name>
+    <message>
+        <source>Any of these: %1</source>
+        <translation>以下任意一种：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>还有 %Ln 个</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Amount: %1</source>
+        <translation>数量：%1</translation>
+    </message>
+    <message>
+        <source>Chance: %1%</source>
+        <translation>概率：%1%</translation>
+    </message>
+    <message>
+        <source>Crafting</source>
+        <translation>合成</translation>
+    </message>
+    <message>
+        <source>in any order</source>
+        <translation>无序</translation>
+    </message>
+    <message>
+        <source>Furnace</source>
+        <translation>熔炉</translation>
+    </message>
+    <message>
+        <source>Blast furnace</source>
+        <translation>高炉</translation>
+    </message>
+    <message>
+        <source>Smoker</source>
+        <translation>烟熏炉</translation>
+    </message>
+    <message>
+        <source>Campfire</source>
+        <translation>营火</translation>
+    </message>
+    <message>
+        <source>Stonecutter</source>
+        <translation>切石机</translation>
+    </message>
+    <message>
+        <source>Smithing table</source>
+        <translation>锻造台</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 秒</translation>
+    </message>
+    <message>
+        <source>%1 XP</source>
+        <translation>%1 经验</translation>
+    </message>
+    <message>
+        <source>Only in the world %1</source>
+        <translation>仅在世界 %1 中</translation>
+    </message>
+    <message>
+        <source>Any of these fits</source>
+        <translation>以下任意一种均可</translation>
     </message>
 </context>
 </TS>

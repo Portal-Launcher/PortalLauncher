@@ -472,7 +472,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
                                      reason.isEmpty() ? tr("They'll be sent with the next push.") : reason));
     });
     connect(run, &PlayRun::packUpdateWanted, this, [this, guard, instanceId, target, run] {
-        const QString key = guard ? Discovery::projectKey(guard->packType() == QLatin1String("flame") ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), guard->packProject())
+        const QString key = guard ? Discovery::projectKey(Discovery::sourceOfPack(guard->packType()), guard->packProject())
                                   : QString();
         emit packUpdateForPlay(instanceId, guard && !guard->packProject().isEmpty() ? key : QString(), playAgainAfterUpdate(target, run->chosenAccount()));
     });
@@ -616,12 +616,23 @@ bool Library::askToTrustFiles(const QString& packName, const QStringList& files)
                       files);
 }
 
+bool Library::askAboutGitHub(const QString& packName, const QStringList& places, const QStringList& files)
+{
+    if (places.isEmpty())
+        return askToTrustFiles(packName, files);
+    const int count = static_cast<int>(places.size());
+    QString detail = tr("Neither Modrinth nor CurseForge has checked this pack, and it downloads files from websites a modpack normally doesn't use. Only go on if you trust whoever made it.");
+    if (!files.isEmpty())
+        detail += QLatin1Char(' ') + tr("It also brings %Ln unchecked files of its own.", "", static_cast<int>(files.size()));
+    return askInPlace(packName, tr("Download from %Ln other websites?", "", count), detail, places + files, tr("Download them"));
+}
+
 bool Library::askAboutPack(const QString& packName, const ModrinthShared::PackQuestion& question)
 {
     return question.nothing() || askInPlace(packName, question.title(), question.detail(), question.lines());
 }
 
-bool Library::askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items)
+bool Library::askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items, const QString& yes)
 {
     const QString id = QStringLiteral("files:%1").arg(++m_askSerial);
     const QVariantMap question{
@@ -632,7 +643,7 @@ bool Library::askInPlace(const QString& packName, const QString& title, const QS
         { "detail", detail },
         { "items", QVariant(items) },
         { "choices", QVariantList{ QVariantMap{ { "key", "stop" }, { "label", tr("Don't install") }, { "tone", "secondary" }, { "fix", false } },
-                                   QVariantMap{ { "key", "take" }, { "label", tr("Add them") }, { "tone", "primary" }, { "fix", false } } } },
+                                   QVariantMap{ { "key", "take" }, { "label", yes.isEmpty() ? tr("Add them") : yes }, { "tone", "primary" }, { "fix", false } } } },
     };
     // The pack's task waits here, as a question from Play does, until the window answers. Closing
     // the window, or the question, is a no.

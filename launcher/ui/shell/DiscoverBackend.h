@@ -184,6 +184,8 @@ class Discover : public QObject, public Discovery::Prompts {
     // What one version changed, read from the site the first time it is asked for:
     // { state: "loading" | "ready" | "error", html }. `changelogRevision` moves when it is in.
     Q_INVOKABLE QVariantMap changelog(const QString& projectId, const QString& versionId);
+    // What to tell somebody about a repository on GitHub that could not be read, and nothing for the two sites.
+    Q_INVOKABLE QString siteProblem(const QString& projectId, const QString& problem) const;
     Q_INVOKABLE void retryChangelog(const QString& projectId, const QString& versionId);
     // Timing of the open page, for scripted runs and the log: mark("click") starts the clock at
     // the click, any other name notes how long after it (or after the page was asked for) that
@@ -317,6 +319,7 @@ class Discover : public QObject, public Discovery::Prompts {
     bool blockedFiles(QList<BlockedMod>& files, const QString& hashType) override;
     bool carryOn(const QString& title, const QString& text) override;
     bool trustFiles(const QStringList& files) override;
+    bool trustPlaces(const QStringList& places, const QStringList& files) override;
 
    signals:
     void gameVersionsChanged();

@@ -27,6 +27,8 @@
 #include "discover/DiscoverFetch.h"
 #include "minecraft/MinecraftInstance.h"
 #include "modplatform/PackUpdateChecker.h"
+#include "packsource/GitHubAsk.h"
+#include "packsource/GitHubPacks.h"
 #include "settings/SettingsObject.h"
 
 namespace Portal {
@@ -45,6 +47,25 @@ using Discovery::idList;
 QUrl apiUrl(const QString& text)
 {
     return QUrl::fromEncoded(text.toUtf8());
+}
+
+bool fromGitHub(const QString& key)
+{
+    return Discovery::sourceOfKey(key) == GitHubPacks::kType;
+}
+
+// A site's list of versions as the page shows it, and for GitHub how many releases there were to look through.
+struct ListedVersions {
+    QList<Discovery::ParsedVersion> versions;
+    int releases = -1;
+};
+
+ListedVersions listedIn(const QByteArray& body, const QString& key)
+{
+    if (!fromGitHub(key))
+        return { Discovery::parseVersionList(body, Discovery::sourceOfKey(key) == QLatin1String("curseforge")), -1 };
+    const GitHubPacks::Releases found = GitHubPacks::readReleases(body, Discovery::rawIdOfKey(key));
+    return { found.packs, found.count };
 }
 
 using Stages = Discovery::ProjectStages;
@@ -293,7 +314,8 @@ void Discover::closeProject()
 
 void Discover::prefetch(const QString& projectId, const QString& instanceId)
 {
-    if (projectId.isEmpty() || projectId == m_openKey || Discovery::pretendOffline())
+    // GitHub's sixty questions an hour are too few for guesses.
+    if (projectId.isEmpty() || projectId == m_openKey || Discovery::pretendOffline() || fromGitHub(projectId))
         return;
     const InstanceItem* item = instanceId.isEmpty() ? nullptr : m_library->itemFor(instanceId);
     const Discovery::VersionScope scope = scopeFor(projectId, item);
@@ -411,7 +433,7 @@ bool Discover::loadProject(const QString& key, const Discovery::VersionScope& sc
         }
     }
 
-    if (forPage && !flame && wants(Stages::Members)) {
+    if (forPage && !flame && !fromGitHub(key) && wants(Stages::Members)) {
         started = true;
         if (!onlyAsk)
             loadMembers(key);
@@ -425,6 +447,7 @@ void Discover::loadDetail(const QString& key)
 {
     ProjectData& data = m_projects[key];
     const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+    const bool github = fromGitHub(key);
     const QString raw = Discovery::rawIdOfKey(key);
     const QString asType = m_hits.contains(key) ? typeOf(key) : QString();
     const QString role = tr("Author");
@@ -432,7 +455,11 @@ void Discover::loadDetail(const QString& key)
 
     if (!data.stages.has(Stages::Detail)) {
         Discovery::offThread<Discovery::ProjectAnswer>(
-            this, [kept, key, flame, asType, role] { return Discovery::parseProject(kept.read(key, QStringLiteral("project")), flame, asType, role); },
+            this,
+            [kept, key, flame, github, asType, role] {
+                const QByteArray body = kept.read(key, QStringLiteral("project"));
+                return github ? GitHubPacks::readProject(body) : Discovery::parseProject(body, flame, asType, role);
+            },
             [this, key](const Discovery::ProjectAnswer& answer) {
                 if (answer.ok)
                     applyDetail(key, answer, true);
@@ -445,7 +472,7 @@ void Discover::loadDetail(const QString& key)
         data.stages.begin(Stages::Description);
     const quint64 stamp = ++data.stamps[Stages::Detail];
     const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw : Discovery::modrinthBase() + QStringLiteral("/project/") + raw;
-    data.replies[Stages::Detail] = Discovery::fetch(this, apiUrl(url), [this, key, flame, asType, role, kept, stamp](const Discovery::Reply& reply) {
+    const auto answered = [this, key, flame, github, asType, role, kept, stamp](const Discovery::Reply& reply) {
         ProjectData& data = m_projects[key];
         if (data.stamps[Stages::Detail] != stamp)
             return;
@@ -461,11 +488,11 @@ void Discover::loadDetail(const QString& key)
         const QByteArray body = reply.body;
         Discovery::offThread<Discovery::ProjectAnswer>(
             this,
-            [kept, key, flame, asType, role, body, shown] {
+            [kept, key, flame, github, asType, role, body, shown] {
                 // The same answer as the copy on screen says nothing new.
                 if (!kept.store(key, QStringLiteral("project"), body) && shown)
                     return Discovery::ProjectAnswer();
-                return Discovery::parseProject(body, flame, asType, role);
+                return github ? GitHubPacks::readProject(body) : Discovery::parseProject(body, flame, asType, role);
             },
             [this, key, flame, stamp, shown](const Discovery::ProjectAnswer& answer) {
                 ProjectData& data = m_projects[key];
@@ -493,7 +520,11 @@ void Discover::loadDetail(const QString& key)
                 if (key == m_openKey)
                     publishOpen(0);
             });
-    });
+    };
+    if (github)
+        GitHubPacks::askProject(this, raw, GitHubPacks::Ask::Page, answered);
+    else
+        data.replies[Stages::Detail] = Discovery::fetch(this, apiUrl(url), answered);
 }
 
 void Discover::applyDetail(const QString& key, const Discovery::ProjectAnswer& answer, bool saved)
@@ -636,6 +667,7 @@ void Discover::loadVersions(const QString& key, const Discovery::VersionScope& s
 {
     ProjectData& data = m_projects[key];
     const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+    const bool github = fromGitHub(key);
     const QString raw = Discovery::rawIdOfKey(key);
     const QString wanted = scope.key();
     const QString part = versionsPart(wanted);
@@ -644,7 +676,7 @@ void Discover::loadVersions(const QString& key, const Discovery::VersionScope& s
     struct Kept {
         bool ok = false;
         QString scope;
-        QList<Discovery::ParsedVersion> versions;
+        ListedVersions list;
         QVariantMap names;
     };
     if (!data.covers(wanted)) {
@@ -662,7 +694,7 @@ void Discover::loadVersions(const QString& key, const Discovery::VersionScope& s
                 if (body.isEmpty())
                     return out;
                 out.ok = true;
-                out.versions = Discovery::parseVersionList(body, flame);
+                out.list = listedIn(body, key);
                 out.names = QJsonDocument::fromJson(kept.read(key, QStringLiteral("names"))).object().toVariantMap();
                 return out;
             },
@@ -675,7 +707,9 @@ void Discover::loadVersions(const QString& key, const Discovery::VersionScope& s
                     if (!m_titles.contains(it.key()))
                         m_titles.insert(it.key(), it.value().toString());
                 }
-                applyVersions(key, found.versions, found.scope, true);
+                if (found.list.releases >= 0)
+                    data.detail.insert(QStringLiteral("releases"), found.list.releases);
+                applyVersions(key, found.list.versions, found.scope, true);
             });
     }
 
@@ -683,7 +717,7 @@ void Discover::loadVersions(const QString& key, const Discovery::VersionScope& s
     data.versionsAsked = wanted;
     const quint64 stamp = ++data.stamps[Stages::Versions];
     const QUrl url = flame ? Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), raw, scope) : Discovery::modrinthVersionsUrl(Discovery::modrinthBase(), raw, scope);
-    data.replies[Stages::Versions] = Discovery::fetch(this, url, [this, key, flame, part, wanted, kept, stamp](const Discovery::Reply& reply) {
+    const auto answered = [this, key, part, wanted, kept, stamp](const Discovery::Reply& reply) {
         ProjectData& data = m_projects[key];
         if (data.stamps[Stages::Versions] != stamp)
             return;
@@ -698,17 +732,17 @@ void Discover::loadVersions(const QString& key, const Discovery::VersionScope& s
         const QByteArray body = reply.body;
         struct Read {
             bool same = false;
-            QList<Discovery::ParsedVersion> versions;
+            ListedVersions list;
         };
         Discovery::offThread<Read>(
             this,
-            [kept, key, part, flame, body, shown] {
+            [kept, key, part, body, shown] {
                 Read out;
                 if (!kept.store(key, part, body) && shown) {
                     out.same = true;
                     return out;
                 }
-                out.versions = Discovery::parseVersionList(body, flame);
+                out.list = listedIn(body, key);
                 return out;
             },
             [this, key, wanted, stamp](const Read& read) {
@@ -723,9 +757,15 @@ void Discover::loadVersions(const QString& key, const Discovery::VersionScope& s
                         publishOpen(0);
                     return;
                 }
-                applyVersions(key, read.versions, wanted, false);
+                if (read.list.releases >= 0)
+                    data.detail.insert(QStringLiteral("releases"), read.list.releases);
+                applyVersions(key, read.list.versions, wanted, false);
             });
-    });
+    };
+    if (github)
+        GitHubPacks::askReleases(this, raw, GitHubPacks::Ask::Page, answered);
+    else
+        data.replies[Stages::Versions] = Discovery::fetch(this, url, answered);
 }
 
 void Discover::applyVersions(const QString& key, const QList<Discovery::ParsedVersion>& versions, const QString& scope, bool saved)
@@ -753,7 +793,7 @@ void Discover::applyVersions(const QString& key, const QList<Discovery::ParsedVe
         return;
     if (!named && !data.stages.loading(Stages::Names))
         loadNames(key);
-    publishOpen(PublishVersions);
+    publishOpen(fromGitHub(key) ? PublishVersions | PublishProject : PublishVersions);
 }
 
 void Discover::loadNames(const QString& key)
@@ -842,7 +882,7 @@ void Discover::partFailed(const QString& key, Stages::Part part, const Discovery
     ProjectData& data = m_projects[key];
     data.stages.failed(part, reply.problem);
     // The site asked for fewer requests: nothing is loaded ahead of a click for a while.
-    if (reply.problem == QLatin1String("rateLimited"))
+    if (reply.problem == QLatin1String("rateLimited") && !fromGitHub(key))
         m_aheadBudget.holdOff(Discovery::sourceOfKey(key), QDateTime::currentMSecsSinceEpoch() + (reply.retryAfter + 60) * 1000LL);
     if (key == m_openKey)
         publishOpen(0);
@@ -1002,6 +1042,11 @@ QVariantMap Discover::changelog(const QString& projectId, const QString& version
     // They are small, but a long session reads many.
     if (m_changelogs.size() > 600)
         m_changelogs.clear();
+    // GitHub sends the notes with the list, and they are there when the list is.
+    if (fromGitHub(projectId)) {
+        const QString html = packVersionRow(projectId, versionId).value(QStringLiteral("changelog")).toString();
+        return { { "state", QStringLiteral("ready") }, { "html", html } };
+    }
     m_changelogs.insert(id, Changelog{ QStringLiteral("loading"), QString() });
 
     const bool flame = Discovery::sourceOfKey(projectId) == QLatin1String("curseforge");
@@ -1022,6 +1067,13 @@ QVariantMap Discover::changelog(const QString& projectId, const QString& version
         emit changelogChanged();
     });
     return { { "state", QStringLiteral("loading") }, { "html", QString() } };
+}
+
+QString Discover::siteProblem(const QString& projectId, const QString& problem) const
+{
+    if (!fromGitHub(projectId) || problem.isEmpty())
+        return {};
+    return GitHubPacks::problemText(problem == QLatin1String("missing") ? QStringLiteral("notFound") : problem);
 }
 
 void Discover::retryChangelog(const QString& projectId, const QString& versionId)
@@ -1273,7 +1325,7 @@ void Discover::selectPackInstance(const QString& id)
 InstanceItem* Discover::packInstance(const QString& key) const
 {
     InstanceItem* first = nullptr;
-    const QString wanted = Discovery::sourceOfKey(key) == QLatin1String("curseforge") ? QStringLiteral("flame") : QStringLiteral("modrinth");
+    const QString wanted = Discovery::packTypeOf(Discovery::sourceOfKey(key));
     const QString raw = Discovery::rawIdOfKey(key);
     const QString slug = m_hits.value(key).value(QStringLiteral("slug")).toString();
     // Every card on the page asks this, again each time anything changes, so the
@@ -1844,6 +1896,8 @@ QVariant Discover::updatePlan(const QString& projectId, const QString& versionId
         { "removed", changes.removed },
         { "updated", changes.updated },
         // False: the pack does not list its mods, or (changesFailed) the site gave no answer.
+        // What its maker wrote about it, where the site sends that along with the list.
+        { "notes", fromGitHub(projectId) ? to.value(QStringLiteral("changelog")).toString() : QString() },
         { "changesKnown", comparable && changes.known },
         { "changesFailed", comparable && changes.failed },
         { "loading", comparable && !changes.ready },

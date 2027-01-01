@@ -22,6 +22,9 @@ struct Reply {
     // "" when it worked; otherwise offline, rateLimited, server, notFound or failed.
     QString problem;
     int retryAfter = 0;
+    // When a site that counts by the hour (GitHub) has given its last answer for now: when it starts again, in
+    // milliseconds. 0 otherwise, also on a good answer that was not the last one.
+    qint64 freeAt = 0;
     QString text;
     // Not from now: the server's last good answer, kept on this PC. In milliseconds, 0 for an answer from now.
     qint64 savedAt = 0;

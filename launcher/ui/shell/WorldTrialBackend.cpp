@@ -274,6 +274,11 @@ void WorldTrialView::lookForPack()
         m_packState = state;
         emit packChanged();
     };
+    // A trial runs the pack without asking anything, and one from GitHub has to be agreed to first.
+    if (type == QLatin1String("github")) {
+        set(QStringLiteral("github"));
+        return;
+    }
     if ((!flame && type != QLatin1String("modrinth")) || instance->getManagedPackID().isEmpty()) {
         set(QStringLiteral("failed"));
         return;
