@@ -17,11 +17,13 @@
  *
  *   the game's own options and server list   stay the player's; options the pack adds are added
  *   changed by the player, not by the pack   stays the player's
- *   changed by both, or no telling who       the pack's goes in, and the one that was here is kept in old-settings/
+ *   changed by both                          the pack's goes in with the player's values in it (SettingsMerge)
+ *   the same value changed by both, or no    the pack's goes in, and the one that was here is kept in old-settings/
+ *   telling who
  *   a mod the player switched off            stays off
  *
- * Who changed what is known from a list of what the pack brought (`pack-files.json` in the instance folder), written
- * when the pack is installed and with every update. Instances from before that list have none, which is "no telling".
+ * Who changed what is known from a list of what the pack brought (`pack-files.json` in the instance folder) and a copy of
+ * its settings (`pack-settings.dat`), written when the pack is installed and with every update. Instances from before that list have none, which is "no telling".
  *
  * Reads and hashes files: for a worker thread.
  */
@@ -46,7 +48,7 @@ struct Decision {
 };
 
 // Decides for every file the new version in `staged` brings, and for those in `gone`, relative to `live`. Changes only
-// the staged copy: merged options, and `.disabled` on what the player has switched off.
+// the staged copy: merged options and settings, and `.disabled` on what the player has switched off.
 Decision decide(const QString& live, const QString& staged, const QString& game, const QStringList& gone);
 
 // Copies them to a new folder under OldFolder, with the same folders inside. The folder, or nothing when one of them could
