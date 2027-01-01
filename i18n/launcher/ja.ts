@@ -2771,6 +2771,20 @@ On a direct connection each of you can see the other&apos;s internet address, th
         <source>That didn&apos;t work</source>
         <translation>うまくいきませんでした</translation>
     </message>
+    <message>
+        <source>Your older settings for %1 are kept</source>
+        <translation>%1の以前の設定は残してあります</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%1で変更した設定%Ln個をそのまま残しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files as they were before the update are in %1.</source>
+        <translation>アップデート前のファイルは%1にあります。</translation>
+    </message>
 </context>
 <context>
     <name>ColorSwatch</name>
@@ -5060,6 +5074,22 @@ Are you sure?</source>
     <message>
         <source>Project page on CurseForge</source>
         <translation>CurseForgeのプロジェクトページ</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so the game will not start yet.</source>
+        <translation>%1には%2 %3が必要なため、ゲームはまだ起動しません。</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so the game will not start yet.</source>
+        <translation>%1はお使いの%2では動作しないため、ゲームはまだ起動しません。</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so %4 %5 was chosen.</source>
+        <translation>%1には%2 %3が必要なため、%4 %5を選びました。</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
+        <translation>%1はお使いの%2では動作しないため、%3 %4を選びました。</translation>
     </message>
 </context>
 <context>
@@ -17666,6 +17696,10 @@ What would you like to do with %2?</source>
             <numerusform>%Ln個のModが必要としています</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Settings</source>
+        <translation>設定</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentOffer</name>
@@ -18713,6 +18747,10 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>%Ln個をスキップ</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Change its settings</source>
+        <translation>このModの設定を変更</translation>
     </message>
 </context>
 <context>
@@ -22197,6 +22235,18 @@ Pack update available: %1</source>
     <message>
         <source>Add component</source>
         <translation>コンポーネントを追加</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Modの設定</translation>
+    </message>
+    <message>
+        <source>The settings of every mod in one place, changed here without starting the game.</source>
+        <translation>すべてのModの設定を1か所で、ゲームを起動せずに変更できます。</translation>
+    </message>
+    <message>
+        <source>Edit the settings of the mods</source>
+        <translation>Modの設定を編集</translation>
     </message>
 </context>
 <context>
@@ -26408,6 +26458,16 @@ Reason:
     <message>
         <source>Delete</source>
         <translation>削除</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%1で変更した設定%Ln個をそのまま残しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The update brought new files. The old ones are kept too.</source>
+        <translation>アップデートで新しいファイルが入りました。古いファイルも残っています。</translation>
     </message>
 </context>
 <context>
@@ -34837,6 +34897,18 @@ Are you sure?</source>
         <source>All worlds</source>
         <translation>すべてのワールド</translation>
     </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>新しいパックのバージョンは見つかりませんでした。</translation>
+    </message>
+    <message>
+        <source>The game won&apos;t start with %1 yet</source>
+        <translation>%1があるとゲームはまだ起動しません</translation>
+    </message>
+    <message>
+        <source>Checking what fits</source>
+        <translation>合うバージョンを確認中</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -37376,6 +37448,14 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln個のファイルが見つからないか壊れていたため、ダウンロードし直しました。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This folder is not there right now</source>
+        <translation>このフォルダーは現在見つかりません</translation>
+    </message>
+    <message>
+        <source>Another instance is being created. Try again when it is done.</source>
+        <translation>別の起動構成を作成中です。終わってからもう一度お試しください。</translation>
     </message>
 </context>
 <context>
@@ -67699,6 +67779,263 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1, %2</source>
         <translation>%1、%2</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceModSettingsDialog</name>
+    <message>
+        <source>The setting was not saved</source>
+        <translation>設定を保存できませんでした</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation>変更済み</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Mods</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>No settings match your search.</source>
+        <translation>検索に一致する設定はありません。</translation>
+    </message>
+    <message>
+        <source>Open the file</source>
+        <translation>ファイルを開く</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>空</translation>
+    </message>
+    <message>
+        <source>Undo last change</source>
+        <translation>最後の変更を元に戻す</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完了</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Modの設定</translation>
+    </message>
+    <message>
+        <source>Search the settings of all mods</source>
+        <translation>すべてのModの設定を検索</translation>
+    </message>
+    <message>
+        <source>Close the game to change these. Many mods write their settings when it closes.</source>
+        <translation>変更するにはゲームを終了してください。多くのModは終了時に設定を書き込みます。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changed</source>
+        <translation>
+            <numerusform>%Ln個変更</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod has saved any settings yet. Most do the first time the game runs.</source>
+        <translation>まだ設定を保存したModはありません。多くは最初にゲームを起動したときに保存します。</translation>
+    </message>
+    <message>
+        <source>Everything is as it came.</source>
+        <translation>すべて初期状態のままです。</translation>
+    </message>
+    <message>
+        <source>This mod has no settings file. It may make one the next time the game runs.</source>
+        <translation>このModには設定ファイルがありません。次にゲームを起動したときに作られるかもしれません。</translation>
+    </message>
+    <message>
+        <source>There are more. Search for something closer to see them.</source>
+        <translation>ほかにもあります。検索を絞り込むと表示されます。</translation>
+    </message>
+    <message>
+        <source>Open the file of %1</source>
+        <translation>%1のファイルを開く</translation>
+    </message>
+    <message>
+        <source>Several, with commas between them</source>
+        <translation>複数ある場合はカンマで区切ります</translation>
+    </message>
+</context>
+<context>
+    <name>ModConfig</name>
+    <message>
+        <source>The file could not be read.</source>
+        <translation>ファイルを読み込めませんでした。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because the copy to go back to could not be made.</source>
+        <translation>元に戻すためのコピーを作れなかったため、何も変更していません。</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>ファイルを書き込めませんでした。</translation>
+    </message>
+    <message>
+        <source>This has to be from %1 to %2.</source>
+        <translation>%1から%2の範囲で指定してください。</translation>
+    </message>
+    <message>
+        <source>It cannot be less than %1.</source>
+        <translation>%1より小さくできません。</translation>
+    </message>
+    <message>
+        <source>It cannot be more than %1.</source>
+        <translation>%1より大きくできません。</translation>
+    </message>
+    <message>
+        <source>It can only be true or false.</source>
+        <translation>trueかfalseのみ指定できます。</translation>
+    </message>
+    <message>
+        <source>It has to be a whole number.</source>
+        <translation>整数を入力してください。</translation>
+    </message>
+    <message>
+        <source>It has to be a number.</source>
+        <translation>数値を入力してください。</translation>
+    </message>
+    <message>
+        <source>It has to fit on one line.</source>
+        <translation>1行に収めてください。</translation>
+    </message>
+    <message>
+        <source>This one can only be changed in the file itself.</source>
+        <translation>これはファイル内でのみ変更できます。</translation>
+    </message>
+    <message>
+        <source>This setting is no longer in the file.</source>
+        <translation>この設定はファイルにありません。</translation>
+    </message>
+    <message>
+        <source>The file is no longer there.</source>
+        <translation>ファイルがなくなりました。</translation>
+    </message>
+    <message>
+        <source>The file has changed since, so it was left as it is.</source>
+        <translation>ファイルがその後変更されたため、そのままにしました。</translation>
+    </message>
+</context>
+<context>
+    <name>ModSettingsPage</name>
+    <message>
+        <source>On</source>
+        <translation>オン</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>オフ</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>値</translation>
+    </message>
+    <message>
+        <source>Search all mods...</source>
+        <translation>すべてのModを検索...</translation>
+    </message>
+    <message>
+        <source>&amp;Changed only</source>
+        <translation>変更したもののみ(&amp;C)</translation>
+    </message>
+    <message>
+        <source>Setting</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <source>&amp;Reset</source>
+        <translation>リセット(&amp;R)</translation>
+    </message>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>元に戻す(&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Open File</source>
+        <translation>ファイルを開く(&amp;O)</translation>
+    </message>
+    <message>
+        <source>The game is running. Mod settings can be changed once it is closed, because many mods write theirs then.</source>
+        <translation>ゲームの実行中です。多くのModは終了時に設定を書き込むため、終了後に変更できます。</translation>
+    </message>
+    <message>
+        <source>Reading...</source>
+        <translation>読み込み中...</translation>
+    </message>
+    <message>
+        <source>There are no settings yet. Mods write their files when the game is started for the first time.</source>
+        <translation>設定はまだありません。Modは最初にゲームを起動したときにファイルを作成します。</translation>
+    </message>
+    <message>
+        <source>Nothing was found.</source>
+        <translation>何も見つかりませんでした。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed.</source>
+        <translation>何も変更されていません。</translation>
+    </message>
+    <message>
+        <source>This mod has no settings.</source>
+        <translation>このModには設定がありません。</translation>
+    </message>
+    <message>
+        <source>Only the first results are shown.</source>
+        <translation>最初の結果だけを表示しています。</translation>
+    </message>
+    <message>
+        <source>From %1 to %2.</source>
+        <translation>%1から%2。</translation>
+    </message>
+    <message>
+        <source>Mod Settings</source>
+        <translation>Modの設定</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ModSettingRows</name>
+    <message>
+        <source>empty</source>
+        <translation>空</translation>
+    </message>
+    <message>
+        <source>Back to the default: %1</source>
+        <translation>デフォルトに戻す：%1</translation>
+    </message>
+    <message>
+        <source>World %1</source>
+        <translation>ワールド %1</translation>
+    </message>
+    <message>
+        <source>This file can only be changed in an editor.</source>
+        <translation>このファイルはエディターでのみ変更できます。</translation>
+    </message>
+    <message>
+        <source>Back to what the pack has: %1</source>
+        <translation>パックの値に戻す: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceModSettings</name>
+    <message>
+        <source>Close the game first. Many mods write their settings when it closes.</source>
+        <translation>先にゲームを終了してください。多くのModは終了時に設定を書き込みます。</translation>
+    </message>
+    <message>
+        <source>This setting is no longer there.</source>
+        <translation>この設定はなくなりました。</translation>
+    </message>
+    <message>
+        <source>The game started first, so the last change was not saved.</source>
+        <translation>先にゲームが起動したため、最後の変更は保存されませんでした。</translation>
     </message>
 </context>
 </TS>

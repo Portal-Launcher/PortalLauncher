@@ -17,11 +17,14 @@ Item {
 
     property var item: null
     property var content: null
+    // InstanceModSettings
+    property var modSettings: null
     property color tint: Theme.accentText
 
     signal jumpRequested(string fileId)
     signal updateRequested()
     signal versionRequested()
+    signal settingsRequested()
     signal switched(bool on)
     signal removeRequested()
     // The keyboard went to another control in here, or out past the first or last one.
@@ -457,6 +460,13 @@ Item {
         Row {
             spacing: 16
 
+            Link {
+                objectName: "detailSettings"
+                // Asked once, when the details open.
+                visible: panel.isMod && panel.modSettings !== null && panel.modSettings.hasSettings(panel.item.modId, panel.item.name)
+                text: qsTr("Settings")
+                onClicked: panel.settingsRequested()
+            }
             Link {
                 visible: panel.item !== null && panel.item.homepage.length > 0
                 text: panel.item && panel.item.source === "modrinth" ? qsTr("Modrinth page") : panel.item && panel.item.source === "curseforge" ? qsTr("CurseForge page") : qsTr("Project page")

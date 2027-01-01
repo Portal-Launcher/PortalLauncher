@@ -852,9 +852,12 @@ Item {
         function onUndoFailed(name) {
             App.toast("error", qsTr("%1 could not be restored").arg(name), (Qt.platform.os === "windows" ? qsTr("It is still in the recycle bin. Restore it from there.") : qsTr("It is still in the trash. Restore it from there.")))
         }
-        function onSettingsKept(name, folder) {
+        function onSettingsKept(name, folder, carried) {
             // Revealing opens the folder a path is in.
-            App.toastAction("info", qsTr("Your older settings for %1 are kept").arg(name), qsTr("The update changed the same files, so yours were copied first."), qsTr("Show in folder"), "library.reveal:" + folder + "/.")
+            if (carried > 0)
+                App.toastAction("success", qsTr("%Ln settings you changed in %1 stayed yours", "", carried).arg(name), qsTr("The update brought new files. The old ones are kept too."), qsTr("Show in folder"), "library.reveal:" + folder + "/.")
+            else
+                App.toastAction("info", qsTr("Your older settings for %1 are kept").arg(name), qsTr("The update changed the same files, so yours were copied first."), qsTr("Show in folder"), "library.reveal:" + folder + "/.")
         }
     }
     Connections {

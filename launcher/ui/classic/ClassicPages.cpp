@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ClassicPages.h"
 
+#include <QDir>
 #include <QInputDialog>
 #include <QMainWindow>
 #include <QMessageBox>
@@ -61,6 +62,10 @@ ClassicPages::ClassicPages(Portal::Window* backend, FriendsPanel* friends, QMain
     hearFriends();
     hearGame();
     hearWorlds();
+    connect(backend->library(), &Portal::Library::settingsKept, this, [this](const QString& name, const QString& folder, int carried) {
+        m_backend->app()->toast(QStringLiteral("info"), carried > 0 ? tr("%Ln settings you changed in %1 stayed yours", "", carried).arg(name) : tr("Your older settings for %1 are kept").arg(name),
+                                tr("The files as they were before the update are in %1.").arg(QDir::toNativeSeparators(folder)));
+    });
 
     // One thing at a time, and never the moment the launcher opens.
     m_mention.setSingleShot(true);
@@ -180,7 +185,7 @@ void ClassicPages::showInstance(const QString& id, const QString& tab)
                                                 { QStringLiteral("worlds"), QStringLiteral("worlds") },        { QStringLiteral("servers"), QStringLiteral("servers") },
                                                 { QStringLiteral("screenshots"), QStringLiteral("screenshots") }, { QStringLiteral("logs"), QStringLiteral("console") },
                                                 { QStringLiteral("settings"), QStringLiteral("settings") },    { QStringLiteral("sharing"), QStringLiteral("sharing") },
-                                                { QStringLiteral("pack"), QStringLiteral("managed_pack") } };
+                                                { QStringLiteral("pack"), QStringLiteral("managed_pack") },   { QStringLiteral("mod-settings"), QStringLiteral("mod-settings") } };
     APPLICATION->showInstanceWindow(instance, pages.value(tab));
 }
 

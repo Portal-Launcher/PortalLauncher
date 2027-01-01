@@ -8,6 +8,7 @@
 #include "InstanceHealth.h"
 #include "InstanceItem.h"
 #include "InstanceLog.h"
+#include "InstanceModSettings.h"
 #include "InstanceOptions.h"
 #include "InstancePerformance.h"
 #include "InstanceScreenshots.h"
@@ -40,6 +41,7 @@ InstanceDetail::InstanceDetail(QObject* parent)
     , m_performance(new InstancePerformance(this))
     , m_settings(new InstanceSettings(this))
     , m_options(new InstanceOptions(this))
+    , m_modSettings(new InstanceModSettings(this))
     , m_game(new InstanceGame(this))
 {
     m_content->setSettings(m_settings);
@@ -121,6 +123,7 @@ void InstanceDetail::setInstance(QObject* instance)
     // What the banner and the settings show comes from the instance itself and costs nothing.
     m_settings->setInstance(item);
     m_options->setInstance(item);
+    m_modSettings->setInstance(item);
     m_sharing->setInstance(item);
     m_game->setInstance(item);
     // One small file, read off the GUI thread.
@@ -242,6 +245,11 @@ QObject* InstanceDetail::performance() const
 QObject* InstanceDetail::options() const
 {
     return m_options;
+}
+
+QObject* InstanceDetail::modSettings() const
+{
+    return m_modSettings;
 }
 
 QObject* InstanceDetail::settings() const

@@ -230,7 +230,7 @@ class InstanceList : public QAbstractListModel {
     void instancesChanged();
     void instanceSelectRequest(QString instanceId);
     /// An update brought its own version of settings the player had changed; theirs are in \p folder.
-    void settingsKept(const QString& instanceId, const QString& folder);
+    void settingsKept(const QString& instanceId, const QString& folder, int carried);
     void groupsChanged(QSet<QString> groups);
     /// The load that loadListLater() started is complete.
     void loaded();

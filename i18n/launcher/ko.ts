@@ -2774,6 +2774,20 @@ On a direct connection each of you can see the other&apos;s internet address, th
         <source>That didn&apos;t work</source>
         <translation>처리하지 못했어요</translation>
     </message>
+    <message>
+        <source>Your older settings for %1 are kept</source>
+        <translation>%1의 이전 설정을 보관했어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%1에서 바꾼 설정 %Ln개를 그대로 유지했어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files as they were before the update are in %1.</source>
+        <translation>업데이트 전 파일은 %1에 있어요.</translation>
+    </message>
 </context>
 <context>
     <name>ColorSwatch</name>
@@ -5063,6 +5077,22 @@ Are you sure?</source>
     <message>
         <source>Project page on CurseForge</source>
         <translation>CurseForge 프로젝트 페이지</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so the game will not start yet.</source>
+        <translation>%1에는 %2 %3이(가) 필요해서 아직 게임이 시작되지 않아요.</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so the game will not start yet.</source>
+        <translation>%1은(는) 지금 있는 %2에서 작동하지 않아서 아직 게임이 시작되지 않아요.</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so %4 %5 was chosen.</source>
+        <translation>%1에는 %2 %3이(가) 필요해서 %4 %5을(를) 골랐어요.</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
+        <translation>%1은(는) 지금 있는 %2에서 작동하지 않아서 %3 %4을(를) 골랐어요.</translation>
     </message>
 </context>
 <context>
@@ -17669,6 +17699,10 @@ What would you like to do with %2?</source>
             <numerusform>모드 %Ln개에 필요함</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Settings</source>
+        <translation>설정</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentOffer</name>
@@ -18716,6 +18750,10 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>%Ln개 건너뜀</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Change its settings</source>
+        <translation>이 모드의 설정 변경</translation>
     </message>
 </context>
 <context>
@@ -22200,6 +22238,18 @@ Pack update available: %1</source>
     <message>
         <source>Add component</source>
         <translation>구성 요소 추가</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>모드 설정</translation>
+    </message>
+    <message>
+        <source>The settings of every mod in one place, changed here without starting the game.</source>
+        <translation>모든 모드의 설정을 한곳에서, 게임을 실행하지 않고 바꿀 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Edit the settings of the mods</source>
+        <translation>모드 설정 편집</translation>
     </message>
 </context>
 <context>
@@ -26411,6 +26461,16 @@ Reason:
     <message>
         <source>Delete</source>
         <translation>삭제</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%1에서 바꾼 설정 %Ln개를 그대로 유지했어요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The update brought new files. The old ones are kept too.</source>
+        <translation>업데이트로 새 파일이 들어왔어요. 이전 파일도 보관돼 있어요.</translation>
     </message>
 </context>
 <context>
@@ -34840,6 +34900,18 @@ Are you sure?</source>
         <source>All worlds</source>
         <translation>모든 세계</translation>
     </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>더 새로운 팩 버전을 찾지 못했어요.</translation>
+    </message>
+    <message>
+        <source>The game won&apos;t start with %1 yet</source>
+        <translation>%1이(가) 있으면 아직 게임이 시작되지 않아요</translation>
+    </message>
+    <message>
+        <source>Checking what fits</source>
+        <translation>맞는 버전 확인 중</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -37379,6 +37451,14 @@ Are you sure?</source>
         <translation>
             <numerusform>없거나 손상된 파일 %Ln개를 다시 다운로드했어요.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This folder is not there right now</source>
+        <translation>지금은 이 폴더가 없어요</translation>
+    </message>
+    <message>
+        <source>Another instance is being created. Try again when it is done.</source>
+        <translation>다른 인스턴스를 만드는 중이에요. 끝나면 다시 시도하세요.</translation>
     </message>
 </context>
 <context>
@@ -67702,6 +67782,263 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceModSettingsDialog</name>
+    <message>
+        <source>The setting was not saved</source>
+        <translation>설정이 저장되지 않았어요</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation>변경됨</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>모드</translation>
+    </message>
+    <message>
+        <source>Mods</source>
+        <translation>모드</translation>
+    </message>
+    <message>
+        <source>No settings match your search.</source>
+        <translation>검색과 일치하는 설정이 없어요.</translation>
+    </message>
+    <message>
+        <source>Open the file</source>
+        <translation>파일 열기</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>비어 있음</translation>
+    </message>
+    <message>
+        <source>Undo last change</source>
+        <translation>마지막 변경 실행 취소</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>완료</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>모드 설정</translation>
+    </message>
+    <message>
+        <source>Search the settings of all mods</source>
+        <translation>모든 모드의 설정 검색</translation>
+    </message>
+    <message>
+        <source>Close the game to change these. Many mods write their settings when it closes.</source>
+        <translation>바꾸려면 게임을 닫으세요. 많은 모드가 게임이 닫힐 때 설정을 저장해요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changed</source>
+        <translation>
+            <numerusform>%Ln개 변경됨</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod has saved any settings yet. Most do the first time the game runs.</source>
+        <translation>아직 설정을 저장한 모드가 없어요. 대부분 게임을 처음 실행할 때 저장해요.</translation>
+    </message>
+    <message>
+        <source>Everything is as it came.</source>
+        <translation>모두 처음 그대로예요.</translation>
+    </message>
+    <message>
+        <source>This mod has no settings file. It may make one the next time the game runs.</source>
+        <translation>이 모드에는 설정 파일이 없어요. 다음에 게임을 실행할 때 만들 수도 있어요.</translation>
+    </message>
+    <message>
+        <source>There are more. Search for something closer to see them.</source>
+        <translation>더 있어요. 더 자세히 검색하면 볼 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Open the file of %1</source>
+        <translation>%1의 파일 열기</translation>
+    </message>
+    <message>
+        <source>Several, with commas between them</source>
+        <translation>여러 개는 쉼표로 구분</translation>
+    </message>
+</context>
+<context>
+    <name>ModConfig</name>
+    <message>
+        <source>The file could not be read.</source>
+        <translation>파일을 읽지 못했어요.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because the copy to go back to could not be made.</source>
+        <translation>되돌릴 사본을 만들지 못해서 아무것도 바꾸지 않았어요.</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>파일을 쓰지 못했어요.</translation>
+    </message>
+    <message>
+        <source>This has to be from %1 to %2.</source>
+        <translation>%1에서 %2 사이여야 해요.</translation>
+    </message>
+    <message>
+        <source>It cannot be less than %1.</source>
+        <translation>%1보다 작을 수 없어요.</translation>
+    </message>
+    <message>
+        <source>It cannot be more than %1.</source>
+        <translation>%1보다 클 수 없어요.</translation>
+    </message>
+    <message>
+        <source>It can only be true or false.</source>
+        <translation>true 또는 false만 쓸 수 있어요.</translation>
+    </message>
+    <message>
+        <source>It has to be a whole number.</source>
+        <translation>정수여야 해요.</translation>
+    </message>
+    <message>
+        <source>It has to be a number.</source>
+        <translation>숫자여야 해요.</translation>
+    </message>
+    <message>
+        <source>It has to fit on one line.</source>
+        <translation>한 줄이어야 해요.</translation>
+    </message>
+    <message>
+        <source>This one can only be changed in the file itself.</source>
+        <translation>이 설정은 파일에서만 바꿀 수 있어요.</translation>
+    </message>
+    <message>
+        <source>This setting is no longer in the file.</source>
+        <translation>이 설정은 더 이상 파일에 없어요.</translation>
+    </message>
+    <message>
+        <source>The file is no longer there.</source>
+        <translation>파일이 더 이상 없어요.</translation>
+    </message>
+    <message>
+        <source>The file has changed since, so it was left as it is.</source>
+        <translation>그사이 파일이 바뀌어서 그대로 두었어요.</translation>
+    </message>
+</context>
+<context>
+    <name>ModSettingsPage</name>
+    <message>
+        <source>On</source>
+        <translation>켜짐</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>꺼짐</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>모드</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>값</translation>
+    </message>
+    <message>
+        <source>Search all mods...</source>
+        <translation>모든 모드 검색...</translation>
+    </message>
+    <message>
+        <source>&amp;Changed only</source>
+        <translation>바꾼 것만(&amp;C)</translation>
+    </message>
+    <message>
+        <source>Setting</source>
+        <translation>설정</translation>
+    </message>
+    <message>
+        <source>&amp;Reset</source>
+        <translation>초기화(&amp;R)</translation>
+    </message>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>실행 취소(&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Open File</source>
+        <translation>파일 열기(&amp;O)</translation>
+    </message>
+    <message>
+        <source>The game is running. Mod settings can be changed once it is closed, because many mods write theirs then.</source>
+        <translation>게임이 실행 중이에요. 많은 모드가 닫힐 때 설정을 저장하므로 게임을 닫은 뒤에 바꿀 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Reading...</source>
+        <translation>읽는 중...</translation>
+    </message>
+    <message>
+        <source>There are no settings yet. Mods write their files when the game is started for the first time.</source>
+        <translation>아직 설정이 없어요. 모드는 게임을 처음 시작할 때 파일을 만들어요.</translation>
+    </message>
+    <message>
+        <source>Nothing was found.</source>
+        <translation>찾은 것이 없어요.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed.</source>
+        <translation>바뀐 것이 없어요.</translation>
+    </message>
+    <message>
+        <source>This mod has no settings.</source>
+        <translation>이 모드에는 설정이 없어요.</translation>
+    </message>
+    <message>
+        <source>Only the first results are shown.</source>
+        <translation>처음 결과만 표시돼요.</translation>
+    </message>
+    <message>
+        <source>From %1 to %2.</source>
+        <translation>%1에서 %2까지.</translation>
+    </message>
+    <message>
+        <source>Mod Settings</source>
+        <translation>모드 설정</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ModSettingRows</name>
+    <message>
+        <source>empty</source>
+        <translation>비어 있음</translation>
+    </message>
+    <message>
+        <source>Back to the default: %1</source>
+        <translation>기본값으로 되돌리기: %1</translation>
+    </message>
+    <message>
+        <source>World %1</source>
+        <translation>세계 %1</translation>
+    </message>
+    <message>
+        <source>This file can only be changed in an editor.</source>
+        <translation>이 파일은 편집기에서만 바꿀 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Back to what the pack has: %1</source>
+        <translation>팩의 값으로 되돌리기: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceModSettings</name>
+    <message>
+        <source>Close the game first. Many mods write their settings when it closes.</source>
+        <translation>먼저 게임을 닫으세요. 많은 모드가 게임이 닫힐 때 설정을 저장해요.</translation>
+    </message>
+    <message>
+        <source>This setting is no longer there.</source>
+        <translation>이 설정은 더 이상 없어요.</translation>
+    </message>
+    <message>
+        <source>The game started first, so the last change was not saved.</source>
+        <translation>게임이 먼저 시작되어 마지막 변경이 저장되지 않았어요.</translation>
     </message>
 </context>
 </TS>

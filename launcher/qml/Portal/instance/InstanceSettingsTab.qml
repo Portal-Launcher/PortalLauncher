@@ -913,6 +913,22 @@ Item {
                     }
                 }
                 InstanceSettingRow {
+                    objectName: "modSettingsRow"
+                    visible: tab.inst !== null && tab.inst.loader.length > 0 && tab.inst.loader !== "Vanilla"
+                    title: qsTr("Mod settings")
+                    detail: qsTr("The settings of every mod in one place, changed here without starting the game.")
+
+                    Button {
+                        objectName: "openModSettings"
+                        text: qsTr("Edit")
+                        onClicked: {
+                            modSettingsDialog.active = true
+                            modSettingsDialog.item.show(tab.inst.name)
+                        }
+                        Accessible.name: qsTr("Edit the settings of the mods")
+                    }
+                }
+                InstanceSettingRow {
                     key: "closeWhenGameStarts"
                     kind: "toggle"
                     title: qsTr("Close Portal when this game starts")
@@ -1680,6 +1696,14 @@ Item {
         active: false
         sourceComponent: InstanceOptionsDialog {
             options: tab.options
+        }
+    }
+
+    Loader {
+        id: modSettingsDialog
+        active: false
+        sourceComponent: InstanceModSettingsDialog {
+            settings: tab.host.detail.modSettings
         }
     }
 

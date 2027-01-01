@@ -212,9 +212,9 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
         if (m_creating)
             m_createdId = id;
     });
-    connect(list, &InstanceList::settingsKept, this, [this, list](const QString& id, const QString& folder) {
+    connect(list, &InstanceList::settingsKept, this, [this, list](const QString& id, const QString& folder, int carried) {
         if (const BaseInstance* instance = list->getInstanceById(id))
-            emit settingsKept(instance->name(), folder);
+            emit settingsKept(instance->name(), folder, carried);
     });
     m_packArt = new PackArt(store, this);
     connect(m_packArt, &PackArt::answered, this, [this](const QString& type, const QString& project) {

@@ -16,6 +16,7 @@ Item {
 
     property var item: null              // InstanceContentItem
     property var content: null           // InstanceContent, for the details
+    property var modSettings: null       // InstanceModSettings, for the details
     property bool selected: false
     property bool selecting: false       // something is selected, so checkboxes stay up
     property bool current: false         // keyboard cursor
@@ -36,6 +37,7 @@ Item {
     signal expandRequested()
     signal jumpRequested(string fileId)
     signal versionRequested()
+    signal settingsRequested()
     signal removeRequested()
     signal detailsWalked(Item to)
     signal detailsLeft(bool down)
@@ -565,6 +567,8 @@ Item {
             item.jumpRequested.connect(row.jumpRequested)
             item.updateRequested.connect(row.updateRequested)
             item.versionRequested.connect(row.versionRequested)
+            item.settingsRequested.connect(row.settingsRequested)
+            item.modSettings = Qt.binding(() => row.modSettings)
             item.switched.connect(row.switched)
             item.removeRequested.connect(row.removeRequested)
             item.walked.connect(row.detailsWalked)

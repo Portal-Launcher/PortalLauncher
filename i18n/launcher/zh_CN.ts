@@ -2771,6 +2771,20 @@ On a direct connection each of you can see the other&apos;s internet address, th
         <source>That didn&apos;t work</source>
         <translation>出了点问题</translation>
     </message>
+    <message>
+        <source>Your older settings for %1 are kept</source>
+        <translation>已保留你之前的 %1 设置</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>你在 %1 中更改的 %Ln 项设置已保留</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files as they were before the update are in %1.</source>
+        <translation>更新前的文件位于 %1。</translation>
+    </message>
 </context>
 <context>
     <name>ColorSwatch</name>
@@ -5060,6 +5074,22 @@ Are you sure?</source>
     <message>
         <source>Project page on CurseForge</source>
         <translation>CurseForge 上的项目页面</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so the game will not start yet.</source>
+        <translation>%1 需要 %2 %3，因此游戏还无法启动。</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so the game will not start yet.</source>
+        <translation>%1 无法与你现有的 %2 一起使用，因此游戏还无法启动。</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so %4 %5 was chosen.</source>
+        <translation>%1 需要 %2 %3，因此选择了 %4 %5。</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
+        <translation>%1 无法与你现有的 %2 一起使用，因此选择了 %3 %4。</translation>
     </message>
 </context>
 <context>
@@ -17666,6 +17696,10 @@ What would you like to do with %2?</source>
             <numerusform>%Ln 个 Mod 需要它</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Settings</source>
+        <translation>设置</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentOffer</name>
@@ -18713,6 +18747,10 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>已跳过 %Ln 个</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Change its settings</source>
+        <translation>更改其设置</translation>
     </message>
 </context>
 <context>
@@ -22197,6 +22235,18 @@ Pack update available: %1</source>
     <message>
         <source>Add component</source>
         <translation>添加组件</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Mod 设置</translation>
+    </message>
+    <message>
+        <source>The settings of every mod in one place, changed here without starting the game.</source>
+        <translation>所有 Mod 的设置集中在一处，无需启动游戏即可更改。</translation>
+    </message>
+    <message>
+        <source>Edit the settings of the mods</source>
+        <translation>编辑 Mod 的设置</translation>
     </message>
 </context>
 <context>
@@ -26408,6 +26458,16 @@ Reason:
     <message>
         <source>Delete</source>
         <translation>删除</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>你在 %1 中更改的 %Ln 项设置已保留</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The update brought new files. The old ones are kept too.</source>
+        <translation>更新带来了新文件。旧文件也已保留。</translation>
     </message>
 </context>
 <context>
@@ -34837,6 +34897,18 @@ Are you sure?</source>
         <source>All worlds</source>
         <translation>所有世界</translation>
     </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>没有找到更新的整合包版本。</translation>
+    </message>
+    <message>
+        <source>The game won&apos;t start with %1 yet</source>
+        <translation>装有 %1 时游戏还无法启动</translation>
+    </message>
+    <message>
+        <source>Checking what fits</source>
+        <translation>正在检查适用的版本</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -37376,6 +37448,14 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln 个文件缺失或损坏，已重新下载。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This folder is not there right now</source>
+        <translation>目前找不到这个文件夹</translation>
+    </message>
+    <message>
+        <source>Another instance is being created. Try again when it is done.</source>
+        <translation>正在创建另一个实例。完成后再试。</translation>
     </message>
 </context>
 <context>
@@ -67699,6 +67779,263 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1, %2</source>
         <translation>%1，%2</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceModSettingsDialog</name>
+    <message>
+        <source>The setting was not saved</source>
+        <translation>设置没有保存</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation>已更改</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Mods</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>No settings match your search.</source>
+        <translation>没有与搜索匹配的设置。</translation>
+    </message>
+    <message>
+        <source>Open the file</source>
+        <translation>打开文件</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>空</translation>
+    </message>
+    <message>
+        <source>Undo last change</source>
+        <translation>撤销上次更改</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>完成</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Mod 设置</translation>
+    </message>
+    <message>
+        <source>Search the settings of all mods</source>
+        <translation>搜索所有 Mod 的设置</translation>
+    </message>
+    <message>
+        <source>Close the game to change these. Many mods write their settings when it closes.</source>
+        <translation>关闭游戏后才能更改。许多 Mod 会在游戏关闭时写入设置。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changed</source>
+        <translation>
+            <numerusform>%Ln 项已更改</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod has saved any settings yet. Most do the first time the game runs.</source>
+        <translation>还没有 Mod 保存过设置。大多数会在首次运行游戏时保存。</translation>
+    </message>
+    <message>
+        <source>Everything is as it came.</source>
+        <translation>一切都保持原样。</translation>
+    </message>
+    <message>
+        <source>This mod has no settings file. It may make one the next time the game runs.</source>
+        <translation>此 Mod 没有设置文件。下次运行游戏时可能会生成。</translation>
+    </message>
+    <message>
+        <source>There are more. Search for something closer to see them.</source>
+        <translation>还有更多。请缩小搜索范围以查看。</translation>
+    </message>
+    <message>
+        <source>Open the file of %1</source>
+        <translation>打开 %1 的文件</translation>
+    </message>
+    <message>
+        <source>Several, with commas between them</source>
+        <translation>多个，用逗号分隔</translation>
+    </message>
+</context>
+<context>
+    <name>ModConfig</name>
+    <message>
+        <source>The file could not be read.</source>
+        <translation>无法读取文件。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because the copy to go back to could not be made.</source>
+        <translation>未做任何更改，因为无法创建用于还原的副本。</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>无法写入文件。</translation>
+    </message>
+    <message>
+        <source>This has to be from %1 to %2.</source>
+        <translation>必须在 %1 到 %2 之间。</translation>
+    </message>
+    <message>
+        <source>It cannot be less than %1.</source>
+        <translation>不能小于 %1。</translation>
+    </message>
+    <message>
+        <source>It cannot be more than %1.</source>
+        <translation>不能大于 %1。</translation>
+    </message>
+    <message>
+        <source>It can only be true or false.</source>
+        <translation>只能是 true 或 false。</translation>
+    </message>
+    <message>
+        <source>It has to be a whole number.</source>
+        <translation>必须是整数。</translation>
+    </message>
+    <message>
+        <source>It has to be a number.</source>
+        <translation>必须是数字。</translation>
+    </message>
+    <message>
+        <source>It has to fit on one line.</source>
+        <translation>必须在一行之内。</translation>
+    </message>
+    <message>
+        <source>This one can only be changed in the file itself.</source>
+        <translation>此项只能在文件中更改。</translation>
+    </message>
+    <message>
+        <source>This setting is no longer in the file.</source>
+        <translation>文件中已没有此设置。</translation>
+    </message>
+    <message>
+        <source>The file is no longer there.</source>
+        <translation>文件已不存在。</translation>
+    </message>
+    <message>
+        <source>The file has changed since, so it was left as it is.</source>
+        <translation>文件已被更改，因此保持原样。</translation>
+    </message>
+</context>
+<context>
+    <name>ModSettingsPage</name>
+    <message>
+        <source>On</source>
+        <translation>开</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>关</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>值</translation>
+    </message>
+    <message>
+        <source>Search all mods...</source>
+        <translation>搜索所有 Mod...</translation>
+    </message>
+    <message>
+        <source>&amp;Changed only</source>
+        <translation>仅已更改(&amp;C)</translation>
+    </message>
+    <message>
+        <source>Setting</source>
+        <translation>设置</translation>
+    </message>
+    <message>
+        <source>&amp;Reset</source>
+        <translation>重置(&amp;R)</translation>
+    </message>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>撤销(&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Open File</source>
+        <translation>打开文件(&amp;O)</translation>
+    </message>
+    <message>
+        <source>The game is running. Mod settings can be changed once it is closed, because many mods write theirs then.</source>
+        <translation>游戏正在运行。关闭后才能更改 Mod 设置，因为许多 Mod 会在那时写入设置。</translation>
+    </message>
+    <message>
+        <source>Reading...</source>
+        <translation>正在读取...</translation>
+    </message>
+    <message>
+        <source>There are no settings yet. Mods write their files when the game is started for the first time.</source>
+        <translation>还没有设置。Mod 会在首次启动游戏时写入文件。</translation>
+    </message>
+    <message>
+        <source>Nothing was found.</source>
+        <translation>未找到任何内容。</translation>
+    </message>
+    <message>
+        <source>Nothing was changed.</source>
+        <translation>未作任何更改。</translation>
+    </message>
+    <message>
+        <source>This mod has no settings.</source>
+        <translation>此 Mod 没有设置。</translation>
+    </message>
+    <message>
+        <source>Only the first results are shown.</source>
+        <translation>仅显示前面的结果。</translation>
+    </message>
+    <message>
+        <source>From %1 to %2.</source>
+        <translation>从 %1 到 %2。</translation>
+    </message>
+    <message>
+        <source>Mod Settings</source>
+        <translation>Mod 设置</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ModSettingRows</name>
+    <message>
+        <source>empty</source>
+        <translation>空</translation>
+    </message>
+    <message>
+        <source>Back to the default: %1</source>
+        <translation>恢复默认：%1</translation>
+    </message>
+    <message>
+        <source>World %1</source>
+        <translation>世界 %1</translation>
+    </message>
+    <message>
+        <source>This file can only be changed in an editor.</source>
+        <translation>此文件只能在编辑器中更改。</translation>
+    </message>
+    <message>
+        <source>Back to what the pack has: %1</source>
+        <translation>恢复为整合包的值：%1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceModSettings</name>
+    <message>
+        <source>Close the game first. Many mods write their settings when it closes.</source>
+        <translation>请先关闭游戏。许多 Mod 会在游戏关闭时写入设置。</translation>
+    </message>
+    <message>
+        <source>This setting is no longer there.</source>
+        <translation>此设置已不存在。</translation>
+    </message>
+    <message>
+        <source>The game started first, so the last change was not saved.</source>
+        <translation>游戏已先启动，因此上一次更改未保存。</translation>
     </message>
 </context>
 </TS>

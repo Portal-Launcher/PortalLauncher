@@ -1980,12 +1980,16 @@ void InstanceList::placeUpdate(const QString& staged,
         QMetaObject::invokeMethod(qApp, [progress, now, total] { progress(now, total); }, Qt::QueuedConnection);
     };
 
-    // Why not, and where the player's own settings went.
-    using Placed = std::pair<QString, QString>;
+    // Why not, where the player's own settings went, and how many of them are in the new files.
+    struct Placed {
+        QString why;
+        QString kept;
+        int carried = 0;
+    };
     auto* swapping = new QFutureWatcher<Placed>(this);
     connect(swapping, &QFutureWatcher<Placed>::finished, this, [this, swapping, id, root, done] {
         swapping->deleteLater();
-        const auto [why, kept] = swapping->result();
+        const auto [why, kept, carried] = swapping->result();
         // Looked up again: it may have left the list meanwhile, and is then finished when it is loaded the next time.
         auto* now = getInstanceById(id);
         if (now && now->instanceRoot() == root)
@@ -1994,7 +1998,7 @@ void InstanceList::placeUpdate(const QString& staged,
 
         // The old files are deleted beside the window, and the folder is nobody else's until that is through.
         auto* clearing = new QFutureWatcher<void>(this);
-        connect(clearing, &QFutureWatcher<void>::finished, this, [this, clearing, id, root, why = why, kept = kept, done] {
+        connect(clearing, &QFutureWatcher<void>::finished, this, [this, clearing, id, root, why = why, kept = kept, carried = carried, done] {
             clearing->deleteLater();
             FolderSwap::release(root);
             if (why.isEmpty()) {
@@ -2003,7 +2007,7 @@ void InstanceList::placeUpdate(const QString& staged,
             }
             done(why);
             if (!kept.isEmpty())
-                emit settingsKept(id, kept);
+                emit settingsKept(id, kept, carried);
         });
         clearing->setFuture(QtConcurrent::run([settled, root] {
             if (settled)
@@ -2020,19 +2024,20 @@ void InstanceList::placeUpdate(const QString& staged,
         const PlayersFiles::Decision players = PlayersFiles::decide(plan.live, plan.staged, game, plan.gone);
         const std::optional<QString> kept = players.keepOld.isEmpty() ? std::optional<QString>(QString()) : PlayersFiles::keep(plan.live, players.keepOld);
         if (!kept) {
-            placed.first = tr("The settings you changed could not be copied somewhere safe first.");
+            placed.why = tr("The settings you changed could not be copied somewhere safe first.");
         } else {
             FolderSwap::Plan whole = plan;
             whole.gone.removeIf([&players](const QString& path) { return players.stays.contains(QDir::cleanPath(path)); });
             whole.leaveOut = [&plan, &players](const QString& path) { return players.stays.contains(path) || plan.leaveOut(path); };
-            placed.first = FolderSwap::swap(whole);
-            if (placed.first.isEmpty())
-                placed.second = *kept;
+            placed.why = FolderSwap::swap(whole);
+            placed.carried = players.carried;
+            if (placed.why.isEmpty())
+                placed.kept = *kept;
             else if (!kept->isEmpty())
                 QDir(*kept).removeRecursively();
         }
         if (sync)
-            sync->afterUpdate(facts, placed.first.isEmpty());
+            sync->afterUpdate(facts, placed.why.isEmpty());
         return placed;
     }));
 }

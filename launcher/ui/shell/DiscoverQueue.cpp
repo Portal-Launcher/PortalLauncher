@@ -36,7 +36,9 @@
 #include "QueueLeft.h"
 #include "ShellLibrary.h"
 #include "UpdatesBackend.h"
+#include "PlayMods.h"
 #include "discover/DiscoverFetch.h"
+#include "discover/FittingBuild.h"
 #include "icons/IconList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/FolderSwap.h"
@@ -193,6 +195,10 @@ struct Discover::Run {
     bool noLoader = false;
     // Settings say that Portal does not install what a mod needs: it is named, and left to the player.
     bool needsLeft = false;
+    // The jars have been asked whether they start beside what is there, and where that changed the choice, why.
+    bool fitted = false;
+    QStringList fitNotes;
+    bool willNotStart = false;
 };
 
 // ---- the list ----
@@ -751,6 +757,9 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
             lines.append(worldless);
         detail = lines.join(QLatin1Char(' '));
     }
+    if (run && run->many.isEmpty() && !run->fitNotes.isEmpty())
+        // First, because a message that is not pointed at shows two lines.
+        detail = run->fitNotes.join(QLatin1Char(' ')) + QLatin1Char(' ') + detail + (detail.endsWith(QLatin1Char('.')) ? QString() : QStringLiteral("."));
     if (run && !run->many.isEmpty()) {
         // Many in one go: what went in, what came with them, and what did not, in one message.
         int added = 0;
@@ -777,12 +786,16 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         if (!run->betas.isEmpty())
             lines.append(run->betas.size() == 1 ? tr("%1 is a beta, the only build there is.").arg(run->betas.constFirst())
                                                 : tr("%1 are betas, the only builds there are.").arg(run->betas.join(QStringLiteral(", "))));
+        lines += run->fitNotes;
         if (!missing.isEmpty())
             lines.append(needsLeft ? tr("Some of them also need %1. Your settings leave that to you.").arg(missing)
                                    : tr("Some of them also need %1, which has nothing that fits this instance.").arg(missing));
         detail = lines.join(QLatin1Char(' '));
     }
-    const QString tone = missing.isEmpty() && worldless.isEmpty() ? QStringLiteral("success") : QStringLiteral("warning");
+    const bool willNotStart = run && run->willNotStart;
+    if (willNotStart && run->many.isEmpty())
+        title = tr("The game won't start with %1 yet").arg(job->title());
+    const QString tone = missing.isEmpty() && worldless.isEmpty() && !willNotStart ? QStringLiteral("success") : QStringLiteral("warning");
     const bool made = job->type() == QLatin1String("modpack") && job->kind() == QLatin1String("install") && !job->instanceId().isEmpty();
     if (made && QDateTime::currentMSecsSinceEpoch() - job->askedAt() >= NoticeCentre::LONG_WORK_MS) {
         NoticeCentre::settle(job->noticeKey());
@@ -796,7 +809,7 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         n.weight = Notices::Weight::Now;
         n.title = title;
         n.detail = detail;
-        n.icon = missing.isEmpty() ? QStringLiteral("package-check") : QStringLiteral("triangle-alert");
+        n.icon = missing.isEmpty() && !willNotStart ? QStringLiteral("package-check") : QStringLiteral("triangle-alert");
         n.image = job->icon().toString();
         n.button = tr("Open instance");
         n.page = QStringLiteral("instance");
@@ -850,6 +863,9 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
     run->backedUp = false;
     run->wake.clear();
     run->noLoader = false;
+    run->fitted = false;
+    run->fitNotes.clear();
+    run->willNotStart = false;
     run->needsLeft = APPLICATION->settings()->get("ModDependenciesDisabled").toBool();
     job->setMissing({});
     job->setStage(tr("Resolving"));
@@ -1016,6 +1032,15 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             return;
         }
         resolved.version = versions.at(at);
+        // A build somebody chose is not exchanged for another. A release only makes way for a release.
+        if (versionId.isEmpty() && type == QLatin1String("mod")) {
+            const QString channel = rows.at(at).toMap().value(QStringLiteral("channel")).toString();
+            for (int i = at + 1; i < rows.size() && resolved.older.size() < 12; i++) {
+                const QVariantMap row = rows.at(i).toMap();
+                if (Discovery::rowFits(type, row, target) && (channel != QLatin1String("release") || row.value(QStringLiteral("channel")).toString() == channel))
+                    resolved.older.append(versions.at(i));
+            }
+        }
         if (type == QLatin1String("datapack") && !resolved.version.packed.downloadUrl.isEmpty())
             resolved.version.indexed = resolved.version.packed;
         withPack(resolved);
@@ -1281,6 +1306,81 @@ void Discover::nameNeeds(const std::shared_ptr<Run>& run, const Resolved& from, 
     });
 }
 
+// Asks the jars themselves whether they start beside the mods that are there, and takes an older build where the newest
+// does not. True while that is under way; resolveSettled is then called again.
+bool Discover::fitFirst(const std::shared_ptr<Run>& run)
+{
+    const InstanceItem* item = m_library->itemFor(run->instanceId);
+    MinecraftInstance* instance = item ? item->instance() : nullptr;
+    if (run->fitted || !instance)
+        return false;
+    run->fitted = true;
+    const ::Runtime::LoaderFacts facts = gameFactsOf(item);
+    if (facts.loader == ::Runtime::Loader::Vanilla)
+        return false;
+    QList<Discovery::JarPart> parts;
+    QList<int> indexes;
+    for (int i = 0; i < run->parts.size(); i++) {
+        const Resolved& part = run->parts.at(i);
+        if (run->kinds.value(part.key) != QLatin1String("mod"))
+            continue;
+        Discovery::JarPart jar;
+        jar.title = part.title;
+        jar.builds.append(Discovery::jarBuildOf(part.version));
+        jar.dependency = run->many.isEmpty() ? part.key != run->key : !run->many.contains(part.key);
+        const Discovery::Installed* have = installedOf(contentFor(run->instanceId), part.key, run->world);
+        if (have) {
+            jar.replaces = have->fileName;
+            if (jar.replaces.endsWith(QLatin1String(".disabled")))
+                jar.replaces.chop(9);
+        }
+        for (const Discovery::ParsedVersion& older : part.older) {
+            // Going back behind what is there is no update.
+            if (have && older.indexed.fileId.toString() == have->versionId)
+                break;
+            jar.builds.append(Discovery::jarBuildOf(older));
+        }
+        parts.append(jar);
+        indexes.append(i);
+    }
+    if (parts.isEmpty())
+        return false;
+
+    run->job->setStage(tr("Checking what fits"));
+    auto* watcher = new QFutureWatcher<QList<Discovery::JarChoice>>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, run, indexes] {
+        watcher->deleteLater();
+        if (run->cancelled)
+            return;
+        const QList<Discovery::JarChoice> choices = watcher->result();
+        run->pending = 1;
+        QList<Resolved> moved;
+        for (qsizetype i = 0; i < choices.size(); i++) {
+            const Discovery::JarChoice& choice = choices.at(i);
+            if (!choice.note.isEmpty())
+                run->fitNotes.append(choice.note);
+            run->willNotStart = run->willNotStart || choice.stops;
+            if (choice.at == 0)
+                continue;
+            Resolved& part = run->parts[indexes.at(i)];
+            part.version = part.older.at(choice.at - 1);
+            moved.append(part);
+        }
+        // An older build may need something the newest did not.
+        for (const Resolved& part : std::as_const(moved))
+            resolveNeeds(run, part);
+        if (--run->pending == 0)
+            resolveSettled(run);
+    });
+    watcher->setFuture(QtConcurrent::run([parts, facts, run, mods = instance->modsRoot(), game = instance->gameRoot()] {
+        const auto rewritten = ::Runtime::rewrittenMods(game, facts.loader);
+        if (!rewritten)
+            return QList<Discovery::JarChoice>(parts.size());
+        return Discovery::fittingBuilds(parts, ::Runtime::readModFolder(mods), facts, *rewritten, [run](const Discovery::JarBuild& build) { return Discovery::lookAtJar(build, [run] { return run->cancelled; }); });
+    }));
+    return true;
+}
+
 void Discover::resolveSettled(const std::shared_ptr<Run>& run)
 {
     DiscoverJob* job = run->job;
@@ -1294,6 +1394,8 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
             failJob(job, run->failure.isEmpty() ? tr("Nothing to install was found.") : run->failure, run->why);
         return;
     }
+    if (fitFirst(run))
+        return;
     const InstanceItem* target = m_library->itemFor(run->instanceId);
     QStringList also;
     run->steps.clear();

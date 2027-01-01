@@ -2774,6 +2774,20 @@ Dalam sambungan terus, anda berdua boleh melihat alamat internet masing-masing, 
         <source>That didn&apos;t work</source>
         <translation>Tidak berjaya</translation>
     </message>
+    <message>
+        <source>Your older settings for %1 are kept</source>
+        <translation>Tetapan lama anda untuk %1 disimpan</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%Ln tetapan yang anda ubah dalam %1 dikekalkan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files as they were before the update are in %1.</source>
+        <translation>Fail sebelum kemas kini ada dalam %1.</translation>
+    </message>
 </context>
 <context>
     <name>ColorSwatch</name>
@@ -5063,6 +5077,22 @@ Anda pasti?</numerusform>
     <message>
         <source>Project page on CurseForge</source>
         <translation>Halaman projek di CurseForge</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so the game will not start yet.</source>
+        <translation>%1 memerlukan %2 %3, jadi permainan belum boleh bermula.</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so the game will not start yet.</source>
+        <translation>%1 tidak berfungsi dengan %2 anda, jadi permainan belum boleh bermula.</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so %4 %5 was chosen.</source>
+        <translation>%1 memerlukan %2 %3, jadi %4 %5 dipilih.</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
+        <translation>%1 tidak berfungsi dengan %2 anda, jadi %3 %4 dipilih.</translation>
     </message>
 </context>
 <context>
@@ -17669,6 +17699,10 @@ Apa yang anda mahu lakukan dengan %2?</translation>
             <numerusform>Diperlukan oleh %Ln mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Settings</source>
+        <translation>Tetapan</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentOffer</name>
@@ -18716,6 +18750,10 @@ Apa yang anda mahu lakukan dengan %2?</translation>
         <translation>
             <numerusform>%Ln dilangkau</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Change its settings</source>
+        <translation>Ubah tetapannya</translation>
     </message>
 </context>
 <context>
@@ -22200,6 +22238,18 @@ Ada kemas kini pack: %1</translation>
     <message>
         <source>Add component</source>
         <translation>Tambah komponen</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Tetapan mod</translation>
+    </message>
+    <message>
+        <source>The settings of every mod in one place, changed here without starting the game.</source>
+        <translation>Tetapan semua mod di satu tempat, diubah tanpa memulakan permainan.</translation>
+    </message>
+    <message>
+        <source>Edit the settings of the mods</source>
+        <translation>Edit tetapan mod</translation>
     </message>
 </context>
 <context>
@@ -26411,6 +26461,16 @@ Sebab:
     <message>
         <source>Delete</source>
         <translation>Padam</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%Ln tetapan yang anda ubah dalam %1 dikekalkan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The update brought new files. The old ones are kept too.</source>
+        <translation>Kemas kini membawa fail baharu. Yang lama juga disimpan.</translation>
     </message>
 </context>
 <context>
@@ -34840,6 +34900,18 @@ Teruskan?</translation>
         <source>All worlds</source>
         <translation>Semua dunia</translation>
     </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>Tiada versi pack yang lebih baharu ditemui.</translation>
+    </message>
+    <message>
+        <source>The game won&apos;t start with %1 yet</source>
+        <translation>Permainan belum boleh bermula dengan %1</translation>
+    </message>
+    <message>
+        <source>Checking what fits</source>
+        <translation>Menyemak versi yang sesuai</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -37379,6 +37451,14 @@ Teruskan?</translation>
         <translation>
             <numerusform>%Ln fail yang hilang atau rosak sudah dimuat turun semula.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This folder is not there right now</source>
+        <translation>Folder ini tiada buat masa ini</translation>
+    </message>
+    <message>
+        <source>Another instance is being created. Try again when it is done.</source>
+        <translation>Satu lagi instance sedang dibuat. Cuba lagi apabila sudah selesai.</translation>
     </message>
 </context>
 <context>
@@ -67703,6 +67783,263 @@ Sediakan akaun anda mengikut %1.</translation>
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceModSettingsDialog</name>
+    <message>
+        <source>The setting was not saved</source>
+        <translation>Tetapan tidak disimpan</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation>Diubah</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Mods</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>No settings match your search.</source>
+        <translation>Tiada tetapan sepadan dengan carian anda.</translation>
+    </message>
+    <message>
+        <source>Open the file</source>
+        <translation>Buka fail</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>Kosong</translation>
+    </message>
+    <message>
+        <source>Undo last change</source>
+        <translation>Buat asal perubahan terakhir</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Selesai</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Tetapan mod</translation>
+    </message>
+    <message>
+        <source>Search the settings of all mods</source>
+        <translation>Cari tetapan semua mod</translation>
+    </message>
+    <message>
+        <source>Close the game to change these. Many mods write their settings when it closes.</source>
+        <translation>Tutup permainan untuk mengubahnya. Banyak mod menulis tetapannya semasa permainan ditutup.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changed</source>
+        <translation>
+            <numerusform>%Ln diubah</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod has saved any settings yet. Most do the first time the game runs.</source>
+        <translation>Belum ada mod yang menyimpan tetapan. Kebanyakannya berbuat demikian kali pertama permainan dijalankan.</translation>
+    </message>
+    <message>
+        <source>Everything is as it came.</source>
+        <translation>Semuanya masih seperti asal.</translation>
+    </message>
+    <message>
+        <source>This mod has no settings file. It may make one the next time the game runs.</source>
+        <translation>Mod ini tiada fail tetapan. Ia mungkin membuatnya apabila permainan dijalankan lagi.</translation>
+    </message>
+    <message>
+        <source>There are more. Search for something closer to see them.</source>
+        <translation>Ada lagi. Cari dengan lebih khusus untuk melihatnya.</translation>
+    </message>
+    <message>
+        <source>Open the file of %1</source>
+        <translation>Buka fail %1</translation>
+    </message>
+    <message>
+        <source>Several, with commas between them</source>
+        <translation>Beberapa, dipisahkan dengan koma</translation>
+    </message>
+</context>
+<context>
+    <name>ModConfig</name>
+    <message>
+        <source>The file could not be read.</source>
+        <translation>Fail tidak dapat dibaca.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because the copy to go back to could not be made.</source>
+        <translation>Tiada apa-apa diubah, kerana salinan untuk kembali semula tidak dapat dibuat.</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>Fail tidak dapat ditulis.</translation>
+    </message>
+    <message>
+        <source>This has to be from %1 to %2.</source>
+        <translation>Mesti antara %1 hingga %2.</translation>
+    </message>
+    <message>
+        <source>It cannot be less than %1.</source>
+        <translation>Tidak boleh kurang daripada %1.</translation>
+    </message>
+    <message>
+        <source>It cannot be more than %1.</source>
+        <translation>Tidak boleh lebih daripada %1.</translation>
+    </message>
+    <message>
+        <source>It can only be true or false.</source>
+        <translation>Hanya true atau false dibenarkan.</translation>
+    </message>
+    <message>
+        <source>It has to be a whole number.</source>
+        <translation>Mesti nombor bulat.</translation>
+    </message>
+    <message>
+        <source>It has to be a number.</source>
+        <translation>Mesti nombor.</translation>
+    </message>
+    <message>
+        <source>It has to fit on one line.</source>
+        <translation>Mesti muat dalam satu baris.</translation>
+    </message>
+    <message>
+        <source>This one can only be changed in the file itself.</source>
+        <translation>Yang ini hanya boleh diubah dalam fail itu sendiri.</translation>
+    </message>
+    <message>
+        <source>This setting is no longer in the file.</source>
+        <translation>Tetapan ini tiada lagi dalam fail.</translation>
+    </message>
+    <message>
+        <source>The file is no longer there.</source>
+        <translation>Fail itu sudah tiada.</translation>
+    </message>
+    <message>
+        <source>The file has changed since, so it was left as it is.</source>
+        <translation>Fail telah berubah sejak itu, jadi ia dibiarkan.</translation>
+    </message>
+</context>
+<context>
+    <name>ModSettingsPage</name>
+    <message>
+        <source>On</source>
+        <translation>Hidup</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Mati</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Nilai</translation>
+    </message>
+    <message>
+        <source>Search all mods...</source>
+        <translation>Cari semua mod...</translation>
+    </message>
+    <message>
+        <source>&amp;Changed only</source>
+        <translation>Yang &amp;diubah sahaja</translation>
+    </message>
+    <message>
+        <source>Setting</source>
+        <translation>Tetapan</translation>
+    </message>
+    <message>
+        <source>&amp;Reset</source>
+        <translation>&amp;Tetapkan semula</translation>
+    </message>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>&amp;Buat asal</translation>
+    </message>
+    <message>
+        <source>&amp;Open File</source>
+        <translation>&amp;Buka fail</translation>
+    </message>
+    <message>
+        <source>The game is running. Mod settings can be changed once it is closed, because many mods write theirs then.</source>
+        <translation>Permainan sedang berjalan. Tetapan mod boleh diubah selepas ditutup, kerana banyak mod menulis tetapannya ketika itu.</translation>
+    </message>
+    <message>
+        <source>Reading...</source>
+        <translation>Membaca...</translation>
+    </message>
+    <message>
+        <source>There are no settings yet. Mods write their files when the game is started for the first time.</source>
+        <translation>Belum ada tetapan. Mod menulis failnya apabila permainan dimulakan buat kali pertama.</translation>
+    </message>
+    <message>
+        <source>Nothing was found.</source>
+        <translation>Tiada apa-apa ditemui.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed.</source>
+        <translation>Tiada apa-apa diubah.</translation>
+    </message>
+    <message>
+        <source>This mod has no settings.</source>
+        <translation>Mod ini tiada tetapan.</translation>
+    </message>
+    <message>
+        <source>Only the first results are shown.</source>
+        <translation>Hanya hasil pertama ditunjukkan.</translation>
+    </message>
+    <message>
+        <source>From %1 to %2.</source>
+        <translation>Dari %1 hingga %2.</translation>
+    </message>
+    <message>
+        <source>Mod Settings</source>
+        <translation>Tetapan mod</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ModSettingRows</name>
+    <message>
+        <source>empty</source>
+        <translation>kosong</translation>
+    </message>
+    <message>
+        <source>Back to the default: %1</source>
+        <translation>Kembali kepada lalai: %1</translation>
+    </message>
+    <message>
+        <source>World %1</source>
+        <translation>Dunia %1</translation>
+    </message>
+    <message>
+        <source>This file can only be changed in an editor.</source>
+        <translation>Fail ini hanya boleh diubah dalam editor.</translation>
+    </message>
+    <message>
+        <source>Back to what the pack has: %1</source>
+        <translation>Kembali kepada nilai pek: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceModSettings</name>
+    <message>
+        <source>Close the game first. Many mods write their settings when it closes.</source>
+        <translation>Tutup permainan dahulu. Banyak mod menulis tetapannya semasa permainan ditutup.</translation>
+    </message>
+    <message>
+        <source>This setting is no longer there.</source>
+        <translation>Tetapan ini sudah tiada.</translation>
+    </message>
+    <message>
+        <source>The game started first, so the last change was not saved.</source>
+        <translation>Permainan bermula dahulu, jadi perubahan terakhir tidak disimpan.</translation>
     </message>
 </context>
 </TS>
