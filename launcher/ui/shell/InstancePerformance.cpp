@@ -139,6 +139,10 @@ void InstancePerformance::addRuns(Facts& facts, const QList<PortalSocial::Run>& 
     facts.fps = sum.fps;
     facts.lowFps = sum.lowFps;
     facts.freezes = sum.pauses;
+    if (const auto stood = PortalSocial::stoodIn(runs)) {
+        //: Of the freezes of the last games: "7 of them were in the code of Create."
+        facts.stoodIn = tr("%1 of them were in the code of %2.").arg(stood->times).arg(stood->mod);
+    }
     if (const auto shift = PortalSocial::shiftIn(runs)) {
         // The one came with the other. That it came of it nobody knows.
         const QString text = shift->after < shift->before ? tr("Slower since %1, %2 before. Changed then: %3.") : tr("Faster since %1, %2 before. Changed then: %3.");

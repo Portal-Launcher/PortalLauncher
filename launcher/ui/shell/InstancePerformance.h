@@ -46,6 +46,8 @@ class InstancePerformance : public QObject {
     Q_PROPERTY(int freezes READ freezes NOTIFY changed)
     // "Slower since Tuesday (120 before). New then: Distant Horizons." Empty when there is nothing to compare.
     Q_PROPERTY(QString shift READ shift NOTIFY changed)
+    // "5 of them were in Create's code.", when one mod had many of the freezes; otherwise empty.
+    Q_PROPERTY(QString stoodIn READ stoodIn NOTIFY changed)
     // Why it stands still, when that was measured and a setting may help: { text, from, to } in MB. Empty otherwise.
     Q_PROPERTY(QVariantMap advice READ advice NOTIFY changed)
     // The games that are kept, oldest first: [{ at, fps, lowFps, freezes, minutes, changed }].
@@ -63,6 +65,7 @@ class InstancePerformance : public QObject {
         int lowFps = 0;
         int freezes = 0;
         QString shift;
+        QString stoodIn;
         QVariantMap advice;
         QVariantList runs;
         bool operator==(const Facts&) const = default;
@@ -82,6 +85,7 @@ class InstancePerformance : public QObject {
     int lowFps() const { return m_facts.lowFps; }
     int freezes() const { return m_facts.freezes; }
     QString shift() const { return m_facts.shift; }
+    QString stoodIn() const { return m_facts.stoodIn; }
     QVariantMap advice() const { return m_facts.advice; }
     QVariantList runs() const { return m_facts.runs; }
 

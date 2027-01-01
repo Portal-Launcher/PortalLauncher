@@ -217,7 +217,7 @@ void CrashWatch::read(BaseInstance* instance)
         PortalSocial::RunWith with = played;
         if (!with.isEmpty())
             readOptions(ask.game, with);
-        PortalSocial::RunNotes(ask.root).gather(false, with);
+        PortalSocial::RunNotes(ask.root).gather(false, with, ask.mods);
         QMetaObject::invokeMethod(
             qApp,
             [self, ask, look, done] {

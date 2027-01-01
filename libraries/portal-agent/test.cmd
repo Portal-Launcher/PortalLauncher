@@ -15,7 +15,7 @@ set "ASM=%LIB%\asm-%ASM_VERSION%.jar"
 set "ASM_COMMONS=%LIB%\asm-commons-%ASM_VERSION%.jar"
 set "REPRODUCIBLE=2024-01-01T00:00:00Z"
 
-if not defined PORTAL_BUILD_JDK set "PORTAL_BUILD_JDK=%APPDATA%\PrismLauncher\java\java-runtime-gamma"
+if not defined PORTAL_BUILD_JDK set "PORTAL_BUILD_JDK=%APPDATA%\PortalLauncher\java\java-runtime-delta"
 set "JAVAC=%PORTAL_BUILD_JDK%\bin\javac.exe"
 set "JAVA=%PORTAL_BUILD_JDK%\bin\java.exe"
 set "JAR=%PORTAL_BUILD_JDK%\bin\jar.exe"

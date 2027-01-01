@@ -21,6 +21,7 @@
 #include "worldspace/MapBook.h"
 #include "worldspace/HeavyPlaces.h"
 #include "worldspace/Nbt.h"
+#include "worldspace/WhereLeft.h"
 #include "worldspace/PackTighter.h"
 #include "worldspace/Region.h"
 #include "worldspace/WorldFiles.h"
@@ -762,6 +763,53 @@ class WorldSpaceTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(scan.finished(), 20000);
         QCOMPARE(scan.totals(0).regions, 12);
         QCOMPARE(scan.totals(0).chunks, 12);
+    }
+
+    void remembersWhatYouWereDoing()
+    {
+        Writer w;
+        w.list("Pos", Nbt::Double, 3);
+        for (const double value : { -0.5, 64.0, 200.75 })
+            w.big(value);
+        w.string("Dimension", "minecraft:overworld");
+        w.integer("SelectedItemSlot", 2);
+        w.integer("XpLevel", 31);
+        w.list("Inventory", Nbt::Compound, 4);
+        const auto item = [&w](int slot, const char* id) {
+            w.byte("Slot", slot);
+            w.string("id", id);
+            w.integer("count", 1);
+        };
+        item(20, "minecraft:dirt");
+        w.end();
+        item(3, "create:wrench");
+        w.end();
+        item(2, "minecraft:diamond_pickaxe");
+        w.tag(Nbt::Compound, "components");
+        w.string("minecraft:custom_name", R"({"text":"Digger"})");
+        w.end();
+        w.end();
+        item(0, "minecraft:torch");
+        w.end();
+        w.tag(Nbt::Compound, "respawn");
+        w.string("dimension", "minecraft:the_nether");
+        w.tag(Nbt::IntArray, "pos");
+        w.big<qint32>(3);
+        for (const qint32 value : { 10, 70, -20 })
+            w.big(value);
+        w.end();
+        w.end();
+        const WhereLeft left = whereLeftFrom(w.out);
+        QVERIFY(left.valid);
+        QCOMPARE(left.here, (WhereLeft::Spot{ "minecraft:overworld", -1, 64, 200 }));
+        QCOMPARE(left.bed, (WhereLeft::Spot{ "minecraft:the_nether", 10, 70, -20 }));
+        QVERIFY(left.death.dimension.isEmpty());
+        QCOMPARE(left.held.name, QStringLiteral("Digger"));
+        QCOMPARE(left.bar.size(), 2);
+        QCOMPARE(left.bar.at(0).id, QStringLiteral("minecraft:torch"));
+        QCOMPARE(left.level, 31);
+        // Half a file is nothing at all.
+        QVERIFY(!whereLeftFrom(w.out.first(w.out.size() / 2)).valid);
     }
 
     void knowsWhereYouStood()

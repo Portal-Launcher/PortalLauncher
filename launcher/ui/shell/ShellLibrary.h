@@ -141,6 +141,9 @@ class Library : public ItemSource {
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
     Q_INVOKABLE void stop(QObject* instance);
+    // Lets a running game save and close, waits for updates that wait for that, and starts it again with the same account,
+    // in the same world or on the same server where Minecraft can be started right into it.
+    Q_INVOKABLE void restart(QObject* instance);
     // What a Play button does: starts it, or stops it while it is starting or running. The press that
     // started it, doubled or held down, does not also stop it.
     Q_INVOKABLE void press(QObject* instance);
@@ -287,6 +290,9 @@ class Library : public ItemSource {
     void watchAccounts();
     void refreshPlayBlock();
     void askToStop(InstanceItem* item);
+    void askStillOpen(InstanceItem* item);
+    void stopAnswered(InstanceItem* item, const QString& answer);
+    void closeGame(InstanceItem* item, bool again);
 #ifdef LAUNCHER_UI_DRIVER
     bool realLaunchAllowed(InstanceItem* item, bool offline) const;
 #endif
@@ -368,6 +374,9 @@ class Library : public ItemSource {
     // Presses of Play under way, by instance id, and the questions they have open.
     QHash<QString, QPointer<PlayFlow::PlayRun>> m_runs;
     QHash<QString, QString> m_questions;
+    // Games that were asked to close, and how each was started last, by instance id.
+    QHash<QString, QObject*> m_closing;
+    QHash<QString, QVariantMap> m_playedWith;
     QVariantMap m_playBlock;
     bool askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items);
     // Questions somebody waits on in place (askToTrustFiles), by id, with what to do with the answer.

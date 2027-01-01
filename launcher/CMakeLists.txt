@@ -1930,6 +1930,8 @@ set(LAUNCHER_SOURCES
     portalsocial/HelpNotes.h
     portalsocial/RunNotes.cpp
     portalsocial/RunNotes.h
+    portalsocial/StallNotes.cpp
+    portalsocial/StallNotes.h
     portalsocial/PackState.cpp
     portalsocial/PackState.h
     portalsocial/ShareNotes.cpp
@@ -2005,6 +2007,8 @@ set(LAUNCHER_SOURCES
     playflow/LaunchCheck.h
     playflow/PastedThing.cpp
     playflow/PastedThing.h
+    playflow/GameWindow.cpp
+    playflow/GameWindow.h
     playflow/PlayRun.cpp
     playflow/PlayRun.h
     playflow/ProvedMods.cpp
@@ -2018,6 +2022,7 @@ set(LAUNCHER_SOURCES
     ui/shell/PlayMods.cpp
     ui/shell/PlayMods.h
     ui/shell/ShellPlay.cpp
+    ui/shell/ShellRestart.cpp
 )
 
 if (NOT Apple)
@@ -2163,6 +2168,8 @@ set(LAUNCHER_SOURCES
     worldspace/MapBook.h
     worldspace/Nbt.cpp
     worldspace/Nbt.h
+    worldspace/WhereLeft.cpp
+    worldspace/WhereLeft.h
     worldspace/HeavyPlaces.cpp
     worldspace/HeavyPlaces.h
     worldspace/PackTighter.cpp

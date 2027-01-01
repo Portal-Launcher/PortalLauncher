@@ -18225,6 +18225,10 @@ What would you like to do with %2?</source>
             <numerusform>Обновление %Ln модов</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>Перезапустить игру</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentTab</name>
@@ -18983,6 +18987,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Change its settings</source>
         <translation>Изменить его настройки</translation>
+    </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>Перезапустить игру</translation>
     </message>
 </context>
 <context>
@@ -19799,6 +19807,18 @@ What would you like to do with %2?</source>
     <message>
         <source>Launch settings</source>
         <translation>Настройки запуска</translation>
+    </message>
+    <message>
+        <source>Closing</source>
+        <translation>Закрывается</translation>
+    </message>
+    <message>
+        <source>The game is saving and closing</source>
+        <translation>Игра сохраняется и закрывается</translation>
+    </message>
+    <message>
+        <source>Close or restart the game</source>
+        <translation>Закрыть или перезапустить игру</translation>
     </message>
 </context>
 <context>
@@ -20909,6 +20929,14 @@ Pack update available: %1</source>
             <numerusform>%Ln человека</numerusform>
             <numerusform>%Ln человек</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Посмотреть</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>Где вы остановились</translation>
     </message>
 </context>
 <context>
@@ -22560,6 +22588,10 @@ Pack update available: %1</source>
         <source>Edit the settings of the mods</source>
         <translation>Изменить настройки модов</translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>Перезапустить игру</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -23073,6 +23105,122 @@ Pack update available: %1</source>
         <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
         <translation>%1, %2</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln секунду</numerusform>
+            <numerusform>%Ln секунды</numerusform>
+            <numerusform>%Ln секунд</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 мин</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 ч</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 ч %2 мин</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>сегодня</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>вчера</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>%1</translation>
+    </message>
+    <message>
+        <source>Overworld</source>
+        <translation>Верхний мир</translation>
+    </message>
+    <message>
+        <source>Nether</source>
+        <translation>Незер</translation>
+    </message>
+    <message>
+        <source>The End</source>
+        <translation>Край</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3 (%4)</source>
+        <translation>%1, %2, %3 (%4)</translation>
+    </message>
+    <message>
+        <source>Right beside you</source>
+        <translation>Прямо рядом с вами</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks north</source>
+        <translation>
+            <numerusform>%Ln блок к северу</numerusform>
+            <numerusform>%Ln блока к северу</numerusform>
+            <numerusform>%Ln блоков к северу</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northeast</source>
+        <translation>
+            <numerusform>%Ln блок к северо-востоку</numerusform>
+            <numerusform>%Ln блока к северо-востоку</numerusform>
+            <numerusform>%Ln блоков к северо-востоку</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks east</source>
+        <translation>
+            <numerusform>%Ln блок к востоку</numerusform>
+            <numerusform>%Ln блока к востоку</numerusform>
+            <numerusform>%Ln блоков к востоку</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southeast</source>
+        <translation>
+            <numerusform>%Ln блок к юго-востоку</numerusform>
+            <numerusform>%Ln блока к юго-востоку</numerusform>
+            <numerusform>%Ln блоков к юго-востоку</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks south</source>
+        <translation>
+            <numerusform>%Ln блок к югу</numerusform>
+            <numerusform>%Ln блока к югу</numerusform>
+            <numerusform>%Ln блоков к югу</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southwest</source>
+        <translation>
+            <numerusform>%Ln блок к юго-западу</numerusform>
+            <numerusform>%Ln блока к юго-западу</numerusform>
+            <numerusform>%Ln блоков к юго-западу</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks west</source>
+        <translation>
+            <numerusform>%Ln блок к западу</numerusform>
+            <numerusform>%Ln блока к западу</numerusform>
+            <numerusform>%Ln блоков к западу</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northwest</source>
+        <translation>
+            <numerusform>%Ln блок к северо-западу</numerusform>
+            <numerusform>%Ln блока к северо-западу</numerusform>
+            <numerusform>%Ln блоков к северо-западу</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -23327,6 +23475,46 @@ Pack update available: %1</source>
         <source>Play</source>
         <translation>Играть</translation>
     </message>
+    <message>
+        <source>%1 for %2, with %3</source>
+        <translation>%1, %2 игры, вместе: %3</translation>
+    </message>
+    <message>
+        <source>%1 for %2</source>
+        <translation>%1, %2 игры</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>Где вы остановились</translation>
+    </message>
+    <message>
+        <source>Advancements that time</source>
+        <translation>Достижения в тот раз</translation>
+    </message>
+    <message>
+        <source>You were at</source>
+        <translation>Вы были здесь</translation>
+    </message>
+    <message>
+        <source>Your bed</source>
+        <translation>Ваша кровать</translation>
+    </message>
+    <message>
+        <source>In your hand</source>
+        <translation>В руке</translation>
+    </message>
+    <message>
+        <source>Last death</source>
+        <translation>Последняя смерть</translation>
+    </message>
+    <message>
+        <source>Also in your hotbar</source>
+        <translation>Ещё на панели быстрого доступа</translation>
+    </message>
+    <message>
+        <source>Leave yourself a note for next time</source>
+        <translation>Оставьте себе заметку на следующий раз</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldsTab</name>
@@ -23489,6 +23677,10 @@ Pack update available: %1</source>
             <numerusform>%Ln мира</numerusform>
             <numerusform>%Ln миров</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Карта</translation>
     </message>
 </context>
 <context>
@@ -37552,6 +37744,10 @@ Are you sure?</source>
         <source>There is no backup of this world to restore.</source>
         <translation>У этого мира нет резервной копии для восстановления.</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>Portal::JavaGet</name>
@@ -37984,6 +38180,62 @@ Are you sure?</source>
     <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>Уже создаётся другой экземпляр. Повторите, когда он будет готов.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>Close %1?</source>
+        <translation>Закрыть %1?</translation>
+    </message>
+    <message>
+        <source>Your world is saved first. Restart to come straight back into it.</source>
+        <translation>Сначала ваш мир будет сохранён. После перезапуска вы сразу вернётесь в него.</translation>
+    </message>
+    <message>
+        <source>Your world is saved first.</source>
+        <translation>Сначала ваш мир будет сохранён.</translation>
+    </message>
+    <message>
+        <source>Restart to come straight back to the server.</source>
+        <translation>После перезапуска вы сразу вернётесь на сервер.</translation>
+    </message>
+    <message>
+        <source>The game saves before it closes.</source>
+        <translation>Игра сохранится перед закрытием.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Перезапустить</translation>
+    </message>
+    <message>
+        <source>Close the game</source>
+        <translation>Закрыть игру</translation>
+    </message>
+    <message>
+        <source>%1 is still closing</source>
+        <translation>%1 ещё закрывается</translation>
+    </message>
+    <message>
+        <source>Saving a large world can take a while. If you stop the game now, you may lose anything since your world last saved.</source>
+        <translation>Сохранение большого мира может занять время. Если остановить игру сейчас, можно потерять всё с последнего сохранения.</translation>
+    </message>
+    <message>
+        <source>Keep waiting</source>
+        <translation>Подождать ещё</translation>
+    </message>
+    <message>
+        <source>Stop without saving</source>
+        <translation>Остановить без сохранения</translation>
+    </message>
+    <message>
+        <source>Restarting %1</source>
+        <translation>Перезапуск %1</translation>
+    </message>
+    <message>
+        <source>The game saves and closes first.</source>
+        <translation>Сначала игра сохранится и закроется.</translation>
     </message>
 </context>
 <context>
@@ -68739,6 +68991,10 @@ Please set up your account according to %1.</source>
         <source>Java&apos;s memory cleanup caused most freezes.</source>
         <translation>Большинство зависаний вызвала очистка памяти Java.</translation>
     </message>
+    <message>
+        <source>%1 of them were in the code of %2.</source>
+        <translation>Из них в коде %2: %1.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPaneExperimental</name>
@@ -69024,6 +69280,36 @@ Please set up your account according to %1.</source>
     <message>
         <source>The game started first, so the last change was not saved.</source>
         <translation>Игра запустилась раньше, поэтому последнее изменение не сохранено.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::CrashWatch</name>
+    <message>
+        <source>Minecraft reported: %1.</source>
+        <translation>Minecraft сообщил: %1.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>Fix it and play</source>
+        <translation>Исправить и играть</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::EveningsBackend</name>
+    <message>
+        <source>A server</source>
+        <translation>Сервер</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>Мир друга</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>Мир %1</translation>
     </message>
 </context>
 </TS>

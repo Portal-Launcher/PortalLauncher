@@ -229,6 +229,11 @@ It needs no mod, so it works the same under vanilla, Fabric, Quilt, Forge and Ne
   memory: for how many milliseconds, and the megabytes of heap in use then and allowed at most. Work a collector does
   beside the game ("ZGC Cycles", "G1 Concurrent GC") is not counted. The launcher tells the two kinds of long pauses
   apart by it (`portalsocial/RunNotes`).
+- `# stall MILLIS GAP SAMPLE ...` is written once a picture took 250 ms or longer. The `portal-stalls` thread wakes every
+  40 ms and only looks at the drawing thread when its picture is already 100 ms late, at most 8 times for one picture
+  and for 400 pictures in a game. A sample is the calls, innermost first, with commas between them. When the picture waits
+  for the singleplayer world, the calls are those of "Server thread". A frame limit or a hidden window is left out. The
+  launcher tells from it in whose code the game stood (`portalsocial/StallNotes`).
 - A data line is `MILLIS FRAMES P50 P99 MAX`. `MILLIS` is when the line was written, in milliseconds since the JVM
   started (the clock of the markers); add the header's epoch to get wall clock time. `FRAMES` is the number of swaps in
   that second. `P50`, `P99` and `MAX` are the 50th and 99th percentile (nearest rank) and the largest gap between two

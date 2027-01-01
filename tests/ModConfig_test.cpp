@@ -196,6 +196,23 @@ class ModConfigTest : public QObject {
         }
     }
 
+    void mergeLists()
+    {
+        const auto items = [](const std::optional<Merged>& merged, Syntax syntax) { return merged ? File::parse(merged->bytes, syntax).find("l")->items : QStringList("nothing"); };
+        // Taken out b and put in x; the pack brings d.
+        const auto toml = merge(Syntax::Toml, "l = [\"a\", \"b\", \"c, c\"]\n", "l = [\"a\", \"x\", \"c, c\"]\n", "l = [\n  \"a\",\n  \"b\",\n  \"c, c\",\n  \"#d\"\n]\n");
+        QCOMPARE(items(toml, Syntax::Toml), QStringList({ "a", "x", "c, c", "#d" }));
+        QCOMPARE(toml->kept, 1);
+        QCOMPARE(items(merge(Syntax::Json, R"({"l": ["a"]})", R"({"l": []})", R"({"l": ["a", "b"]})"), Syntax::Json), QStringList({ "b" }));
+        QCOMPARE(items(merge(Syntax::Json, R"({"l": []})", R"({"l": ["m"]})", R"({"l": ["b"]})"), Syntax::Json), QStringList({ "b", "m" }));
+        // A place on the screen is no list of things.
+        QCOMPARE(items(merge(Syntax::Json, R"({"l": [1, 2]})", R"({"l": [5, 2]})", R"({"l": [1, 9]})"), Syntax::Json), QStringList({ "5", "2" }));
+        // One with the author's notes in it stays as the pack has it, and that is said.
+        const auto noted = merge(Syntax::Toml, "l = [\"a\"]\n", "l = [\"a\", \"m\"]\n", "l = [\n  \"a\", # why\n  \"b\"\n]\n");
+        QCOMPARE(noted->given, 1);
+        QVERIFY(noted->bytes.contains("# why"));
+    }
+
     void mergeForge()
     {
         QByteArray mine = kCfg;

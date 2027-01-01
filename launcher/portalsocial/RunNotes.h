@@ -31,6 +31,8 @@ struct Run {
     // Stays on this PC.
     QStringList changed;
     int changes = 0;
+    // The mods whose code the picture stood in, by name, and how often. Stays on this PC.
+    QMap<QString, int> stoodIn;
 
     bool operator==(const Run&) const = default;
 
@@ -59,7 +61,8 @@ class RunNotes {
 
     // Takes in the lines of the last game, which has ended. While one runs its lines are only read, not kept.
     // `with` is what it was played with; without it nothing can be said about what changed before the next one.
-    void gather(bool running, const RunWith& with = {});
+    // `mods` is the folder of its mods, to tell in whose code it froze.
+    void gather(bool running, const RunWith& with = {}, const QString& mods = {});
     QList<Run> runs() const { return m_runs; }  // oldest first
     // What the last game was played with, when that is known.
     RunWith with() const { return m_with; }
@@ -81,6 +84,14 @@ struct RunSum {
     int longestMs = 0;
 };
 RunSum lastRuns(const QList<Run>& runs);
+
+// The mod the last few games froze in again and again, when there is one. `times` of `pauses` freezes were in its code.
+struct RunStood {
+    QString mod;
+    int times = 0;
+    int pauses = 0;
+};
+std::optional<RunStood> stoodIn(const QList<Run>& runs);
 
 // Since when it runs clearly slower or faster, and what changed right then. Only of the last change, with three games of
 // some minutes or more on each side of it and no other change in between. That the one came with the other is all this

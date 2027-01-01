@@ -54,6 +54,18 @@ Dialog {
 
     actions: [
         Button {
+            objectName: "runRestart"
+            visible: runView.job !== null && runView.job.waitingFor === "game" && runView.instance !== null && runView.instance.running
+            enabled: visible && !runView.instance.closing
+            variant: "primary"
+            iconName: "rotate-ccw"
+            text: qsTr("Restart the game")
+            onClicked: {
+                runView.close()
+                Library.restart(runView.instance)
+            }
+        },
+        Button {
             objectName: "runClose"
             variant: runView.live ? "secondary" : "primary"
             text: runView.live ? qsTr("Hide") : qsTr("Done")

@@ -206,3 +206,44 @@ function listed(facts) {
     const both = qsTr("%1, %2")
     return facts.filter(fact => fact.length > 0).reduce((all, fact) => all.length > 0 ? both.replace(/%[12]/g, mark => mark === "%1" ? all : fact) : fact, "")
 }
+
+function dimension(id) {
+    switch (id) {
+    case "minecraft:overworld": return qsTr("Overworld")
+    case "minecraft:the_nether": return qsTr("Nether")
+    case "minecraft:the_end": return qsTr("The End")
+    }
+    // One of a mod: "twilightforest:twilight_forest" is "Twilight forest".
+    const name = String(id).split(":").pop().split("/").pop().replace(/_/g, " ").trim()
+    return name.length > 0 ? name.charAt(0).toUpperCase() + name.slice(1) : String(id)
+}
+
+// "120, 64, -300 in the Nether", the numbers as the game writes them.
+function spot(at) {
+    //: A place in a world: its three coordinates, then the dimension
+    return qsTr("%1, %2, %3 (%4)").arg(at.x).arg(at.y).arg(at.z).arg(dimension(at.dimension))
+}
+
+// From where somebody stands to another place: "240 blocks northeast". In another dimension, or right here, the place alone.
+function way(from, to) {
+    if (!to || to.dimension === undefined)
+        return ""
+    const east = to.x - from.x
+    const south = to.z - from.z
+    const far = Math.round(Math.sqrt(east * east + south * south))
+    if (from.dimension !== to.dimension)
+        return spot(to)
+    if (far < 8)
+        return qsTr("Right beside you")
+    const at = Math.round(Math.atan2(east, -south) / (Math.PI / 4))
+    switch ((at + 8) % 8) {
+    case 0: return qsTr("%Ln blocks north", "", far)
+    case 1: return qsTr("%Ln blocks northeast", "", far)
+    case 2: return qsTr("%Ln blocks east", "", far)
+    case 3: return qsTr("%Ln blocks southeast", "", far)
+    case 4: return qsTr("%Ln blocks south", "", far)
+    case 5: return qsTr("%Ln blocks southwest", "", far)
+    case 6: return qsTr("%Ln blocks west", "", far)
+    default: return qsTr("%Ln blocks northwest", "", far)
+    }
+}

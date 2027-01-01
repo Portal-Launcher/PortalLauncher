@@ -21,6 +21,7 @@ Item {
     }
     readonly property bool launching: launch.starting
     readonly property bool running: launch.running
+    readonly property bool closing: running && instance !== null && instance.closing
     readonly property bool failed: launch.phase === "failed"
     readonly property bool idle: !launching && !running
     readonly property color dark: Theme.alpha(Theme.obsidian, 0.88)
@@ -33,7 +34,7 @@ Item {
     // so nothing moves when the pointer comes over it.
     readonly property real wordWidth: failed ? Math.max(wordMetrics.advanceWidth(qsTr("Try again")), wordMetrics.advanceWidth(qsTr("Didn't start")))
                                              : wordMetrics.advanceWidth(launch.word)
-    readonly property real runningWidth: Math.max(wordMetrics.advanceWidth(qsTr("Playing")), wordMetrics.advanceWidth(qsTr("Stop")) + 23)
+    readonly property real runningWidth: Math.max(wordMetrics.advanceWidth(closing ? qsTr("Closing") : qsTr("Playing")), wordMetrics.advanceWidth(qsTr("Stop")) + 23)
     implicitWidth: launching ? Math.max(250, Math.ceil(wordMetrics.advanceWidth(qsTr("Cancel launch"))) + 96)
                  : running ? Math.max(116, Math.ceil(runningWidth) + 36)
                  : Math.max(launch.blocked ? 204 : 162, Math.ceil(wordWidth) + 27 + 40 + caret.width + 1)
@@ -151,7 +152,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
-                    text: main.hot ? qsTr("Stop") : qsTr("Playing")
+                    text: main.hot ? qsTr("Stop") : launcher.closing ? qsTr("Closing") : qsTr("Playing")
                     role: "title"
                     color: main.hot ? Theme.dangerInk : Theme.onArt
                     anchors.verticalCenter: parent.verticalCenter
@@ -202,7 +203,7 @@ Item {
         }
 
         Tip {
-            text: launcher.running ? qsTr("Stop the game") : launcher.failed ? launcher.launch.sentence : ""
+            text: launcher.closing ? qsTr("The game is saving and closing") : launcher.running ? qsTr("Close or restart the game") : launcher.failed ? launcher.launch.sentence : ""
             shown: main.hot && !main.down
         }
     }

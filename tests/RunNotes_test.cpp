@@ -4,6 +4,7 @@
 #include <QTest>
 
 #include "portalsocial/RunNotes.h"
+#include "portalsocial/StallNotes.h"
 
 using namespace PortalSocial;
 
@@ -151,6 +152,53 @@ class RunNotesTest : public QObject {
         QVERIFY(notes.runs().at(3).changed.isEmpty());
         QCOMPARE(notes.runs().at(4).changes, 1);
         QCOMPARE(notes.with(), first);
+    }
+
+    void theModItFrozeInIsNamed()
+    {
+        const auto jar = [](const QString& file, const QString& id, const QString& name, const QString& package) {
+            ::Runtime::ModFile one;
+            one.fileName = file;
+            ::Runtime::ModSays says;
+            says.id = id;
+            says.name = name;
+            one.says.mods.insert(QStringLiteral("fabric"), { says });
+            one.says.packages.insert(package);
+            return one;
+        };
+        const CrashTrace::Owners owners({ jar(QStringLiteral("waystones.jar"), QStringLiteral("waystones"), QStringLiteral("Waystones"), QStringLiteral("net/blay09/mods/waystones")),
+                                          jar(QStringLiteral("wrapper.jar"), QStringLiteral("wrapper"), QStringLiteral("Wrapper"), QStringLiteral("dev/wrapper")) });
+        const QByteArray mine = "net.minecraft.class_1.a,net.blay09.mods.waystones.Finder.search,net.minecraft.class_310.method_1523";
+        const QByteArray game = "net.minecraft.class_1.a,net.minecraft.class_310.method_1523";
+        const QByteArray around = "net.minecraft.class_1.a,net.minecraft.class_1.b,net.minecraft.class_1.c,net.minecraft.class_1.d,net.minecraft.class_1.e,net.minecraft.class_1.f,"
+                                  "net.minecraft.class_310.wrapOperation$abc000$wrapper$tick";
+        QByteArray text = "# portal-frames 1 jvm-start-epoch-ms=1790000000000\n# marker title-screen 60000\n";
+        text += "# stall 90000 900 " + mine + "\n";  // still loading
+        text += "# world 200000\n# stall 205000 900 " + mine + "\n";
+        text += "# stall 300000 400 " + mine + " " + mine + " " + game + "\n";
+        text += "# stall 310000 400 " + mine + " " + game + "\n";  // no more than half
+        text += "# stall 320000 800 " + mine + "\n# gc 320500 700 3900 4096\n";  // Java's memory
+        text += "# stall 330000 400 " + around + "\n";
+        text += "# stall 340000\n# stall x y z\n";
+        const QList<Stall> stalls = stallsOf(text);
+        QCOMPARE(stalls.size(), 3);
+        QCOMPARE(modIn(stalls.at(0), owners), QStringLiteral("Waystones"));
+        QCOMPARE(modIn(stalls.at(1), owners), QString());
+        QCOMPARE(modIn(stalls.at(2), owners), QString());
+        QCOMPARE(blame(stalls, owners), (QMap<QString, int>{ { QStringLiteral("Waystones"), 1 } }));
+
+        Run run;
+        run.at = 1790000000000;
+        run.measured = 600;
+        run.pauses = 9;
+        run.stoodIn = { { QStringLiteral("Waystones"), 4 }, { QStringLiteral("Wrapper"), 1 } };
+        Run back;
+        QVERIFY(Run::fromJson(run.toJson(), back));
+        QCOMPARE(back, run);
+        QCOMPARE(stoodIn({ run })->mod, QStringLiteral("Waystones"));
+        run.pauses = 20;
+        QVERIFY(!stoodIn({ run }));
+        QVERIFY(!stoodIn({}));
     }
 
     void slowerSinceNeedsGamesOnBothSides()

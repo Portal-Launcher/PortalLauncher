@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "portalsocial/StallNotes.h"
+
 namespace PortalSocial {
 
 namespace {
@@ -29,6 +31,11 @@ constexpr int EnoughGames = 3;
 constexpr int EnoughSeconds = 180;
 // Names of what changed that are kept with a game.
 constexpr int MostNamed = 6;
+// Mods a game froze in that are kept with it.
+constexpr int MostStood = 40;
+// A mod is named for freezes it was in this often at least, and for this share of them: one in so many.
+constexpr int StoodTimes = 3;
+constexpr int StoodShare = 3;
 
 int held(const QJsonValue& value, int most)
 {
@@ -45,7 +52,10 @@ QString notesPath(const QString& instanceRoot)
 
 QJsonObject Run::toJson() const
 {
-    return { { QStringLiteral("at"), static_cast<double>(at) }, { QStringLiteral("measured"), measured }, { QStringLiteral("fps"), fps }, { QStringLiteral("lowFps"), lowFps },
+    QJsonObject stood;
+    for (auto it = stoodIn.cbegin(); it != stoodIn.cend(); ++it)
+        stood.insert(it.key(), it.value());
+    return { { QStringLiteral("stoodIn"), stood }, { QStringLiteral("at"), static_cast<double>(at) }, { QStringLiteral("measured"), measured }, { QStringLiteral("fps"), fps }, { QStringLiteral("lowFps"), lowFps },
              { QStringLiteral("pauses"), pauses }, { QStringLiteral("memoryPauses"), memoryPauses }, { QStringLiteral("longestMs"), longestMs },
              { QStringLiteral("changed"), QJsonArray::fromStringList(changed) }, { QStringLiteral("changes"), changes } };
 }
@@ -71,6 +81,11 @@ bool Run::fromJson(const QJsonObject& json, Run& run)
     run.pauses = held(json.value(QStringLiteral("pauses")), 1000000);
     run.memoryPauses = std::min(run.pauses, held(json.value(QStringLiteral("memoryPauses")), 1000000));
     run.longestMs = held(json.value(QStringLiteral("longestMs")), static_cast<int>(AsleepMs));
+    const QJsonObject stood = json.value(QStringLiteral("stoodIn")).toObject();
+    for (auto it = stood.constBegin(); it != stood.constEnd() && run.stoodIn.size() < MostStood; ++it) {
+        if (const int times = std::min(run.pauses, held(it.value(), 1000000)); times > 0 && !it.key().isEmpty())
+            run.stoodIn.insert(it.key().left(120), times);
+    }
     return true;
 }
 
@@ -178,14 +193,19 @@ void RunNotes::forget(const QString& instanceRoot)
     (void)QFile::remove(framesPath(instanceRoot));
 }
 
-void RunNotes::gather(bool running, const RunWith& with)
+void RunNotes::gather(bool running, const RunWith& with, const QString& mods)
 {
     const QString path = framesPath(m_root);
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
         return;
-    const Run run = file.size() <= MostLines ? runOf(file.readAll()) : Run();
+    const QByteArray lines = file.size() <= MostLines ? file.readAll() : QByteArray();
     file.close();
+    Run run = runOf(lines);
+    if (run.pauses > 0 && !mods.isEmpty()) {
+        if (const QList<Stall> stalls = stallsOf(lines); !stalls.isEmpty())
+            run.stoodIn = blame(stalls, CrashTrace::Owners(::Runtime::readModFolder(mods)));
+    }
     Run checked;
     const bool counts = run.measured > 0 && Run::fromJson(run.toJson(), checked);
     if (counts && std::none_of(m_runs.cbegin(), m_runs.cend(), [&](const Run& one) { return one.at == checked.at; })) {
@@ -245,6 +265,26 @@ RunSum lastRuns(const QList<Run>& runs)
     sum.fps = static_cast<int>(std::lround(fps / seconds));
     sum.lowFps = static_cast<int>(std::lround(low / seconds));
     return sum;
+}
+
+std::optional<RunStood> stoodIn(const QList<Run>& runs)
+{
+    RunStood most;
+    QMap<QString, int> times;
+    for (const Run& run : runs.mid(std::max<qsizetype>(0, runs.size() - kTogether))) {
+        most.pauses += run.pauses;
+        for (auto it = run.stoodIn.cbegin(); it != run.stoodIn.cend(); ++it)
+            times[it.key()] += it.value();
+    }
+    for (auto it = times.cbegin(); it != times.cend(); ++it) {
+        if (it.value() > most.times) {
+            most.mod = it.key();
+            most.times = it.value();
+        }
+    }
+    if (most.times < StoodTimes || most.times * StoodShare < most.pauses)
+        return std::nullopt;
+    return most;
 }
 
 std::optional<RunShift> shiftIn(const QList<Run>& runs)

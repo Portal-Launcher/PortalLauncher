@@ -105,6 +105,12 @@ Item {
         sheet.item.show(world)
     }
 
+    function aboutFolder(folder) {
+        const world = worlds.all.find(w => w.folder === folder)
+        if (world)
+            about(world)
+    }
+
     // The entries are made when the menu opens, because the list of deleted worlds changes.
     function showDeleted(anchor) {
         while (deletedMenu.count > 0)

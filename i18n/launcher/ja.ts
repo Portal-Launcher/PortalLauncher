@@ -18025,6 +18025,10 @@ What would you like to do with %2?</source>
             <numerusform>%Ln個のModをアップデート中</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>ゲームを再起動</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentTab</name>
@@ -18751,6 +18755,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Change its settings</source>
         <translation>このModの設定を変更</translation>
+    </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>ゲームを再起動</translation>
     </message>
 </context>
 <context>
@@ -19549,6 +19557,18 @@ What would you like to do with %2?</source>
     <message>
         <source>Launch settings</source>
         <translation>起動設定</translation>
+    </message>
+    <message>
+        <source>Closing</source>
+        <translation>終了中</translation>
+    </message>
+    <message>
+        <source>The game is saving and closing</source>
+        <translation>ゲームを保存して終了しています</translation>
+    </message>
+    <message>
+        <source>Close or restart the game</source>
+        <translation>ゲームを閉じる、または再起動する</translation>
     </message>
 </context>
 <context>
@@ -20627,6 +20647,14 @@ Pack update available: %1</source>
         <translation>
             <numerusform>%Ln人</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>見てみる</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>前回の続き</translation>
     </message>
 </context>
 <context>
@@ -22248,6 +22276,10 @@ Pack update available: %1</source>
         <source>Edit the settings of the mods</source>
         <translation>Modの設定を編集</translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>ゲームを再起動</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -22755,6 +22787,104 @@ Pack update available: %1</source>
         <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
         <translation>%1、%2</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln秒</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1分</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1時間</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1時間%2分</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>今日</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>昨日</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>%1</translation>
+    </message>
+    <message>
+        <source>Overworld</source>
+        <translation>オーバーワールド</translation>
+    </message>
+    <message>
+        <source>Nether</source>
+        <translation>ネザー</translation>
+    </message>
+    <message>
+        <source>The End</source>
+        <translation>ジ・エンド</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3 (%4)</source>
+        <translation>%1, %2, %3 (%4)</translation>
+    </message>
+    <message>
+        <source>Right beside you</source>
+        <translation>すぐそば</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks north</source>
+        <translation>
+            <numerusform>北へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northeast</source>
+        <translation>
+            <numerusform>北東へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks east</source>
+        <translation>
+            <numerusform>東へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southeast</source>
+        <translation>
+            <numerusform>南東へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks south</source>
+        <translation>
+            <numerusform>南へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southwest</source>
+        <translation>
+            <numerusform>南西へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks west</source>
+        <translation>
+            <numerusform>西へ%Lnブロック</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northwest</source>
+        <translation>
+            <numerusform>北西へ%Lnブロック</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -23001,6 +23131,46 @@ Pack update available: %1</source>
         <source>Play</source>
         <translation>プレイ</translation>
     </message>
+    <message>
+        <source>%1 for %2, with %3</source>
+        <translation>%1、%3と%2プレイ</translation>
+    </message>
+    <message>
+        <source>%1 for %2</source>
+        <translation>%1、%2プレイ</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>前回の続き</translation>
+    </message>
+    <message>
+        <source>Advancements that time</source>
+        <translation>そのときの進捗</translation>
+    </message>
+    <message>
+        <source>You were at</source>
+        <translation>いた場所</translation>
+    </message>
+    <message>
+        <source>Your bed</source>
+        <translation>ベッド</translation>
+    </message>
+    <message>
+        <source>In your hand</source>
+        <translation>手に持っていたもの</translation>
+    </message>
+    <message>
+        <source>Last death</source>
+        <translation>最後に死んだ場所</translation>
+    </message>
+    <message>
+        <source>Also in your hotbar</source>
+        <translation>ホットバーの他のアイテム</translation>
+    </message>
+    <message>
+        <source>Leave yourself a note for next time</source>
+        <translation>次回の自分へのメモ</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldsTab</name>
@@ -23159,6 +23329,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>ワールド%Ln個</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>地図</translation>
     </message>
 </context>
 <context>
@@ -37036,6 +37210,10 @@ Are you sure?</source>
         <source>There is no backup of this world to restore.</source>
         <translation>このワールドには復元できるバックアップがありません。</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1（%2）</translation>
+    </message>
 </context>
 <context>
     <name>Portal::JavaGet</name>
@@ -37456,6 +37634,62 @@ Are you sure?</source>
     <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>別の起動構成を作成中です。終わってからもう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Close %1?</source>
+        <translation>%1を終了しますか？</translation>
+    </message>
+    <message>
+        <source>Your world is saved first. Restart to come straight back into it.</source>
+        <translation>先にワールドが保存されます。再起動すると、そのままワールドに戻ります。</translation>
+    </message>
+    <message>
+        <source>Your world is saved first.</source>
+        <translation>先にワールドが保存されます。</translation>
+    </message>
+    <message>
+        <source>Restart to come straight back to the server.</source>
+        <translation>再起動すると、そのままサーバーに戻ります。</translation>
+    </message>
+    <message>
+        <source>The game saves before it closes.</source>
+        <translation>ゲームは終了前に保存されます。</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>再起動</translation>
+    </message>
+    <message>
+        <source>Close the game</source>
+        <translation>ゲームを終了</translation>
+    </message>
+    <message>
+        <source>%1 is still closing</source>
+        <translation>%1はまだ終了中です</translation>
+    </message>
+    <message>
+        <source>Saving a large world can take a while. If you stop the game now, you may lose anything since your world last saved.</source>
+        <translation>大きなワールドの保存には時間がかかることがあります。今ゲームを止めると、最後の保存以降の内容が失われる場合があります。</translation>
+    </message>
+    <message>
+        <source>Keep waiting</source>
+        <translation>待ち続ける</translation>
+    </message>
+    <message>
+        <source>Stop without saving</source>
+        <translation>保存せずに停止</translation>
+    </message>
+    <message>
+        <source>Restarting %1</source>
+        <translation>%1を再起動しています</translation>
+    </message>
+    <message>
+        <source>The game saves and closes first.</source>
+        <translation>先にゲームを保存して終了します。</translation>
     </message>
 </context>
 <context>
@@ -67765,6 +67999,10 @@ Please set up your account according to %1.</source>
         <source>Java&apos;s memory cleanup caused most freezes.</source>
         <translation>カクつきの多くはJavaのメモリ整理が原因でした。</translation>
     </message>
+    <message>
+        <source>%1 of them were in the code of %2.</source>
+        <translation>そのうち%1回は%2のコードの中でした。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPaneExperimental</name>
@@ -68048,6 +68286,36 @@ Please set up your account according to %1.</source>
     <message>
         <source>The game started first, so the last change was not saved.</source>
         <translation>先にゲームが起動したため、最後の変更は保存されませんでした。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::CrashWatch</name>
+    <message>
+        <source>Minecraft reported: %1.</source>
+        <translation>Minecraftの報告：%1。</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Fix it and play</source>
+        <translation>直してプレイ</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::EveningsBackend</name>
+    <message>
+        <source>A server</source>
+        <translation>サーバー</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>フレンドのワールド</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>%1のワールド</translation>
     </message>
 </context>
 </TS>

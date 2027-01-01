@@ -1579,6 +1579,17 @@ FocusScope {
                 onClicked: tab.showRun()
             }
             Button {
+                objectName: "updatesRestart"
+                readonly property var game: tab.host.instance
+                visible: updates.mode === "running" && updates.job !== null && updates.job.waitingFor === "game" && game !== null && game.running
+                enabled: visible && !game.closing
+                size: "sm"
+                variant: "primary"
+                iconName: "rotate-ccw"
+                text: qsTr("Restart the game")
+                onClicked: Library.restart(game)
+            }
+            Button {
                 objectName: "updatesPause"
                 visible: updates.mode === "running" && updates.job !== null && updates.job.phase === "working" && updates.job.waitingFor.length === 0
                 size: "sm"
