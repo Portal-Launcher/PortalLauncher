@@ -3026,6 +3026,9 @@ MainWindow* Application::showMainWindow(bool minimized)
         reachedOpen();
 
         m_mainWindow->checkInstancePathForProblems();
+        // That may have asked something, and Portal was closed before the answer.
+        if (!m_mainWindow || !m_classicBackend)
+            return m_mainWindow;
         connect(this, &Application::updateAllowedChanged, m_mainWindow, &MainWindow::updatesAllowedChanged);
         connect(m_mainWindow, &MainWindow::isClosing, this, [this] {
             m_mainWindow = nullptr;
