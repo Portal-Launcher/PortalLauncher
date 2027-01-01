@@ -18028,6 +18028,10 @@ Apa yang anda mahu lakukan dengan %2?</translation>
             <numerusform>Mengemas kini %Ln mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>Mulakan semula permainan</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentTab</name>
@@ -18754,6 +18758,10 @@ Apa yang anda mahu lakukan dengan %2?</translation>
     <message>
         <source>Change its settings</source>
         <translation>Ubah tetapannya</translation>
+    </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>Mulakan semula permainan</translation>
     </message>
 </context>
 <context>
@@ -19552,6 +19560,18 @@ Apa yang anda mahu lakukan dengan %2?</translation>
     <message>
         <source>Launch settings</source>
         <translation>Tetapan pelancaran</translation>
+    </message>
+    <message>
+        <source>Closing</source>
+        <translation>Sedang ditutup</translation>
+    </message>
+    <message>
+        <source>The game is saving and closing</source>
+        <translation>Permainan sedang menyimpan dan ditutup</translation>
+    </message>
+    <message>
+        <source>Close or restart the game</source>
+        <translation>Tutup atau mulakan semula permainan</translation>
     </message>
 </context>
 <context>
@@ -20630,6 +20650,14 @@ Ada kemas kini pack: %1</translation>
         <translation>
             <numerusform>%Ln orang</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Lihat dahulu</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>Di mana anda berhenti</translation>
     </message>
 </context>
 <context>
@@ -22251,6 +22279,10 @@ Ada kemas kini pack: %1</translation>
         <source>Edit the settings of the mods</source>
         <translation>Edit tetapan mod</translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>Mulakan semula permainan</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -22758,6 +22790,104 @@ Ada kemas kini pack: %1</translation>
         <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
         <translation>%1, %2</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln saat</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 jam</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 jam %2 min</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>hari ini</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>semalam</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>pada %1</translation>
+    </message>
+    <message>
+        <source>Overworld</source>
+        <translation>Overworld</translation>
+    </message>
+    <message>
+        <source>Nether</source>
+        <translation>Nether</translation>
+    </message>
+    <message>
+        <source>The End</source>
+        <translation>The End</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3 (%4)</source>
+        <translation>%1, %2, %3 (%4)</translation>
+    </message>
+    <message>
+        <source>Right beside you</source>
+        <translation>Betul-betul di sebelah anda</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks north</source>
+        <translation>
+            <numerusform>%Ln blok ke utara</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northeast</source>
+        <translation>
+            <numerusform>%Ln blok ke timur laut</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks east</source>
+        <translation>
+            <numerusform>%Ln blok ke timur</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southeast</source>
+        <translation>
+            <numerusform>%Ln blok ke tenggara</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks south</source>
+        <translation>
+            <numerusform>%Ln blok ke selatan</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southwest</source>
+        <translation>
+            <numerusform>%Ln blok ke barat daya</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks west</source>
+        <translation>
+            <numerusform>%Ln blok ke barat</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northwest</source>
+        <translation>
+            <numerusform>%Ln blok ke barat laut</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -23004,6 +23134,46 @@ Ada kemas kini pack: %1</translation>
         <source>Play</source>
         <translation>Main</translation>
     </message>
+    <message>
+        <source>%1 for %2, with %3</source>
+        <translation>%1 selama %2, bersama %3</translation>
+    </message>
+    <message>
+        <source>%1 for %2</source>
+        <translation>%1 selama %2</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>Di mana anda berhenti</translation>
+    </message>
+    <message>
+        <source>Advancements that time</source>
+        <translation>Kemajuan ketika itu</translation>
+    </message>
+    <message>
+        <source>You were at</source>
+        <translation>Anda berada di</translation>
+    </message>
+    <message>
+        <source>Your bed</source>
+        <translation>Katil anda</translation>
+    </message>
+    <message>
+        <source>In your hand</source>
+        <translation>Dalam tangan anda</translation>
+    </message>
+    <message>
+        <source>Last death</source>
+        <translation>Kematian terakhir</translation>
+    </message>
+    <message>
+        <source>Also in your hotbar</source>
+        <translation>Juga dalam hotbar anda</translation>
+    </message>
+    <message>
+        <source>Leave yourself a note for next time</source>
+        <translation>Tinggalkan nota untuk lain kali</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldsTab</name>
@@ -23162,6 +23332,10 @@ Ada kemas kini pack: %1</translation>
         <translation>
             <numerusform>%Ln dunia</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Peta</translation>
     </message>
 </context>
 <context>
@@ -37039,6 +37213,10 @@ Teruskan?</translation>
         <source>There is no backup of this world to restore.</source>
         <translation>Tiada sandaran dunia ini untuk dipulihkan.</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>Portal::JavaGet</name>
@@ -37459,6 +37637,62 @@ Teruskan?</translation>
     <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>Satu lagi instance sedang dibuat. Cuba lagi apabila sudah selesai.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
+    </message>
+    <message>
+        <source>Close %1?</source>
+        <translation>Tutup %1?</translation>
+    </message>
+    <message>
+        <source>Your world is saved first. Restart to come straight back into it.</source>
+        <translation>Dunia anda disimpan dahulu. Mulakan semula untuk terus kembali ke dalamnya.</translation>
+    </message>
+    <message>
+        <source>Your world is saved first.</source>
+        <translation>Dunia anda disimpan dahulu.</translation>
+    </message>
+    <message>
+        <source>Restart to come straight back to the server.</source>
+        <translation>Mulakan semula untuk terus kembali ke pelayan.</translation>
+    </message>
+    <message>
+        <source>The game saves before it closes.</source>
+        <translation>Permainan menyimpan sebelum ditutup.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Mulakan semula</translation>
+    </message>
+    <message>
+        <source>Close the game</source>
+        <translation>Tutup permainan</translation>
+    </message>
+    <message>
+        <source>%1 is still closing</source>
+        <translation>%1 masih sedang ditutup</translation>
+    </message>
+    <message>
+        <source>Saving a large world can take a while. If you stop the game now, you may lose anything since your world last saved.</source>
+        <translation>Menyimpan dunia yang besar mungkin mengambil masa. Jika anda hentikan permainan sekarang, apa-apa sejak dunia anda terakhir disimpan mungkin hilang.</translation>
+    </message>
+    <message>
+        <source>Keep waiting</source>
+        <translation>Terus menunggu</translation>
+    </message>
+    <message>
+        <source>Stop without saving</source>
+        <translation>Henti tanpa menyimpan</translation>
+    </message>
+    <message>
+        <source>Restarting %1</source>
+        <translation>Memulakan semula %1</translation>
+    </message>
+    <message>
+        <source>The game saves and closes first.</source>
+        <translation>Permainan menyimpan dan ditutup dahulu.</translation>
     </message>
 </context>
 <context>
@@ -67769,6 +68003,10 @@ Sediakan akaun anda mengikut %1.</translation>
         <source>Java&apos;s memory cleanup caused most freezes.</source>
         <translation>Pembersihan memori Java menyebabkan kebanyakan gangguan.</translation>
     </message>
+    <message>
+        <source>%1 of them were in the code of %2.</source>
+        <translation>%1 daripadanya berlaku dalam kod %2.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPaneExperimental</name>
@@ -68052,6 +68290,36 @@ Sediakan akaun anda mengikut %1.</translation>
     <message>
         <source>The game started first, so the last change was not saved.</source>
         <translation>Permainan bermula dahulu, jadi perubahan terakhir tidak disimpan.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::CrashWatch</name>
+    <message>
+        <source>Minecraft reported: %1.</source>
+        <translation>Minecraft melaporkan: %1.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
+    </message>
+    <message>
+        <source>Fix it and play</source>
+        <translation>Baiki dan main</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::EveningsBackend</name>
+    <message>
+        <source>A server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>Dunia rakan</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>Dunia %1</translation>
     </message>
 </context>
 </TS>

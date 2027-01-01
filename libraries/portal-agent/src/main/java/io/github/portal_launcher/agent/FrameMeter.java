@@ -19,12 +19,16 @@ import java.util.Arrays;
  *   MILLIS FRAMES P50 P99 MAX                    (one per second)
  *   # gc MILLIS PAUSED USED MOST                  (only after a second in which Java tidied its memory)
  *   # world MILLIS                                (a world was joined, left or changed, or the resources read anew)
+ *   # stall MILLIS GAP SAMPLE SAMPLE ...          (a picture took GAP milliseconds, and what the game did meanwhile)
  *
  * PAUSED is how many milliseconds of that second the game stood still for it; USED and MOST are the
  * megabytes of heap in use afterwards and the most it may take. The line stands right before the one of
  * its second, so a long gap can be told from one that had another reason. The world line is there because loading
  * one makes every game stand still, which is nobody's trouble. Minecraft starts threads of its own for it, with the
  * same names in every version and under every loader, so they are looked for once a second (see worldThread).
+ *
+ * A SAMPLE is the calls the drawing thread was in, innermost first, with commas between them. They are only looked at
+ * once a picture is late, so a game that runs well is never stopped for it.
  *
  * Comment lines start with #. The launch markers are copied in so the file is a complete record of a
  * launch on its own, whether or not the launcher reads the game's output.
@@ -42,6 +46,13 @@ import java.util.Arrays;
 public final class FrameMeter implements Runnable, Timeline.Listener {
     private static final long WINDOW_NANOS = 1000L * 1000000L;
     private static final int MAX_GAPS = 1 << 20;
+    // A picture this late is one somebody sees.
+    private static final long STALL_MILLIS = 250;
+    // How late it is when its calls are looked at. Short waits are seen a few times, long ones do not fill the file.
+    private static final int[] LOOK_AT = {100, 150, 200, 300, 500, 900, 1600, 3000};
+    private static final int LOOK_EVERY = 40;
+    private static final int MAX_STALLS = 400;
+    private static final int MAX_CALLS = 40;
 
     private final Timeline timeline;
     private final OutputStream out;
@@ -52,6 +63,9 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
     private int frames;                    // guarded by lock
     private long last;                     // guarded by lock, System.nanoTime() of the previous swap
     private boolean seenFrame;             // guarded by lock
+    private Thread drawing;                // guarded by lock, the thread of the previous swap
+    private long stallFrom;                // guarded by lock, the swap before the last long gap
+    private long stallGap;                 // guarded by lock, nanoseconds
 
     private final Object writeLock = new Object();
     // Own lock, so a marker can be handed over from inside the timeline's lock without ever waiting for the writer.
@@ -62,6 +76,7 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
     private boolean failed;                // guarded by writeLock
     private boolean closed;                // guarded by writeLock
     private volatile boolean stopped;
+    private volatile Thread worldServer;   // the singleplayer world's own thread, as writeWorlds last saw it
     private java.util.List<java.lang.management.GarbageCollectorMXBean> collectors;  // guarded by writeLock, null before the first look
     private long collected;                // guarded by writeLock, milliseconds up to the last look
     // guarded by writeLock, null before the first look: the threads that were there already
@@ -108,6 +123,18 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
         };
         writer.setDaemon(true);
         writer.start();
+        Thread looker = new Thread("portal-stalls") {
+            @Override
+            public void run() {
+                try {
+                    lookLoop();
+                } catch (Throwable t) {
+                    // the frames are still counted, only nobody says what a long one was busy with
+                }
+            }
+        };
+        looker.setDaemon(true);
+        looker.start();
         try {
             Runtime.getRuntime().addShutdownHook(new Thread("portal-frames-exit") {
                 @Override
@@ -132,9 +159,135 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
                 }
                 gaps[gapCount++] = now - last;
             }
+            if (seenFrame && now - last >= STALL_MILLIS * 1000000L) {
+                stallFrom = last;
+                stallGap = now - last;
+            }
             seenFrame = true;
+            drawing = Thread.currentThread();
             last = now;
         }
+    }
+
+    /** Waits for a picture that is late, and notes what its thread is busy with. */
+    private void lookLoop() throws InterruptedException {
+        java.util.List<String> samples = new java.util.ArrayList<String>();
+        long from = 0;
+        int looks = 0;
+        int written = 0;
+        while (!stopped && written < MAX_STALLS) {
+            Thread.sleep(LOOK_EVERY);
+            long since;
+            long gap = 0;
+            Thread thread;
+            boolean drawn;
+            synchronized (lock) {
+                since = last;
+                thread = drawing;
+                drawn = seenFrame;
+                if (looks > 0 && stallFrom == from) {
+                    gap = stallGap;
+                }
+            }
+            if (!drawn) {
+                continue;
+            }
+            if (since != from) {
+                if (gap > 0 && !samples.isEmpty()) {
+                    written++;
+                    StringBuilder line = new StringBuilder("# stall ").append(timeline.now()).append(' ').append(gap / 1000000L);
+                    for (String sample : samples) {
+                        line.append(' ').append(sample);
+                    }
+                    synchronized (writeLock) {
+                        if (!closed) {
+                            write(line.toString());
+                        }
+                    }
+                }
+                samples.clear();
+                looks = 0;
+                from = since;
+            }
+            long late = (System.nanoTime() - since) / 1000000L;
+            if (looks >= LOOK_AT.length || late < LOOK_AT[looks]) {
+                continue;
+            }
+            while (looks < LOOK_AT.length && late >= LOOK_AT[looks]) {
+                looks++;
+            }
+            StackTraceElement[] calls = thread.getStackTrace();
+            if (waits(calls)) {
+                // The picture waits for the world, which has a thread of its own.
+                Thread server = worldServer;
+                if (server != null && server.isAlive()) {
+                    StackTraceElement[] there = server.getStackTrace();
+                    if (!waits(there) && !rests(there)) {
+                        calls = there;
+                    }
+                }
+            }
+            if (calls.length > 0 && !rests(calls)) {
+                samples.add(sample(calls));
+            }
+        }
+    }
+
+    /** Whether a thread does nothing because it was told to: a limit on the frames, or a window nobody looks at. */
+    public static boolean rests(StackTraceElement[] calls) {
+        int at = 0;
+        while (at < calls.length && calls[at].getClassName().startsWith("jdk.internal.")) {
+            at++;
+        }
+        for (int i = 0; i < Math.min(4, calls.length); i++) {
+            String method = calls[i].getMethodName();
+            if (method.contains("glfwWaitEvents") || method.equals("sleep") || method.equals("sleep0") || method.equals("sleepNanos0")) {
+                return true;
+            }
+        }
+        // A plain pause, not one for the result of other work: that one is called by Java's own classes.
+        while (at < calls.length && (calls[at].getMethodName().startsWith("park"))) {
+            at++;
+            if (at < calls.length && !calls[at].getMethodName().startsWith("park")) {
+                return !calls[at].getClassName().startsWith("java.") && !calls[at].getMethodName().toLowerCase(java.util.Locale.ROOT).contains("wait");
+            }
+        }
+        return false;
+    }
+
+    /** Whether a thread waits for another one. */
+    static boolean waits(StackTraceElement[] calls) {
+        for (int i = 0; i < Math.min(3, calls.length); i++) {
+            String method = calls[i].getMethodName();
+            if (method.startsWith("park") || method.equals("wait") || method.equals("wait0")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The calls as one word. Java's own are left out, except the innermost, as they say nothing about who called. */
+    public static String sample(StackTraceElement[] calls) {
+        StringBuilder sb = new StringBuilder(1024);
+        int kept = 0;
+        for (int i = 0; i < calls.length && kept < MAX_CALLS; i++) {
+            String owner = calls[i].getClassName();
+            if (i > 0 && (owner.startsWith("java.") || owner.startsWith("jdk.") || owner.startsWith("sun."))) {
+                continue;
+            }
+            // With the layer in front, where there is one: it has the mod's id.
+            String call = calls[i].toString();
+            int open = call.indexOf('(');
+            call = open > 0 ? call.substring(0, open) : owner + "." + calls[i].getMethodName();
+            if (kept++ > 0) {
+                sb.append(',');
+            }
+            for (int c = 0; c < call.length(); c++) {
+                char one = call.charAt(c);
+                sb.append(one <= ' ' || one == ',' || one > '~' ? '_' : one);
+            }
+        }
+        return sb.toString();
     }
 
     private void writeLoop() {
@@ -247,6 +400,9 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
             int count = all.enumerate(there, true);
             boolean started = false;
             for (int i = 0; i < count; i++) {
+                if ("Server thread".equals(there[i].getName())) {
+                    worldServer = there[i];
+                }
                 if (worldThread(there[i].getName()) && worldThreads.put(there[i], Boolean.TRUE) == null) {
                     started = true;
                 }

@@ -18025,6 +18025,10 @@ What would you like to do with %2?</source>
             <numerusform>正在更新 %Ln 个 Mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>重启游戏</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentTab</name>
@@ -18751,6 +18755,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Change its settings</source>
         <translation>更改其设置</translation>
+    </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>重启游戏</translation>
     </message>
 </context>
 <context>
@@ -19549,6 +19557,18 @@ What would you like to do with %2?</source>
     <message>
         <source>Launch settings</source>
         <translation>启动设置</translation>
+    </message>
+    <message>
+        <source>Closing</source>
+        <translation>正在关闭</translation>
+    </message>
+    <message>
+        <source>The game is saving and closing</source>
+        <translation>游戏正在保存并关闭</translation>
+    </message>
+    <message>
+        <source>Close or restart the game</source>
+        <translation>关闭或重启游戏</translation>
     </message>
 </context>
 <context>
@@ -20627,6 +20647,14 @@ Pack update available: %1</source>
         <translation>
             <numerusform>%Ln 人</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>看看</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>上次玩到哪里</translation>
     </message>
 </context>
 <context>
@@ -22248,6 +22276,10 @@ Pack update available: %1</source>
         <source>Edit the settings of the mods</source>
         <translation>编辑 Mod 的设置</translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>重启游戏</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -22755,6 +22787,104 @@ Pack update available: %1</source>
         <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
         <translation>%1，%2</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln 秒</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 分钟</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 小时</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 小时 %2 分钟</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>今天</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>昨天</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>%1</translation>
+    </message>
+    <message>
+        <source>Overworld</source>
+        <translation>主世界</translation>
+    </message>
+    <message>
+        <source>Nether</source>
+        <translation>下界</translation>
+    </message>
+    <message>
+        <source>The End</source>
+        <translation>末地</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3 (%4)</source>
+        <translation>%1, %2, %3 (%4)</translation>
+    </message>
+    <message>
+        <source>Right beside you</source>
+        <translation>就在你旁边</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks north</source>
+        <translation>
+            <numerusform>北边 %Ln 格</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northeast</source>
+        <translation>
+            <numerusform>东北方 %Ln 格</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks east</source>
+        <translation>
+            <numerusform>东边 %Ln 格</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southeast</source>
+        <translation>
+            <numerusform>东南方 %Ln 格</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks south</source>
+        <translation>
+            <numerusform>南边 %Ln 格</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southwest</source>
+        <translation>
+            <numerusform>西南方 %Ln 格</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks west</source>
+        <translation>
+            <numerusform>西边 %Ln 格</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northwest</source>
+        <translation>
+            <numerusform>西北方 %Ln 格</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -23001,6 +23131,46 @@ Pack update available: %1</source>
         <source>Play</source>
         <translation>开始游戏</translation>
     </message>
+    <message>
+        <source>%1 for %2, with %3</source>
+        <translation>%1，与 %3 一起玩了 %2</translation>
+    </message>
+    <message>
+        <source>%1 for %2</source>
+        <translation>%1，玩了 %2</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>上次玩到哪里</translation>
+    </message>
+    <message>
+        <source>Advancements that time</source>
+        <translation>那次达成的进度</translation>
+    </message>
+    <message>
+        <source>You were at</source>
+        <translation>你当时在</translation>
+    </message>
+    <message>
+        <source>Your bed</source>
+        <translation>你的床</translation>
+    </message>
+    <message>
+        <source>In your hand</source>
+        <translation>手持</translation>
+    </message>
+    <message>
+        <source>Last death</source>
+        <translation>上次死亡</translation>
+    </message>
+    <message>
+        <source>Also in your hotbar</source>
+        <translation>快捷栏里还有</translation>
+    </message>
+    <message>
+        <source>Leave yourself a note for next time</source>
+        <translation>给下次的自己留个备注</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldsTab</name>
@@ -23159,6 +23329,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>%Ln 个世界</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>地图</translation>
     </message>
 </context>
 <context>
@@ -37036,6 +37210,10 @@ Are you sure?</source>
         <source>There is no backup of this world to restore.</source>
         <translation>这个世界没有可还原的备份。</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1（%2）</translation>
+    </message>
 </context>
 <context>
     <name>Portal::JavaGet</name>
@@ -37456,6 +37634,62 @@ Are you sure?</source>
     <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>正在创建另一个实例。完成后再试。</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Close %1?</source>
+        <translation>关闭 %1？</translation>
+    </message>
+    <message>
+        <source>Your world is saved first. Restart to come straight back into it.</source>
+        <translation>会先保存你的世界。重启后会直接回到其中。</translation>
+    </message>
+    <message>
+        <source>Your world is saved first.</source>
+        <translation>会先保存你的世界。</translation>
+    </message>
+    <message>
+        <source>Restart to come straight back to the server.</source>
+        <translation>重启后会直接回到服务器。</translation>
+    </message>
+    <message>
+        <source>The game saves before it closes.</source>
+        <translation>游戏会在关闭前保存。</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>重启</translation>
+    </message>
+    <message>
+        <source>Close the game</source>
+        <translation>关闭游戏</translation>
+    </message>
+    <message>
+        <source>%1 is still closing</source>
+        <translation>%1 仍在关闭</translation>
+    </message>
+    <message>
+        <source>Saving a large world can take a while. If you stop the game now, you may lose anything since your world last saved.</source>
+        <translation>保存大型世界可能需要一些时间。如果现在停止游戏，可能会丢失上次保存之后的内容。</translation>
+    </message>
+    <message>
+        <source>Keep waiting</source>
+        <translation>继续等待</translation>
+    </message>
+    <message>
+        <source>Stop without saving</source>
+        <translation>不保存并停止</translation>
+    </message>
+    <message>
+        <source>Restarting %1</source>
+        <translation>正在重启 %1</translation>
+    </message>
+    <message>
+        <source>The game saves and closes first.</source>
+        <translation>游戏会先保存并关闭。</translation>
     </message>
 </context>
 <context>
@@ -67765,6 +67999,10 @@ Please set up your account according to %1.</source>
         <source>Java&apos;s memory cleanup caused most freezes.</source>
         <translation>大多数卡顿由 Java 的内存清理造成。</translation>
     </message>
+    <message>
+        <source>%1 of them were in the code of %2.</source>
+        <translation>其中 %1 次发生在 %2 的代码里。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPaneExperimental</name>
@@ -68048,6 +68286,36 @@ Please set up your account according to %1.</source>
     <message>
         <source>The game started first, so the last change was not saved.</source>
         <translation>游戏已先启动，因此上一次更改未保存。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::CrashWatch</name>
+    <message>
+        <source>Minecraft reported: %1.</source>
+        <translation>Minecraft 报告：%1。</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Fix it and play</source>
+        <translation>修复并开始游戏</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::EveningsBackend</name>
+    <message>
+        <source>A server</source>
+        <translation>服务器</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>好友的世界</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>%1 的世界</translation>
     </message>
 </context>
 </TS>

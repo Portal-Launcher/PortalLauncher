@@ -1177,6 +1177,9 @@ Written written(Syntax syntax, Kind kind, const QString& input, const QByteArray
     return out;
 }
 
+// These items the way the list in the file is laid out.
+Written writtenItems(const File& file, const Value& value, const QStringList& items);
+
 Written writtenList(const File& file, const Value& value, const QString& input)
 {
     Written out;
@@ -1193,6 +1196,12 @@ Written writtenList(const File& file, const Value& value, const QString& input)
             items.append(was == value.items.cend() ? item.trimmed() : *was);
         }
     }
+    return writtenItems(file, value, items);
+}
+
+Written writtenItems(const File& file, const Value& value, const QStringList& items)
+{
+    Written out;
     const QByteArray raw = file.rawOf(value);
     const QByteArray quote = raw.contains('"') || !raw.contains('\'') ? "\"" : "'";
     const bool forge = file.syntax() == Syntax::Forge;
@@ -1432,6 +1441,31 @@ bool isFormatNumber(const Value& value)
            value.path.constLast().endsWith(QLatin1String("version"), Qt::CaseInsensitive);
 }
 
+// A list both have changed: the pack's new one, without what the player took out and with what they put in. Only for lists
+// that say what belongs to something. In one of numbers, or with the same item twice, the place of an item means something.
+std::optional<QStringList> mergedItems(const Value& was, const Value& mine, const Value& comes)
+{
+    for (const Value* list : { &was, &mine, &comes }) {
+        if (list->kind != Kind::List || (!list->items.isEmpty() && list->itemKind != Kind::Text) ||
+            QSet<QString>(list->items.begin(), list->items.end()).size() != list->items.size())
+            return {};
+    }
+    // The pack left it alone, or the player only put it in another order.
+    if (was.items == comes.items || QSet<QString>(was.items.begin(), was.items.end()) == QSet<QString>(mine.items.begin(), mine.items.end()))
+        return {};
+    QStringList out = comes.items;
+    out.removeIf([&](const QString& item) { return was.items.contains(item) && !mine.items.contains(item); });
+    for (qsizetype i = 0; i < mine.items.size(); i++) {
+        const QString& item = mine.items.at(i);
+        if (was.items.contains(item) || out.contains(item))
+            continue;
+        // Behind the one it was put behind, if that is still there.
+        const qsizetype before = i > 0 ? out.indexOf(mine.items.at(i - 1)) : -1;
+        out.insert(before < 0 ? out.size() : before + 1, item);
+    }
+    return out;
+}
+
 }  // namespace
 
 std::optional<Merged> merge(Syntax syntax, const QByteArray& base, const QByteArray& mine, const QByteArray& theirs)
@@ -1463,6 +1497,20 @@ std::optional<Merged> merge(Syntax syntax, const QByteArray& base, const QByteAr
             if (!was || !fits) {
                 out.given++;
                 continue;
+            }
+            const auto items = mergedItems(*was, value, *comes);
+            if (items) {
+                if (*items == comes->items)
+                    continue;
+                Value shape = *comes;
+                shape.itemKind = Kind::Text;
+                if (const Written list = writtenItems(work.theirs, shape, *items); list.problem.isEmpty()) {
+                    work.edits.append({ comes->start, comes->length, list.bytes });
+                    shape.items = *items;
+                    work.expected.insert(key, shape);
+                    out.kept++;
+                    continue;
+                }
             }
             work.edits.append({ comes->start, comes->length, work.mine.rawOf(value) });
         } else if (work.isSectionNow(key)) {

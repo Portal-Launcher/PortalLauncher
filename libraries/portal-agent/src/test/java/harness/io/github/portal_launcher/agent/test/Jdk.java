@@ -48,8 +48,8 @@ final class Jdk {
         } else {
             String appData = System.getenv("APPDATA");
             Path root = appData != null
-                    ? Paths.get(appData, "PrismLauncher", "java")
-                    : Paths.get(System.getProperty("user.home"), ".local", "share", "PrismLauncher", "java");
+                    ? Paths.get(appData, "PortalLauncher", "java")
+                    : Paths.get(System.getProperty("user.home"), ".local", "share", "PortalLauncher", "java");
             if (Files.isDirectory(root)) {
                 try (Stream<Path> children = Files.list(root)) {
                     children.filter(Files::isDirectory).forEach(homes::add);

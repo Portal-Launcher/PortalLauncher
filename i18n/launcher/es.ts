@@ -18128,6 +18128,10 @@ What would you like to do with %2?</source>
             <numerusform>Actualizando %Ln mods</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>Reiniciar el juego</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentTab</name>
@@ -18870,6 +18874,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Change its settings</source>
         <translation>Cambiar sus ajustes</translation>
+    </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>Reiniciar el juego</translation>
     </message>
 </context>
 <context>
@@ -19677,6 +19685,18 @@ What would you like to do with %2?</source>
     <message>
         <source>Launch settings</source>
         <translation>Ajustes de inicio</translation>
+    </message>
+    <message>
+        <source>Closing</source>
+        <translation>Cerrando</translation>
+    </message>
+    <message>
+        <source>The game is saving and closing</source>
+        <translation>El juego está guardando y cerrándose</translation>
+    </message>
+    <message>
+        <source>Close or restart the game</source>
+        <translation>Cerrar o reiniciar el juego</translation>
     </message>
 </context>
 <context>
@@ -20771,6 +20791,14 @@ Actualización del pack disponible: %1</translation>
             <numerusform>%Ln persona</numerusform>
             <numerusform>%Ln personas</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Echar un vistazo</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>Donde lo dejaste</translation>
     </message>
 </context>
 <context>
@@ -22407,6 +22435,10 @@ Actualización del pack disponible: %1</translation>
         <source>Edit the settings of the mods</source>
         <translation>Editar los ajustes de los mods</translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>Reiniciar el juego</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -22917,6 +22949,113 @@ Actualización del pack disponible: %1</translation>
         <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
         <translation>%1, %2</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln segundo</numerusform>
+            <numerusform>%Ln segundos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 h</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 h %2 min</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>hoy</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>ayer</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>el %1</translation>
+    </message>
+    <message>
+        <source>Overworld</source>
+        <translation>Superficie</translation>
+    </message>
+    <message>
+        <source>Nether</source>
+        <translation>Nether</translation>
+    </message>
+    <message>
+        <source>The End</source>
+        <translation>El End</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3 (%4)</source>
+        <translation>%1, %2, %3 (%4)</translation>
+    </message>
+    <message>
+        <source>Right beside you</source>
+        <translation>Justo a tu lado</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks north</source>
+        <translation>
+            <numerusform>%Ln bloque al norte</numerusform>
+            <numerusform>%Ln bloques al norte</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northeast</source>
+        <translation>
+            <numerusform>%Ln bloque al noreste</numerusform>
+            <numerusform>%Ln bloques al noreste</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks east</source>
+        <translation>
+            <numerusform>%Ln bloque al este</numerusform>
+            <numerusform>%Ln bloques al este</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southeast</source>
+        <translation>
+            <numerusform>%Ln bloque al sureste</numerusform>
+            <numerusform>%Ln bloques al sureste</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks south</source>
+        <translation>
+            <numerusform>%Ln bloque al sur</numerusform>
+            <numerusform>%Ln bloques al sur</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southwest</source>
+        <translation>
+            <numerusform>%Ln bloque al suroeste</numerusform>
+            <numerusform>%Ln bloques al suroeste</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks west</source>
+        <translation>
+            <numerusform>%Ln bloque al oeste</numerusform>
+            <numerusform>%Ln bloques al oeste</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northwest</source>
+        <translation>
+            <numerusform>%Ln bloque al noroeste</numerusform>
+            <numerusform>%Ln bloques al noroeste</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -23167,6 +23306,46 @@ Actualización del pack disponible: %1</translation>
         <source>Play</source>
         <translation>Jugar</translation>
     </message>
+    <message>
+        <source>%1 for %2, with %3</source>
+        <translation>%1, durante %2, con %3</translation>
+    </message>
+    <message>
+        <source>%1 for %2</source>
+        <translation>%1, durante %2</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>Donde lo dejaste</translation>
+    </message>
+    <message>
+        <source>Advancements that time</source>
+        <translation>Progresos de esa vez</translation>
+    </message>
+    <message>
+        <source>You were at</source>
+        <translation>Estabas en</translation>
+    </message>
+    <message>
+        <source>Your bed</source>
+        <translation>Tu cama</translation>
+    </message>
+    <message>
+        <source>In your hand</source>
+        <translation>En tu mano</translation>
+    </message>
+    <message>
+        <source>Last death</source>
+        <translation>Última muerte</translation>
+    </message>
+    <message>
+        <source>Also in your hotbar</source>
+        <translation>También en tu barra rápida</translation>
+    </message>
+    <message>
+        <source>Leave yourself a note for next time</source>
+        <translation>Déjate una nota para la próxima vez</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldsTab</name>
@@ -23327,6 +23506,10 @@ Actualización del pack disponible: %1</translation>
             <numerusform>%Ln mundo</numerusform>
             <numerusform>%Ln mundos</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Mapa</translation>
     </message>
 </context>
 <context>
@@ -37297,6 +37480,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <source>There is no backup of this world to restore.</source>
         <translation>No hay ninguna copia de seguridad de este mundo para restaurar.</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>Portal::JavaGet</name>
@@ -37723,6 +37910,62 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>Se está creando otra instancia. Inténtalo de nuevo cuando termine.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Close %1?</source>
+        <translation>¿Cerrar %1?</translation>
+    </message>
+    <message>
+        <source>Your world is saved first. Restart to come straight back into it.</source>
+        <translation>Tu mundo se guarda primero. Reinicia para volver directamente a él.</translation>
+    </message>
+    <message>
+        <source>Your world is saved first.</source>
+        <translation>Tu mundo se guarda primero.</translation>
+    </message>
+    <message>
+        <source>Restart to come straight back to the server.</source>
+        <translation>Reinicia para volver directamente al servidor.</translation>
+    </message>
+    <message>
+        <source>The game saves before it closes.</source>
+        <translation>El juego guarda antes de cerrarse.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Reiniciar</translation>
+    </message>
+    <message>
+        <source>Close the game</source>
+        <translation>Cerrar el juego</translation>
+    </message>
+    <message>
+        <source>%1 is still closing</source>
+        <translation>%1 todavía se está cerrando</translation>
+    </message>
+    <message>
+        <source>Saving a large world can take a while. If you stop the game now, you may lose anything since your world last saved.</source>
+        <translation>Guardar un mundo grande puede tardar. Si detienes el juego ahora, podrías perder todo desde el último guardado.</translation>
+    </message>
+    <message>
+        <source>Keep waiting</source>
+        <translation>Seguir esperando</translation>
+    </message>
+    <message>
+        <source>Stop without saving</source>
+        <translation>Detener sin guardar</translation>
+    </message>
+    <message>
+        <source>Restarting %1</source>
+        <translation>Reiniciando %1</translation>
+    </message>
+    <message>
+        <source>The game saves and closes first.</source>
+        <translation>Primero el juego guarda y se cierra.</translation>
     </message>
 </context>
 <context>
@@ -68260,6 +68503,10 @@ Configura tu cuenta como se indica en %1.</translation>
         <source>Java&apos;s memory cleanup caused most freezes.</source>
         <translation>La limpieza de memoria de Java causó la mayoría de los tirones.</translation>
     </message>
+    <message>
+        <source>%1 of them were in the code of %2.</source>
+        <translation>%1 de ellos fueron en el código de %2.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPaneExperimental</name>
@@ -68544,6 +68791,36 @@ Configura tu cuenta como se indica en %1.</translation>
     <message>
         <source>The game started first, so the last change was not saved.</source>
         <translation>El juego se inició antes, así que no se guardó el último cambio.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::CrashWatch</name>
+    <message>
+        <source>Minecraft reported: %1.</source>
+        <translation>Minecraft informó: %1.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Fix it and play</source>
+        <translation>Arreglarlo y jugar</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::EveningsBackend</name>
+    <message>
+        <source>A server</source>
+        <translation>Un servidor</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>Mundo de un amigo</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>Mundo de %1</translation>
     </message>
 </context>
 </TS>

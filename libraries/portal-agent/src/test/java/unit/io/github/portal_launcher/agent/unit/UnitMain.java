@@ -59,6 +59,7 @@ public final class UnitMain {
         timelineEvents();
         frameMeterText();
         frameMeterCost();
+        frameMeterStall();
 
         System.out.println("UNIT " + passed + " passed, " + failed + " failed on Java " + System.getProperty("java.version"));
         System.exit(failed == 0 ? 0 : 1);
@@ -88,11 +89,57 @@ public final class UnitMain {
                 && FrameMeter.worldThread("Netty Client IO #2") && FrameMeter.worldThread("Netty Epoll Client IO #0") && FrameMeter.worldThread("Sound engine")
                 && !FrameMeter.worldThread("Render thread") && !FrameMeter.worldThread("Netty Server IO #1") && !FrameMeter.worldThread("Worker-Main-4")
                 && !FrameMeter.worldThread(null));
+        StackTraceElement sleeps = new StackTraceElement("java.lang.Thread", "sleep0", "Thread.java", -2);
+        StackTraceElement parks = new StackTraceElement("java.util.concurrent.locks.LockSupport", "parkNanos", "LockSupport.java", 1);
+        StackTraceElement future = new StackTraceElement("java.util.concurrent.CompletableFuture", "timedGet", "CompletableFuture.java", 1);
+        StackTraceElement mod = new StackTraceElement("com.example.Mod", "tick", "Mod.java", 7);
+        check("meter: a frame limit is no stall", FrameMeter.rests(new StackTraceElement[] {sleeps, mod})
+                && FrameMeter.rests(new StackTraceElement[] {parks, mod}) && !FrameMeter.rests(new StackTraceElement[] {parks, future, mod})
+                && !FrameMeter.rests(new StackTraceElement[] {mod}) && !FrameMeter.rests(new StackTraceElement[0]));
+        check("meter: a sample is one word", FrameMeter.sample(new StackTraceElement[] {future, parks, mod})
+                .equals("java.util.concurrent.CompletableFuture.timedGet,com.example.Mod.tick"));
         check("meter: a second with one frame has no gap", FrameMeter.line(1000, 1, new long[0], 0).equals("1000 1 0.00 0.00 0.00"));
     }
 
     private static String text(long nanos) {
         return FrameMeter.line(0, 1, new long[] {nanos}, 1).split(" ")[4];
+    }
+
+    /** A picture that takes long, and the line that says what it was busy with. */
+    private static void frameMeterStall() throws Exception {
+        java.io.File file = java.io.File.createTempFile("portal-frames-stall", ".txt");
+        try {
+            java.lang.reflect.Method open = FrameMeter.class.getDeclaredMethod("open", String.class, Timeline.class);
+            open.setAccessible(true);
+            FrameMeter meter = (FrameMeter) open.invoke(null, file.getPath(), new Timeline(false));
+            java.lang.reflect.Method start = FrameMeter.class.getDeclaredMethod("start");
+            start.setAccessible(true);
+            start.invoke(meter);
+            for (int i = 0; i < 20; i++) {
+                meter.run();
+                Thread.sleep(10);
+            }
+            meter.run();
+            busyWork(600);
+            meter.run();
+            Thread.sleep(150);
+            meter.run();
+            String text = new String(java.nio.file.Files.readAllBytes(file.toPath()), "ISO-8859-1");
+            int at = text.indexOf("# stall ");
+            check("meter: a long picture is noted once, with its calls", at >= 0 && text.indexOf("# stall ", at + 1) < 0
+                    && text.indexOf("UnitMain.busyWork", at) > 0);
+        } finally {
+            file.delete();
+        }
+    }
+
+    private static long busyWork(int millis) {
+        long end = System.nanoTime() + millis * 1000000L;
+        long sum = 0;
+        while (System.nanoTime() < end) {
+            sum += end % 7;
+        }
+        return sum;
     }
 
     /** The cost of one swap in the meter, printed so a regression is visible, loosely bounded. */

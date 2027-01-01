@@ -1,5 +1,6 @@
 import QtQuick
 import Portal
+import Portal.Backend
 import "../Format.js" as Format
 import "../stats/StatsWords.js" as Words
 import "InstanceWords.js" as InstanceWords
@@ -29,9 +30,43 @@ Dialog {
     }
     readonly property var pictures: taken.slice(0, 4)
 
+    // Where the player stood when it was saved, and the last time it was played.
+    property var left: ({})
+    readonly property var last: visible && world && worlds.instance && Evenings.revision >= 0 ? Evenings.lastIn(worlds.instance.instanceId, folder) : ({})
+    readonly property bool remembers: left.dimension !== undefined || last.start !== undefined
+    readonly property string noteKey: worlds && worlds.instance ? "worldNote." + worlds.instance.instanceId + "." + folder : ""
+
     function show(which) {
         folder = which.folder
+        left = ({})
+        worlds.recall(which)
+        note.text = Library.pref(noteKey, "")
         open()
+    }
+    function keepNote() {
+        if (noteKey.length > 0 && note.text.trim() !== Library.pref(noteKey, ""))
+            Library.setPref(noteKey, note.text.trim())
+    }
+    onClosed: keepNote()
+    Connections {
+        target: sheet.worlds
+        function onRecalled(folder, left) {
+            if (folder === sheet.folder)
+                sheet.left = left
+        }
+    }
+
+    function spot(at) {
+        return at && at.dimension !== undefined ? InstanceWords.spot(at) : ""
+    }
+    // "Yesterday for 2 hours, with Mia and Juniper."
+    readonly property string lastSaid: {
+        if (last.start === undefined)
+            return ""
+        const when = Format.ago(last.start)
+        const time = Words.span(last.seconds)
+        const names = last.people.map(p => p.name)
+        return names.length > 0 ? qsTr("%1 for %2, with %3").arg(when).arg(time).arg(Words.named(names, last.others)) : qsTr("%1 for %2").arg(when).arg(time)
     }
     onWorldChanged: if (world === null) close()
 
@@ -164,6 +199,66 @@ Dialog {
         width: 1
         height: 4
     }
+    Column {
+        objectName: "whereLeft"
+        visible: sheet.remembers
+        width: parent.width
+        spacing: 10
+
+        Label {
+            text: qsTr("Where you left off")
+            role: "title"
+        }
+        Flow {
+            width: parent.width
+            spacing: 12
+
+            Fact {
+                width: parent.width
+                label: qsTr("Last played")
+                value: sheet.lastSaid
+            }
+            Fact {
+                width: parent.width
+                label: qsTr("Advancements that time")
+                value: sheet.last.advancements && sheet.last.advancements.length > 0 ? Words.named(sheet.last.advancements, 0) : ""
+            }
+            Fact {
+                label: qsTr("You were at")
+                value: sheet.spot(sheet.left)
+            }
+            Fact {
+                label: qsTr("Your bed")
+                value: sheet.left.bed ? InstanceWords.way(sheet.left, sheet.left.bed) : ""
+            }
+            Fact {
+                label: qsTr("In your hand")
+                value: sheet.left.held || ""
+            }
+            Fact {
+                label: qsTr("Last death")
+                value: sheet.spot(sheet.left.death)
+            }
+            Fact {
+                width: parent.width
+                label: qsTr("Also in your hotbar")
+                value: sheet.left.bar ? sheet.left.bar.join(", ") : ""
+            }
+        }
+    }
+    TextField {
+        id: note
+        objectName: "worldNote"
+        width: parent.width
+        iconName: "pencil"
+        maximumLength: 200
+        placeholderText: qsTr("Leave yourself a note for next time")
+        onEditingFinished: sheet.keepNote()
+    }
+    Item {
+        width: 1
+        height: 4
+    }
     Flow {
         width: parent.width
         spacing: 12
@@ -188,7 +283,7 @@ Dialog {
         }
         Fact {
             label: qsTr("Last played")
-            value: sheet.world ? Format.ago(sheet.world.lastPlayed) : ""
+            value: sheet.world && !sheet.lastSaid ? Format.ago(sheet.world.lastPlayed) : ""
         }
         Fact {
             label: qsTr("World day")

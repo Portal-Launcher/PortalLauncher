@@ -655,11 +655,28 @@ QStringList MinecraftInstance::extraArguments()
     return list;
 }
 
+// Portal took its data over from Prism Launcher, its Javas included, and the instances still name them in the old folder.
+// Once that is gone, the same one here does its work.
+static QString javaAfterMove(const QString& path)
+{
+    if (path.isEmpty() || !APPLICATION_DYN || QFileInfo::exists(path))
+        return path;
+    const QString inside = QDir::fromNativeSeparators(path).section(QStringLiteral("/PrismLauncher/java/"), 1);
+    if (inside.isEmpty() || inside.contains(QLatin1String("..")))
+        return path;
+    const QString here = QDir(APPLICATION->javaPath()).absoluteFilePath(inside);
+    return QFileInfo(here).isFile() ? here : path;
+}
+
 MinecraftInstance::StartJava MinecraftInstance::startJava()
 {
     SettingsObject* own = settings();
     SettingsObject* launcher = globalSettings();
-    const QString path = own->get("JavaPath").toString();
+    const QString named = own->get("JavaPath").toString();
+    const QString path = javaAfterMove(named);
+    // The steps of a start read it from the settings.
+    if (path != named && own->get("OverrideJavaLocation").toBool())
+        own->set("JavaPath", path);
     if (!launcher)
         return { path, false };
     const QString picked = launcher->get("JavaPath").toString();

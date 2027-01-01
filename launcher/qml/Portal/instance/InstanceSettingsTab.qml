@@ -413,10 +413,23 @@ Item {
                 width: parent.width
                 height: Math.max(advancedSwitch.height, lead.height)
 
+                Button {
+                    id: restartGame
+                    objectName: "settingsRestart"
+                    visible: tab.inst !== null && tab.inst.running
+                    enabled: visible && !tab.inst.closing
+                    anchors.right: advancedSwitch.left
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    iconName: "rotate-ccw"
+                    text: qsTr("Restart the game")
+                    onClicked: Library.restart(tab.inst)
+                }
                 Label {
                     id: lead
                     x: 2
-                    width: parent.width - advancedSwitch.width - 22
+                    width: parent.width - advancedSwitch.width - 22 - (restartGame.visible ? restartGame.width + 12 : 0)
                     anchors.verticalCenter: parent.verticalCenter
                     text: tab.busy ? qsTr("The game is open. Changes here take effect the next time you launch.")
                                    : qsTr("Changes here only apply to this instance. The arrow beside a setting goes back to the one in Settings.")

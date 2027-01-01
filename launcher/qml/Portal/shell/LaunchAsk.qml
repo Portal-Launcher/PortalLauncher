@@ -245,6 +245,7 @@ Dialog {
                 iconName: modelData.key === "signIn" || modelData.key === "signInAgain" ? "log-in"
                         : modelData.key === "update" ? "arrow-up"
                         : modelData.key === "stop" ? "stop"
+                        : modelData.key === "again" ? "rotate-ccw"
                         : modelData.key === "java" ? "coffee"
                         : modelData.key === "mods" ? "package"
                         : ""

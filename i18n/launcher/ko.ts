@@ -18028,6 +18028,10 @@ What would you like to do with %2?</source>
             <numerusform>모드 %Ln개 업데이트 중</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>게임 다시 시작</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentTab</name>
@@ -18754,6 +18758,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Change its settings</source>
         <translation>이 모드의 설정 변경</translation>
+    </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>게임 다시 시작</translation>
     </message>
 </context>
 <context>
@@ -19552,6 +19560,18 @@ What would you like to do with %2?</source>
     <message>
         <source>Launch settings</source>
         <translation>실행 설정</translation>
+    </message>
+    <message>
+        <source>Closing</source>
+        <translation>닫는 중</translation>
+    </message>
+    <message>
+        <source>The game is saving and closing</source>
+        <translation>게임을 저장하고 닫는 중이에요</translation>
+    </message>
+    <message>
+        <source>Close or restart the game</source>
+        <translation>게임 닫기 또는 다시 시작</translation>
     </message>
 </context>
 <context>
@@ -20630,6 +20650,14 @@ Pack update available: %1</source>
         <translation>
             <numerusform>%Ln명</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>살펴보기</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>지난번에 멈춘 곳</translation>
     </message>
 </context>
 <context>
@@ -22251,6 +22279,10 @@ Pack update available: %1</source>
         <source>Edit the settings of the mods</source>
         <translation>모드 설정 편집</translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>게임 다시 시작</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -22758,6 +22790,104 @@ Pack update available: %1</source>
         <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
         <translation>%1, %2</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln초</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1분</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1시간</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1시간 %2분</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>오늘</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>어제</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>%1</translation>
+    </message>
+    <message>
+        <source>Overworld</source>
+        <translation>오버월드</translation>
+    </message>
+    <message>
+        <source>Nether</source>
+        <translation>네더</translation>
+    </message>
+    <message>
+        <source>The End</source>
+        <translation>디 엔드</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3 (%4)</source>
+        <translation>%1, %2, %3 (%4)</translation>
+    </message>
+    <message>
+        <source>Right beside you</source>
+        <translation>바로 옆</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks north</source>
+        <translation>
+            <numerusform>북쪽으로 %Ln블록</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northeast</source>
+        <translation>
+            <numerusform>북동쪽으로 %Ln블록</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks east</source>
+        <translation>
+            <numerusform>동쪽으로 %Ln블록</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southeast</source>
+        <translation>
+            <numerusform>남동쪽으로 %Ln블록</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks south</source>
+        <translation>
+            <numerusform>남쪽으로 %Ln블록</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southwest</source>
+        <translation>
+            <numerusform>남서쪽으로 %Ln블록</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks west</source>
+        <translation>
+            <numerusform>서쪽으로 %Ln블록</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northwest</source>
+        <translation>
+            <numerusform>북서쪽으로 %Ln블록</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -23004,6 +23134,46 @@ Pack update available: %1</source>
         <source>Play</source>
         <translation>플레이</translation>
     </message>
+    <message>
+        <source>%1 for %2, with %3</source>
+        <translation>%1, %3님과 %2 동안</translation>
+    </message>
+    <message>
+        <source>%1 for %2</source>
+        <translation>%1, %2 동안</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>지난번에 멈춘 곳</translation>
+    </message>
+    <message>
+        <source>Advancements that time</source>
+        <translation>그때 달성한 발전 과제</translation>
+    </message>
+    <message>
+        <source>You were at</source>
+        <translation>있던 곳</translation>
+    </message>
+    <message>
+        <source>Your bed</source>
+        <translation>내 침대</translation>
+    </message>
+    <message>
+        <source>In your hand</source>
+        <translation>손에 든 아이템</translation>
+    </message>
+    <message>
+        <source>Last death</source>
+        <translation>마지막으로 죽은 곳</translation>
+    </message>
+    <message>
+        <source>Also in your hotbar</source>
+        <translation>단축 바에 있는 다른 아이템</translation>
+    </message>
+    <message>
+        <source>Leave yourself a note for next time</source>
+        <translation>다음을 위해 메모를 남겨 두세요</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldsTab</name>
@@ -23162,6 +23332,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>세계 %Ln개</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>지도</translation>
     </message>
 </context>
 <context>
@@ -37039,6 +37213,10 @@ Are you sure?</source>
         <source>There is no backup of this world to restore.</source>
         <translation>이 세계는 복원할 백업이 없어요.</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>Portal::JavaGet</name>
@@ -37459,6 +37637,62 @@ Are you sure?</source>
     <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>다른 인스턴스를 만드는 중이에요. 끝나면 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <source>Close %1?</source>
+        <translation>%1을(를) 닫을까요?</translation>
+    </message>
+    <message>
+        <source>Your world is saved first. Restart to come straight back into it.</source>
+        <translation>먼저 세계를 저장해요. 다시 시작하면 바로 그 세계로 돌아가요.</translation>
+    </message>
+    <message>
+        <source>Your world is saved first.</source>
+        <translation>먼저 세계를 저장해요.</translation>
+    </message>
+    <message>
+        <source>Restart to come straight back to the server.</source>
+        <translation>다시 시작하면 바로 서버로 돌아가요.</translation>
+    </message>
+    <message>
+        <source>The game saves before it closes.</source>
+        <translation>게임은 닫히기 전에 저장돼요.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>다시 시작</translation>
+    </message>
+    <message>
+        <source>Close the game</source>
+        <translation>게임 닫기</translation>
+    </message>
+    <message>
+        <source>%1 is still closing</source>
+        <translation>%1이(가) 아직 닫히는 중이에요</translation>
+    </message>
+    <message>
+        <source>Saving a large world can take a while. If you stop the game now, you may lose anything since your world last saved.</source>
+        <translation>큰 세계는 저장하는 데 시간이 걸릴 수 있어요. 지금 게임을 멈추면 마지막 저장 이후의 내용을 잃을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Keep waiting</source>
+        <translation>계속 기다리기</translation>
+    </message>
+    <message>
+        <source>Stop without saving</source>
+        <translation>저장하지 않고 중지</translation>
+    </message>
+    <message>
+        <source>Restarting %1</source>
+        <translation>%1 다시 시작하는 중</translation>
+    </message>
+    <message>
+        <source>The game saves and closes first.</source>
+        <translation>먼저 게임을 저장하고 닫아요.</translation>
     </message>
 </context>
 <context>
@@ -67768,6 +68002,10 @@ Please set up your account according to %1.</source>
         <source>Java&apos;s memory cleanup caused most freezes.</source>
         <translation>멈춤의 대부분은 Java의 메모리 정리 때문이었어요.</translation>
     </message>
+    <message>
+        <source>%1 of them were in the code of %2.</source>
+        <translation>그중 %1번은 %2의 코드에서 일어났어요.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPaneExperimental</name>
@@ -68051,6 +68289,36 @@ Please set up your account according to %1.</source>
     <message>
         <source>The game started first, so the last change was not saved.</source>
         <translation>게임이 먼저 시작되어 마지막 변경이 저장되지 않았어요.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::CrashWatch</name>
+    <message>
+        <source>Minecraft reported: %1.</source>
+        <translation>Minecraft 보고: %1.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <source>Fix it and play</source>
+        <translation>고치고 플레이</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::EveningsBackend</name>
+    <message>
+        <source>A server</source>
+        <translation>서버</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>친구의 세계</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>%1 님의 세계</translation>
     </message>
 </context>
 </TS>

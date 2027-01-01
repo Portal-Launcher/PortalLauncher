@@ -677,6 +677,41 @@ QVariantList EveningsBackend::withAt(const QString& instanceId, double at) const
     return {};
 }
 
+QVariantMap EveningsBackend::lastIn(const QString& instanceId, const QString& folder) const
+{
+    const Evenings::Evening* last = nullptr;
+    for (const Evenings::Evening& one : EveningKeeper::get()->book().all()) {
+        if (one.instance == instanceId && (!last || one.start > last->start) &&
+            std::ranges::any_of(one.places, [&folder](const Place& place) { return place.kind == Place::Kind::World && place.folder == folder; }))
+            last = &one;
+    }
+    if (!last)
+        return {};
+    qint64 seconds = 0;
+    qint64 from = 0;
+    for (const Place& place : last->places) {
+        if (place.kind != Place::Kind::World || place.folder != folder)
+            continue;
+        seconds += place.seconds;
+        from = from == 0 ? place.from : std::min(from, place.from);
+    }
+    const qint64 end = last->start + last->seconds * 1000 + kSlackMs;
+    Sitting sitting;
+    sitting.others = last->others;
+    for (const Evenings::Person& person : last->with) {
+        if (person.to == 0 || person.to >= from)
+            sitting.with.append(person);
+    }
+    int others = 0;
+    const QVariantList people = companyOf(sitting, &others);
+    QStringList done;
+    if (m_stats) {
+        for (const QVariant& value : m_stats->earnedIn(instanceId, from, end))
+            done.append(value.toMap().value(QStringLiteral("name")).toString());
+    }
+    return { { "start", num(from) }, { "seconds", num(seconds) }, { "people", people }, { "others", others }, { "advancements", done } };
+}
+
 // ---- when the evening is over
 
 QVariantList EveningsBackend::companyOf(const Sitting& sitting, int* others) const

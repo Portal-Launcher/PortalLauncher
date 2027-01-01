@@ -71,6 +71,10 @@ class EveningsBackend : public QObject {
     // Who was there at a moment: [{ id, name }].
     Q_INVOKABLE QVariantList withAt(const QString& instanceId, double at) const;
 
+    // The last time a world was played: { start, seconds, people, others, advancements: [name] }. Empty when Portal did not
+    // note it.
+    Q_INVOKABLE QVariantMap lastIn(const QString& instanceId, const QString& folder) const;
+
     // The line after a game: { shown, seconds, people: [{ id, name, friend }], others, pictures: [shotId], offer }. Shown until
     // five in the morning or the next game, after ten minutes with somebody. `offer` is at most one: { kind: "send", world,
     // name } | { kind: "add", id, name, evenings } | { kind: "keep", folder, world, id, name }, or empty.

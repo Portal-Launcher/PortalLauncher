@@ -39,7 +39,9 @@
 #include "minecraft/WorldBackup.h"
 #include "minecraft/WorldEdit.h"
 #include "net/HttpMetaCache.h"
+#include "stats/GameStats.h"
 #include "worldshrink/BackupVault.h"
+#include "worldspace/WhereLeft.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -344,6 +346,53 @@ void InstanceWorlds::setInstance(QObject* instance)
     }
 }
 
+QString InstanceWorlds::clientJarOf(const QString& version)
+{
+    return version.isEmpty() ? QString() : QDir(APPLICATION->metacache()->getBasePath(QStringLiteral("libraries"))).filePath(QStringLiteral("com/mojang/minecraft/%1/minecraft-%1-client.jar").arg(version));
+}
+
+void InstanceWorlds::recall(QObject* world)
+{
+    const WorldEntry* entry = entryFor(world);
+    if (!entry || !m_item)
+        return;
+    const QString folder = entry->folder();
+    const QString path = QDir(savesDir()).filePath(folder);
+    const QString clientJar = clientJarOf(m_item->mcVersion());
+    QPointer<InstanceWorlds> self(this);
+    (void)QtConcurrent::run([self, folder, path, clientJar] {
+        const WorldSpace::WhereLeft left = WorldSpace::readWhereLeft(path);
+        QVariantMap out;
+        if (left.valid) {
+            const auto names = GameStats::gameNames(clientJar);
+            const auto spot = [](const WorldSpace::WhereLeft::Spot& at) {
+                return at.dimension.isEmpty() ? QVariantMap() : QVariantMap{ { "dimension", at.dimension }, { "x", at.x }, { "y", at.y }, { "z", at.z } };
+            };
+            const auto word = [&names](const WorldSpace::WhereLeft::Thing& thing) {
+                if (thing.id.isEmpty())
+                    return QString();
+                const QString what = GameStats::nameOf(names.get(), thing.id, QStringLiteral("used"));
+                //: A tool with a name of its own, then what it is: "Digger (Diamond Pickaxe)"
+                return thing.name.isEmpty() ? what : tr("%1 (%2)").arg(thing.name, what);
+            };
+            QStringList bar;
+            for (const auto& thing : left.bar) {
+                if (const QString name = word(thing); !bar.contains(name))
+                    bar.append(name);
+            }
+            out = spot(left.here);
+            out.insert({ { "bed", spot(left.bed) }, { "death", spot(left.death) }, { "held", word(left.held) }, { "bar", bar }, { "level", left.level } });
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, folder, out] {
+                if (self)
+                    emit self->recalled(folder, out);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
 void InstanceWorlds::reload()
 {
     if (!m_item)
@@ -353,8 +402,7 @@ void InstanceWorlds::reload()
     const QString root = rootDir();
     // Where the game itself is kept. By the version alone: what the instance is made of may not have been read yet.
     m_version = m_item->mcVersion();
-    const QString clientJar =
-        m_version.isEmpty() ? QString() : QDir(APPLICATION->metacache()->getBasePath(QStringLiteral("libraries"))).filePath(QStringLiteral("com/mojang/minecraft/%1/minecraft-%1-client.jar").arg(m_version));
+    const QString clientJar = clientJarOf(m_version);
     const QStringList shared = SharedWorlds::formerFolders(m_item->instanceId());
     QPointer<InstanceWorlds> self(this);
     (void)QtConcurrent::run([self, saves, root, clientJar, shared, generation] {

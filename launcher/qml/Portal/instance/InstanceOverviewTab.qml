@@ -863,6 +863,8 @@ Item {
                                 // The one played last is the one most people come for: bigger, with a real button.
                                 readonly property bool lead: index === 0
                                 readonly property int art: lead ? 88 : 40
+                                // After three weeks away, what was going on there is worth a look first.
+                                readonly property bool longAgo: lead && modelData.lastPlayed > 0 && Date.now() - modelData.lastPlayed > 21 * 24 * 3600 * 1000
 
                                 width: worldRows.width
                                 height: lead ? Math.max(104, leadWords.height + 28) : 60
@@ -917,7 +919,7 @@ Item {
                                     id: leadWords
                                     x: worldArt.x + worldArt.width + (worldRow.lead ? 20 : 14)
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - x - (worldRow.lead ? playWorld.width + 16 : 40)
+                                    width: parent.width - x - (worldRow.lead ? playWorld.width + 16 + (whereLeft.visible ? whereLeft.width + 6 : 0) : 40)
                                     spacing: worldRow.lead ? 4 : 2
 
                                     Label {
@@ -934,12 +936,32 @@ Item {
                                         role: "small"
                                         color: Theme.textMuted
                                     }
+                                    // What they told themselves to do next.
+                                    Label {
+                                        objectName: "worldNoteLine"
+                                        width: parent.width
+                                        visible: text.length > 0
+                                        text: worldRow.lead && tab.host.tab === "overview" && tab.inst ? Library.pref("worldNote." + tab.inst.instanceId + "." + worldRow.modelData.folder, "") : ""
+                                        role: "small"
+                                        color: Theme.text
+                                    }
                                 }
                                 // A name cut short is there whole on hover, and with the keyboard on the row's button.
                                 Tip {
                                     text: worldRow.modelData.name
                                     shown: (worldHover.hovered || Pad.within(worldRow)) && worldName.truncated
                                     delay: 400
+                                }
+                                Button {
+                                    id: whereLeft
+                                    objectName: "whereLeftOff"
+                                    visible: worldRow.longAgo && tab.mainWidth >= 640
+                                    anchors.right: playWorld.left
+                                    anchors.rightMargin: 6
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    variant: "ghost"
+                                    text: qsTr("Where you left off")
+                                    onClicked: tab.host.aboutWorld(worldRow.modelData.folder)
                                 }
                                 Button {
                                     id: playWorld
@@ -1392,7 +1414,7 @@ Item {
                         detail: {
                             const freezes = facts.perf.freezes > 0 ? qsTr("%Ln freezes", "", facts.perf.freezes) : qsTr("no freezes")
                             const games = facts.perf.games > 1 ? qsTr("The last %1 games, %2.").arg(facts.perf.games).arg(freezes) : qsTr("The last game, %1.").arg(freezes)
-                            return facts.perf.shift.length > 0 ? games + " " + facts.perf.shift : games
+                            return [games, facts.perf.stoodIn, facts.perf.shift].filter(part => part.length > 0).join(" ")
                         }
                         // Gone as soon as the game may take another amount: the next games say whether that did it.
                         readonly property var advice: facts.perf.advice.to !== undefined && facts.perf.advice.from === facts.prefs.memoryMb ? facts.perf.advice : null

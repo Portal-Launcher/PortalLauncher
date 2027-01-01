@@ -18128,6 +18128,10 @@ Ano ang gusto mong gawin sa %2?</translation>
             <numerusform>Ina-update ang %Ln mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>I-restart ang laro</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentTab</name>
@@ -18870,6 +18874,10 @@ Ano ang gusto mong gawin sa %2?</translation>
     <message>
         <source>Change its settings</source>
         <translation>Baguhin ang mga setting nito</translation>
+    </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>I-restart ang laro</translation>
     </message>
 </context>
 <context>
@@ -19677,6 +19685,18 @@ Ano ang gusto mong gawin sa %2?</translation>
     <message>
         <source>Launch settings</source>
         <translation>Mga setting ng pag-launch</translation>
+    </message>
+    <message>
+        <source>Closing</source>
+        <translation>Isinasara</translation>
+    </message>
+    <message>
+        <source>The game is saving and closing</source>
+        <translation>Nagse-save at nagsasara ang laro</translation>
+    </message>
+    <message>
+        <source>Close or restart the game</source>
+        <translation>Isara o i-restart ang laro</translation>
     </message>
 </context>
 <context>
@@ -20771,6 +20791,14 @@ May update ang pack: %1</translation>
             <numerusform>%Ln tao</numerusform>
             <numerusform>%Ln tao</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Tingnan</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>Kung saan ka tumigil</translation>
     </message>
 </context>
 <context>
@@ -22407,6 +22435,10 @@ May update ang pack: %1</translation>
         <source>Edit the settings of the mods</source>
         <translation>I-edit ang mga setting ng mga mod</translation>
     </message>
+    <message>
+        <source>Restart the game</source>
+        <translation>I-restart ang laro</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -22917,6 +22949,113 @@ May update ang pack: %1</translation>
         <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
         <translation>%1, %2</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln segundo</numerusform>
+            <numerusform>%Ln segundo</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 min</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 oras</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 oras %2 min</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>ngayong araw</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>kahapon</translation>
+    </message>
+    <message>
+        <source>on %1</source>
+        <translation>noong %1</translation>
+    </message>
+    <message>
+        <source>Overworld</source>
+        <translation>Overworld</translation>
+    </message>
+    <message>
+        <source>Nether</source>
+        <translation>Nether</translation>
+    </message>
+    <message>
+        <source>The End</source>
+        <translation>The End</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3 (%4)</source>
+        <translation>%1, %2, %3 (%4)</translation>
+    </message>
+    <message>
+        <source>Right beside you</source>
+        <translation>Nasa tabi mo lang</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks north</source>
+        <translation>
+            <numerusform>%Ln block sa north</numerusform>
+            <numerusform>%Ln block sa north</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northeast</source>
+        <translation>
+            <numerusform>%Ln block sa northeast</numerusform>
+            <numerusform>%Ln block sa northeast</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks east</source>
+        <translation>
+            <numerusform>%Ln block sa east</numerusform>
+            <numerusform>%Ln block sa east</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southeast</source>
+        <translation>
+            <numerusform>%Ln block sa southeast</numerusform>
+            <numerusform>%Ln block sa southeast</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks south</source>
+        <translation>
+            <numerusform>%Ln block sa south</numerusform>
+            <numerusform>%Ln block sa south</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks southwest</source>
+        <translation>
+            <numerusform>%Ln block sa southwest</numerusform>
+            <numerusform>%Ln block sa southwest</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks west</source>
+        <translation>
+            <numerusform>%Ln block sa west</numerusform>
+            <numerusform>%Ln block sa west</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln blocks northwest</source>
+        <translation>
+            <numerusform>%Ln block sa northwest</numerusform>
+            <numerusform>%Ln block sa northwest</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -23167,6 +23306,46 @@ May update ang pack: %1</translation>
         <source>Play</source>
         <translation>Maglaro</translation>
     </message>
+    <message>
+        <source>%1 for %2, with %3</source>
+        <translation>%1 nang %2, kasama si %3</translation>
+    </message>
+    <message>
+        <source>%1 for %2</source>
+        <translation>%1 nang %2</translation>
+    </message>
+    <message>
+        <source>Where you left off</source>
+        <translation>Kung saan ka tumigil</translation>
+    </message>
+    <message>
+        <source>Advancements that time</source>
+        <translation>Mga advancement noon</translation>
+    </message>
+    <message>
+        <source>You were at</source>
+        <translation>Nasa ganito ka</translation>
+    </message>
+    <message>
+        <source>Your bed</source>
+        <translation>Ang kama mo</translation>
+    </message>
+    <message>
+        <source>In your hand</source>
+        <translation>Hawak mo</translation>
+    </message>
+    <message>
+        <source>Last death</source>
+        <translation>Huling pagkamatay</translation>
+    </message>
+    <message>
+        <source>Also in your hotbar</source>
+        <translation>Nasa hotbar mo rin</translation>
+    </message>
+    <message>
+        <source>Leave yourself a note for next time</source>
+        <translation>Mag-iwan ng paalala para sa susunod</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldsTab</name>
@@ -23327,6 +23506,10 @@ May update ang pack: %1</translation>
             <numerusform>%Ln world</numerusform>
             <numerusform>%Ln world</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Mapa</translation>
     </message>
 </context>
 <context>
@@ -37297,6 +37480,10 @@ Ituloy?</translation>
         <source>There is no backup of this world to restore.</source>
         <translation>Walang backup ang world na ito na puwedeng i-restore.</translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
 </context>
 <context>
     <name>Portal::JavaGet</name>
@@ -37723,6 +37910,62 @@ Ituloy?</translation>
     <message>
         <source>Another instance is being created. Try again when it is done.</source>
         <translation>May iba pang instance na ginagawa. Subukan ulit kapag tapos na ito.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buksan</translation>
+    </message>
+    <message>
+        <source>Close %1?</source>
+        <translation>Isara ang %1?</translation>
+    </message>
+    <message>
+        <source>Your world is saved first. Restart to come straight back into it.</source>
+        <translation>Ise-save muna ang world mo. Mag-restart para bumalik agad dito.</translation>
+    </message>
+    <message>
+        <source>Your world is saved first.</source>
+        <translation>Ise-save muna ang world mo.</translation>
+    </message>
+    <message>
+        <source>Restart to come straight back to the server.</source>
+        <translation>Mag-restart para bumalik agad sa server.</translation>
+    </message>
+    <message>
+        <source>The game saves before it closes.</source>
+        <translation>Magse-save ang laro bago magsara.</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>I-restart</translation>
+    </message>
+    <message>
+        <source>Close the game</source>
+        <translation>Isara ang laro</translation>
+    </message>
+    <message>
+        <source>%1 is still closing</source>
+        <translation>Nagsasara pa ang %1</translation>
+    </message>
+    <message>
+        <source>Saving a large world can take a while. If you stop the game now, you may lose anything since your world last saved.</source>
+        <translation>Maaaring matagal i-save ang malaking world. Kung ihihinto mo ang laro ngayon, maaaring mawala ang lahat mula noong huling na-save ang world mo.</translation>
+    </message>
+    <message>
+        <source>Keep waiting</source>
+        <translation>Maghintay pa</translation>
+    </message>
+    <message>
+        <source>Stop without saving</source>
+        <translation>Ihinto nang hindi sine-save</translation>
+    </message>
+    <message>
+        <source>Restarting %1</source>
+        <translation>Nire-restart ang %1</translation>
+    </message>
+    <message>
+        <source>The game saves and closes first.</source>
+        <translation>Magse-save at magsasara muna ang laro.</translation>
     </message>
 </context>
 <context>
@@ -68260,6 +68503,10 @@ I-set up ang account mo ayon sa %1.</translation>
         <source>Java&apos;s memory cleanup caused most freezes.</source>
         <translation>Ang paglilinis ng memory ng Java ang dahilan ng karamihan sa paghinto.</translation>
     </message>
+    <message>
+        <source>%1 of them were in the code of %2.</source>
+        <translation>%1 sa mga ito ay nasa code ng %2.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsPaneExperimental</name>
@@ -68544,6 +68791,36 @@ I-set up ang account mo ayon sa %1.</translation>
     <message>
         <source>The game started first, so the last change was not saved.</source>
         <translation>Naunang nagsimula ang laro, kaya hindi na-save ang huling pagbabago.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::CrashWatch</name>
+    <message>
+        <source>Minecraft reported: %1.</source>
+        <translation>Iniulat ng Minecraft: %1.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buksan</translation>
+    </message>
+    <message>
+        <source>Fix it and play</source>
+        <translation>Ayusin at maglaro</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::EveningsBackend</name>
+    <message>
+        <source>A server</source>
+        <translation>Isang server</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>World ng kaibigan</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>world ni %1</translation>
     </message>
 </context>
 </TS>

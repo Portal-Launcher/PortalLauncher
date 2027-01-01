@@ -33,6 +33,7 @@
 #include "minecraft/PackProfile.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#include "playflow/GameWindow.h"
 #include "settings/INISettingsObject.h"
 #include "store/FolderMove.h"
 #include "ui/shell/ActivityLedger.h"
@@ -43,12 +44,6 @@
 #include "updates/UpdateScan.h"
 #include "worldspace/WorldFiles.h"
 #include "worldspace/WorldIds.h"
-
-#ifdef Q_OS_WIN
-#include <windows.h>
-#else
-#include <csignal>
-#endif
 
 namespace WorldTest {
 
@@ -165,33 +160,6 @@ QStringList jarsIn(const QString& mods)
     for (const QFileInfo& info : QDir(mods).entryInfoList({ QStringLiteral("*.jar") }, QDir::Files))
         out.append(info.filePath());
     return out;
-}
-
-// As if the player pressed the window's cross: the game saves and goes.
-bool askToClose(qint64 pid)
-{
-    if (pid <= 0)
-        return false;
-#ifdef Q_OS_WIN
-    struct Search {
-        DWORD pid;
-        bool asked;
-    } search{ static_cast<DWORD>(pid), false };
-    EnumWindows(
-        [](HWND window, LPARAM data) -> BOOL {
-            auto* of = reinterpret_cast<Search*>(data);
-            DWORD owner = 0;
-            GetWindowThreadProcessId(window, &owner);
-            if (owner == of->pid && IsWindowVisible(window) && !GetWindow(window, GW_OWNER))
-                of->asked = PostMessageW(window, WM_CLOSE, 0, 0) != 0 || of->asked;
-            return TRUE;
-        },
-        reinterpret_cast<LPARAM>(&search));
-    return search.asked;
-#else
-    // Minecraft saves the world on its way out of this one.
-    return ::kill(static_cast<pid_t>(pid), SIGTERM) == 0;
-#endif
 }
 
 struct Copied {
@@ -771,7 +739,7 @@ void WorldTrial::closeGame()
     m_shut.start();
     go(Step::Closing);
     LaunchTask* task = m_instance->getLaunchTask();
-    if (!task || !askToClose(task->pid()))
+    if (!task || !PlayFlow::askToClose(task->pid()))
         APPLICATION->stopQuietly(m_instance.get());
 }
 

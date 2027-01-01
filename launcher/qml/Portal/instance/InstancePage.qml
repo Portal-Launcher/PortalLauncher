@@ -132,6 +132,11 @@ Item {
         openTab("worlds", worlds => worlds.showWorld(folder))
     }
 
+    // All about one world: where it was left, and its facts.
+    function aboutWorld(folder) {
+        openTab("worlds", worlds => worlds.aboutFolder(folder))
+    }
+
     function confirm(title, detailText, actionLabel, action) {
         refusedShots = []
         confirmer.ask(title, detailText, actionLabel, action)

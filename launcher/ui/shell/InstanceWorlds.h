@@ -127,6 +127,9 @@ class InstanceWorlds : public QObject {
     // Asks where, and writes a .zip any launcher can import.
     Q_INVOKABLE void saveAs(QObject* world);
     Q_INVOKABLE void copySeed(QObject* world);
+    // Where the player stood when this world was saved last, and what they had at hand. Comes as `recalled`:
+    // { dimension, x, y, z, bed, death, held, bar, level }, the two places as { dimension, x, y, z }. Empty when it is not known.
+    Q_INVOKABLE void recall(QObject* world);
     // Reads the worlds again, as after a change that no folder shows.
     Q_INVOKABLE void refresh() { m_timer.start(); }
     // Asks for a world with the system's own file dialog and brings it in.
@@ -153,6 +156,7 @@ class InstanceWorlds : public QObject {
     void instanceChanged();
     void allChanged();
     void importingChanged();
+    void recalled(const QString& folder, const QVariantMap& left);
     // A world the page deleted is gone, and is in `removed` now: restoreRemoved can bring it back.
     void worldRemoved(QObject* world, const QString& name);
     // A world of the instance in `root` has another name now.
@@ -161,6 +165,8 @@ class InstanceWorlds : public QObject {
    private:
     QString savesDir() const;
     QString rootDir() const;
+    // Where the client jar of a version is kept, there or not.
+    static QString clientJarOf(const QString& version);
     void reload();
     void apply(const QList<QPair<QString, WorldEntry::Facts>>& worlds, const QList<QPair<QString, WorldEntry::Facts>>& gone);
     bool isShared(const WorldEntry* world) const;

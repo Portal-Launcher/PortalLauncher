@@ -5,6 +5,7 @@
 #include <QTest>
 
 #include "LaunchController.h"
+#include "playflow/GameWindow.h"
 #include "playflow/LaunchCheck.h"
 #include "playflow/PastedThing.h"
 #include "playflow/PlayRun.h"
@@ -966,6 +967,25 @@ class PlayFlowTest : public QObject {
         run.cancel();
         QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("closed"));
         delete rig.game;
+    }
+
+    // ---- where a restart goes back to ----
+
+    void theServerToGoBackTo()
+    {
+        const auto after = [](const QStringList& lines) {
+            LastServer last;
+            for (const QString& line : lines)
+                last.hear(line);
+            return last.address();
+        };
+        const QString in = QStringLiteral("[12:00:00] [Render thread/INFO]: ");
+        QCOMPARE(after({ in + "Connecting to play.example.com., 25565" }), QStringLiteral("play.example.com"));
+        QCOMPARE(after({ in + "Connecting to one.example.com, 25565", in + "Connecting to 10.0.0.4, 25570" }), QStringLiteral("10.0.0.4:25570"));
+        // A friend's world, a world of their own afterwards, a realm.
+        QCOMPARE(after({ in + "Connecting to 127.0.0.1, 50123" }), QString());
+        QCOMPARE(after({ in + "Connecting to play.example.com, 25565", "[12:10:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1" }), QString());
+        QCOMPARE(after({ "[12:00:00] [Realms Connect Task/INFO]: Connect to realm", in + "Connecting to 20.1.2.3, 25565" }), QString());
     }
 
     // ---- the quiet controller ----

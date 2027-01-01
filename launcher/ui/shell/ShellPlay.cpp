@@ -488,8 +488,16 @@ void Library::launch(QObject* object, const QVariantMap& target)
     });
     // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
     auto started = std::make_shared<bool>(false);
-    connect(run, &PlayRun::gameStarting, this, [started, guard, test] {
+    connect(run, &PlayRun::gameStarting, this, [this, started, guard, test, instanceId, target, run] {
         *started = true;
+        // Who plays and how, for a restart. Where to is looked at then.
+        QVariantMap with = target;
+        with.remove(QStringLiteral("world"));
+        with.remove(QStringLiteral("server"));
+        with.remove(QStringLiteral("packChecked"));
+        if (!run->chosenAccount().isEmpty())
+            with.insert(QStringLiteral("accountId"), run->chosenAccount());
+        m_playedWith.insert(instanceId, with);
         if (guard)
             CrashJava::instance()->warnOnce(guard);
         // The search for a broken mod has its own page, and it stays on that.
@@ -576,25 +584,6 @@ void Library::stop(QObject* object)
     askToStop(item);
 }
 
-void Library::askToStop(InstanceItem* item)
-{
-    const QString id = QStringLiteral("stop:") + item->instanceId();
-    QVariantList choices{ QVariantMap{ { "key", "keep" }, { "label", tr("Keep playing") }, { "tone", "secondary" }, { "fix", false } },
-                          QVariantMap{ { "key", "stop" }, { "label", tr("Stop the game") }, { "tone", "danger" }, { "fix", false } } };
-    m_questions.insert(id, item->instanceId());
-    emit launchAsked(QVariantMap{
-        { "id", id },
-        { "what", "stopGame" },
-        { "instanceId", item->instanceId() },
-        { "instanceName", item->name() },
-        { "title", tr("Stop %1?").arg(item->name()) },
-        { "detail", item->running() ? tr("The game will close right away without saving. You'll lose anything since your world last saved. Minecraft saves every few minutes and when you leave to the title screen.")
-                                    : tr("It's still starting, so you won't lose anything.") },
-        { "items", QStringList() },
-        { "choices", choices },
-        { "blocked", false } });
-}
-
 void Library::answerLaunch(const QString& questionId, const QString& choice)
 {
     if (const auto waiting = m_answers.constFind(questionId); waiting != m_answers.constEnd()) {
@@ -608,17 +597,9 @@ void Library::answerLaunch(const QString& questionId, const QString& choice)
         return;
     if (questionId.startsWith(QLatin1String("stop:"))) {
         emit launchQuestionClosed(questionId);
-        if (choice != QLatin1String("stop"))
-            return;
         InstanceItem* item = m_byId.value(instanceId);
-        if (!item || !item->instance())
-            return;
-        if (PlayRun* run = m_runs.value(instanceId))
-            run->cancel();
-        else if (!scripted())
-            APPLICATION->stopQuietly(item->instance());
-        else
-            item->stageLaunch(QStringLiteral("closed"), 0, QString());
+        if (item && item->instance())
+            stopAnswered(item, choice);
         return;
     }
     if (PlayRun* run = m_runs.value(instanceId))
