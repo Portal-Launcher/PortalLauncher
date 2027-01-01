@@ -67,6 +67,7 @@
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/launch/AutoInstallJava.h"
 #include "minecraft/launch/BackupWorlds.h"
+#include "minecraft/launch/KeepWorlds.h"
 #include "minecraft/launch/ClaimAccount.h"
 #include "minecraft/launch/CreateGameFolders.h"
 #include "minecraft/launch/EnsureAvailableMemory.h"
@@ -1348,6 +1349,11 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     // zip changed worlds before anything can touch them (opt-in per instance)
     if (settings()->get("BackupWorldsOnLaunch").toBool()) {
         process->appendStep(makeShared<BackupWorlds>(pptr));
+    }
+
+    // what a removed mod leaves in the worlds is copied out before the game drops it, and put back when the mod is back
+    {
+        process->appendStep(makeShared<KeepWorlds>(pptr));
     }
 
     if (!targetToJoin && settings()->get("JoinServerOnLaunch").toBool()) {

@@ -36053,6 +36053,24 @@ Are you sure?</source>
         <source>Java %1 for this instance</source>
         <translation>이 인스턴스용 Java %1</translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work with this version of %2</source>
+        <translation>%1은(는) 이 버전의 %2에서 작동하지 않아요</translation>
+    </message>
+    <message numerus="yes">
+        <source>This caused errors in your last game, and so did %Ln other mods. Another version may fix it.</source>
+        <translation>
+            <numerusform>지난 게임에서 오류를 일으켰어요. 다른 모드 %Ln개도 마찬가지예요. 다른 버전으로 해결될 수 있어요.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This caused errors in your last game. Another version of either mod may fix it.</source>
+        <translation>지난 게임에서 오류를 일으켰어요. 두 모드 중 하나를 다른 버전으로 바꾸면 해결될 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>업데이트 확인</translation>
+    </message>
 </context>
 <context>
     <name>Portal::InstanceHunt</name>
@@ -39969,6 +39987,58 @@ Are you sure?</source>
         <translation>
             <numerusform>파일 %Ln개는 이미 이 PC에 있었어요</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>another mod doesn&apos;t work with that version</source>
+        <translation>다른 모드가 그 버전에서 작동하지 않아요</translation>
+    </message>
+    <message>
+        <source>The old version was kept.</source>
+        <translation>이전 버전을 그대로 두었어요.</translation>
+    </message>
+    <message>
+        <source>Update anyway</source>
+        <translation>그래도 업데이트</translation>
+    </message>
+    <message>
+        <source>Another mod doesn&apos;t work with this version</source>
+        <translation>다른 모드가 이 버전에서 작동하지 않아요</translation>
+    </message>
+    <message>
+        <source>This version doesn&apos;t work with %1</source>
+        <translation>이 버전은 %1와(과) 함께 작동하지 않아요</translation>
+    </message>
+    <message>
+        <source>It was left out.</source>
+        <translation>추가하지 않았어요.</translation>
+    </message>
+    <message>
+        <source>Install anyway</source>
+        <translation>그래도 설치</translation>
+    </message>
+    <message>
+        <source>that version can do more on this PC than the old one</source>
+        <translation>그 버전은 이 PC에서 이전 버전보다 더 많은 일을 할 수 있어요</translation>
+    </message>
+    <message>
+        <source>The old version was kept. If you didn&apos;t expect this, look at the mod&apos;s page first.</source>
+        <translation>이전 버전을 그대로 두었어요. 예상하지 못한 일이라면 먼저 모드 페이지를 확인하세요.</translation>
+    </message>
+    <message>
+        <source>This version can do more on this PC than the old one</source>
+        <translation>이 버전은 이 PC에서 이전 버전보다 더 많은 일을 할 수 있어요</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can start other programs on this PC</source>
+        <translation>이전 버전과 달리 이 버전은 이 PC에서 다른 프로그램을 실행할 수 있어요</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can read your Minecraft sign-in</source>
+        <translation>이전 버전과 달리 이 버전은 Minecraft 로그인 정보를 읽을 수 있어요</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can run code from outside the mod</source>
+        <translation>이전 버전과 달리 이 버전은 모드 밖의 코드를 실행할 수 있어요</translation>
     </message>
 </context>
 <context>
@@ -67105,6 +67175,72 @@ Please set up your account according to %1.</source>
     <message>
         <source>Got Xbox user token</source>
         <translation>Xbox 사용자 토큰 가져옴</translation>
+    </message>
+</context>
+<context>
+    <name>KeepWorlds</name>
+    <message>
+        <source>Keeping what removed mods left in %1</source>
+        <translation>제거한 모드가 %1에 남긴 것을 보관하는 중</translation>
+    </message>
+</context>
+<context>
+    <name>ModKeep</name>
+    <message numerus="yes">
+        <source>%Ln blocks</source>
+        <translation>
+            <numerusform>블록 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>아이템 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln creatures</source>
+        <translation>
+            <numerusform>생물 %Ln마리</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Put back into %1: %2 (%3)</source>
+        <translation>%1에 되돌려 놓음: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything could be put back into %1. What is left stays kept in the world folder.</source>
+        <translation>일부를 %1에 되돌려 놓지 못했어요. 남은 것은 세계 폴더에 그대로 보관돼요.</translation>
+    </message>
+    <message>
+        <source>Kept from %1: %2 (%3)</source>
+        <translation>%1에서 보관함: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything in %1 could be kept. Blocks and items of removed mods may be lost there.</source>
+        <translation>%1의 일부를 보관하지 못했어요. 제거한 모드의 블록과 아이템이 사라질 수 있어요.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln other mods</source>
+        <translation>
+            <numerusform>%1 외 모드 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is back in your worlds</source>
+        <translation>세계에 다시 돌아왔어요: %1</translation>
+    </message>
+    <message>
+        <source>Put back: %1.</source>
+        <translation>되돌려 놓음: %1</translation>
+    </message>
+    <message>
+        <source>Kept what %1 left in your worlds</source>
+        <translation>세계에서 보관했어요: %1</translation>
+    </message>
+    <message>
+        <source>%1. Add the mod again to get it back.</source>
+        <translation>%1. 모드를 다시 추가하면 되돌아와요.</translation>
     </message>
 </context>
 </TS>

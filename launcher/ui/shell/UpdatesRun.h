@@ -5,6 +5,7 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QString>
 #include <QTimer>
 
@@ -108,6 +109,10 @@ class UpdateRun : public QObject {
         QStringList there;
         // Libraries that are there in a version that is too old, and that somebody holds at it.
         QStringList held;
+        // Ones that would break another mod, with the name of that mod.
+        QHash<QString, QString> unfit;
+        // Ones that can do something on this PC their old version could not, with what that is.
+        QHash<QString, QString> reach;
     };
 
     int indexOf(const QString& key) const;
@@ -155,6 +160,10 @@ class UpdateRun : public QObject {
     bool m_paused = false;
     bool m_ended = false;
     bool m_hold = false;
+    // What somebody wants in although it does not fit another mod.
+    QSet<QString> m_anyway;
+    // What somebody wants in although it can do more than before.
+    QSet<QString> m_trusted;
     QString m_fault;
     int m_faultAt = -1;
     QTimer m_sampler;

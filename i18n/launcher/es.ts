@@ -36294,6 +36294,25 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <source>Java %1 for this instance</source>
         <translation>Java %1 para esta instancia</translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work with this version of %2</source>
+        <translation>%1 no funciona con esta versión de %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>This caused errors in your last game, and so did %Ln other mods. Another version may fix it.</source>
+        <translation>
+            <numerusform>Esto causó errores en tu última partida, igual que %Ln mod más. Otra versión podría arreglarlo.</numerusform>
+            <numerusform>Esto causó errores en tu última partida, igual que %Ln mods más. Otra versión podría arreglarlo.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This caused errors in your last game. Another version of either mod may fix it.</source>
+        <translation>Esto causó errores en tu última partida. Otra versión de uno de los dos mods podría arreglarlo.</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Buscar actualizaciones</translation>
+    </message>
 </context>
 <context>
     <name>Portal::InstanceHunt</name>
@@ -40246,6 +40265,58 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
             <numerusform>%Ln archivo ya estaba en esta PC</numerusform>
             <numerusform>%Ln archivos ya estaban en esta PC</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>another mod doesn&apos;t work with that version</source>
+        <translation>otro mod no funciona con esa versión</translation>
+    </message>
+    <message>
+        <source>The old version was kept.</source>
+        <translation>Se conservó la versión anterior.</translation>
+    </message>
+    <message>
+        <source>Update anyway</source>
+        <translation>Actualizar igualmente</translation>
+    </message>
+    <message>
+        <source>Another mod doesn&apos;t work with this version</source>
+        <translation>Otro mod no funciona con esta versión</translation>
+    </message>
+    <message>
+        <source>This version doesn&apos;t work with %1</source>
+        <translation>Esta versión no funciona con %1</translation>
+    </message>
+    <message>
+        <source>It was left out.</source>
+        <translation>Se omitió.</translation>
+    </message>
+    <message>
+        <source>Install anyway</source>
+        <translation>Instalar igualmente</translation>
+    </message>
+    <message>
+        <source>that version can do more on this PC than the old one</source>
+        <translation>esa versión puede hacer más en este PC que la anterior</translation>
+    </message>
+    <message>
+        <source>The old version was kept. If you didn&apos;t expect this, look at the mod&apos;s page first.</source>
+        <translation>Se conservó la versión anterior. Si no lo esperabas, mira primero la página del mod.</translation>
+    </message>
+    <message>
+        <source>This version can do more on this PC than the old one</source>
+        <translation>Esta versión puede hacer más en este PC que la anterior</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can start other programs on this PC</source>
+        <translation>A diferencia de la anterior, esta versión puede iniciar otros programas en este PC</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can read your Minecraft sign-in</source>
+        <translation>A diferencia de la anterior, esta versión puede leer tu inicio de sesión de Minecraft</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can run code from outside the mod</source>
+        <translation>A diferencia de la anterior, esta versión puede ejecutar código de fuera del mod</translation>
     </message>
 </context>
 <context>
@@ -67587,6 +67658,76 @@ Configura tu cuenta como se indica en %1.</translation>
     <message>
         <source>Got Xbox user token</source>
         <translation>Token de usuario de Xbox obtenido</translation>
+    </message>
+</context>
+<context>
+    <name>KeepWorlds</name>
+    <message>
+        <source>Keeping what removed mods left in %1</source>
+        <translation>Guardando lo que dejaron en %1 los mods quitados</translation>
+    </message>
+</context>
+<context>
+    <name>ModKeep</name>
+    <message numerus="yes">
+        <source>%Ln blocks</source>
+        <translation>
+            <numerusform>%Ln bloque</numerusform>
+            <numerusform>%Ln bloques</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>%Ln objeto</numerusform>
+            <numerusform>%Ln objetos</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln creatures</source>
+        <translation>
+            <numerusform>%Ln criatura</numerusform>
+            <numerusform>%Ln criaturas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Put back into %1: %2 (%3)</source>
+        <translation>Devuelto a %1: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything could be put back into %1. What is left stays kept in the world folder.</source>
+        <translation>No se pudo devolver todo a %1. Lo que falta sigue guardado en la carpeta del mundo.</translation>
+    </message>
+    <message>
+        <source>Kept from %1: %2 (%3)</source>
+        <translation>Guardado de %1: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything in %1 could be kept. Blocks and items of removed mods may be lost there.</source>
+        <translation>No se pudo guardar todo lo de %1. Allí pueden perderse bloques y objetos de los mods quitados.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln other mods</source>
+        <translation>
+            <numerusform>%1 y %Ln mod más</numerusform>
+            <numerusform>%1 y %Ln mods más</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is back in your worlds</source>
+        <translation>De vuelta en tus mundos: %1</translation>
+    </message>
+    <message>
+        <source>Put back: %1.</source>
+        <translation>Devuelto: %1.</translation>
+    </message>
+    <message>
+        <source>Kept what %1 left in your worlds</source>
+        <translation>Guardado de tus mundos: %1</translation>
+    </message>
+    <message>
+        <source>%1. Add the mod again to get it back.</source>
+        <translation>%1. Vuelve a añadir el mod para recuperarlo.</translation>
     </message>
 </context>
 </TS>

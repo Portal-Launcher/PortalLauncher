@@ -321,6 +321,8 @@ set(MINECRAFT_SOURCES
     minecraft/launch/ModMinecraftJar.h
     minecraft/launch/ExtractNatives.cpp
     minecraft/launch/ExtractNatives.h
+    minecraft/launch/KeepWorlds.cpp
+    minecraft/launch/KeepWorlds.h
     minecraft/launch/LauncherPartLaunch.cpp
     minecraft/launch/LauncherPartLaunch.h
     minecraft/launch/MinecraftTarget.cpp
@@ -2121,6 +2123,26 @@ set(LAUNCHER_SOURCES
     worldkeep/WorldSave.cpp
     worldkeep/WorldSave.h
     # What takes up space in a world, and its map
+    linkcheck/ClassFile.cpp
+    linkcheck/ClassFile.h
+    linkcheck/ModLinks.cpp
+    linkcheck/ModLinks.h
+    linkcheck/PlayedGaps.cpp
+    linkcheck/PlayedGaps.h
+    linkcheck/NewReach.cpp
+    linkcheck/NewReach.h
+    linkcheck/UpdateFit.cpp
+    linkcheck/UpdateFit.h
+    linkcheck/ZipWalk.cpp
+    linkcheck/ZipWalk.h
+    modkeep/ChunkKeep.cpp
+    modkeep/ChunkKeep.h
+    modkeep/NbtTree.cpp
+    modkeep/NbtTree.h
+    modkeep/RegionEdit.cpp
+    modkeep/RegionEdit.h
+    modkeep/ModKeep.cpp
+    modkeep/ModKeep.h
     worldspace/BlockTextures.cpp
     worldspace/BlockTextures.h
     worldspace/Blocks.cpp

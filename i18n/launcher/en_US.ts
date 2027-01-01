@@ -3818,4 +3818,45 @@ Are you sure?</numerusform>
         </translation>
     </message>
 </context>
+<context>
+    <name>ModKeep</name>
+    <message numerus="yes">
+        <source>%Ln blocks</source>
+        <translation>
+            <numerusform>%Ln block</numerusform>
+            <numerusform>%Ln blocks</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>%Ln item</numerusform>
+            <numerusform>%Ln items</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln creatures</source>
+        <translation>
+            <numerusform>%Ln creature</numerusform>
+            <numerusform>%Ln creatures</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln other mods</source>
+        <translation>
+            <numerusform>%1 and %Ln other mod</numerusform>
+            <numerusform>%1 and %Ln other mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceHealth</name>
+    <message numerus="yes">
+        <source>This caused errors in your last game, and so did %Ln other mods. Another version may fix it.</source>
+        <translation>
+            <numerusform>This caused errors in your last game, and so did %Ln other mod. Another version may fix it.</numerusform>
+            <numerusform>This caused errors in your last game, and so did %Ln other mods. Another version may fix it.</numerusform>
+        </translation>
+    </message>
+</context>
 </TS>

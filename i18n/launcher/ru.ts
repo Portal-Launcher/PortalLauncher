@@ -36532,6 +36532,26 @@ Are you sure?</source>
         <source>Java %1 for this instance</source>
         <translation>Java %1 для этого экземпляра</translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work with this version of %2</source>
+        <translation>%1 не работает с этой версией %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>This caused errors in your last game, and so did %Ln other mods. Another version may fix it.</source>
+        <translation>
+            <numerusform>Это вызвало ошибки в последней игре, как и ещё %Ln мод. Возможно, поможет другая версия.</numerusform>
+            <numerusform>Это вызвало ошибки в последней игре, как и ещё %Ln мода. Возможно, поможет другая версия.</numerusform>
+            <numerusform>Это вызвало ошибки в последней игре, как и ещё %Ln модов. Возможно, поможет другая версия.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This caused errors in your last game. Another version of either mod may fix it.</source>
+        <translation>Это вызвало ошибки в последней игре. Возможно, поможет другая версия одного из этих модов.</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Проверить обновления</translation>
+    </message>
 </context>
 <context>
     <name>Portal::InstanceHunt</name>
@@ -40520,6 +40540,58 @@ Are you sure?</source>
             <numerusform>%Ln файла уже были на этом ПК</numerusform>
             <numerusform>%Ln файлов уже были на этом ПК</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>another mod doesn&apos;t work with that version</source>
+        <translation>другой мод не работает с этой версией</translation>
+    </message>
+    <message>
+        <source>The old version was kept.</source>
+        <translation>Оставлена старая версия.</translation>
+    </message>
+    <message>
+        <source>Update anyway</source>
+        <translation>Всё равно обновить</translation>
+    </message>
+    <message>
+        <source>Another mod doesn&apos;t work with this version</source>
+        <translation>Другой мод не работает с этой версией</translation>
+    </message>
+    <message>
+        <source>This version doesn&apos;t work with %1</source>
+        <translation>Эта версия не работает с %1</translation>
+    </message>
+    <message>
+        <source>It was left out.</source>
+        <translation>Он не был добавлен.</translation>
+    </message>
+    <message>
+        <source>Install anyway</source>
+        <translation>Всё равно установить</translation>
+    </message>
+    <message>
+        <source>that version can do more on this PC than the old one</source>
+        <translation>эта версия может делать на этом ПК больше, чем старая</translation>
+    </message>
+    <message>
+        <source>The old version was kept. If you didn&apos;t expect this, look at the mod&apos;s page first.</source>
+        <translation>Оставлена старая версия. Если это неожиданно, сначала загляните на страницу мода.</translation>
+    </message>
+    <message>
+        <source>This version can do more on this PC than the old one</source>
+        <translation>Эта версия может делать на этом ПК больше, чем старая</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can start other programs on this PC</source>
+        <translation>В отличие от старой, эта версия может запускать другие программы на этом ПК</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can read your Minecraft sign-in</source>
+        <translation>В отличие от старой, эта версия может прочитать данные вашего входа в Minecraft</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can run code from outside the mod</source>
+        <translation>В отличие от старой, эта версия может выполнять код не из мода</translation>
     </message>
 </context>
 <context>
@@ -68056,6 +68128,80 @@ Please set up your account according to %1.</source>
     <message>
         <source>Got Xbox user token</source>
         <translation>Получен токен пользователя Xbox</translation>
+    </message>
+</context>
+<context>
+    <name>KeepWorlds</name>
+    <message>
+        <source>Keeping what removed mods left in %1</source>
+        <translation>Сохраняется то, что удалённые моды оставили в %1</translation>
+    </message>
+</context>
+<context>
+    <name>ModKeep</name>
+    <message numerus="yes">
+        <source>%Ln blocks</source>
+        <translation>
+            <numerusform>%Ln блок</numerusform>
+            <numerusform>%Ln блока</numerusform>
+            <numerusform>%Ln блоков</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>%Ln предмет</numerusform>
+            <numerusform>%Ln предмета</numerusform>
+            <numerusform>%Ln предметов</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln creatures</source>
+        <translation>
+            <numerusform>%Ln существо</numerusform>
+            <numerusform>%Ln существа</numerusform>
+            <numerusform>%Ln существ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Put back into %1: %2 (%3)</source>
+        <translation>Возвращено в %1: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything could be put back into %1. What is left stays kept in the world folder.</source>
+        <translation>Не всё удалось вернуть в %1. Остальное хранится в папке мира.</translation>
+    </message>
+    <message>
+        <source>Kept from %1: %2 (%3)</source>
+        <translation>Сохранено из %1: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything in %1 could be kept. Blocks and items of removed mods may be lost there.</source>
+        <translation>Не всё в %1 удалось сохранить. Блоки и предметы удалённых модов там могут пропасть.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln other mods</source>
+        <translation>
+            <numerusform>%1 и ещё %Ln мод</numerusform>
+            <numerusform>%1 и ещё %Ln мода</numerusform>
+            <numerusform>%1 и ещё %Ln модов</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is back in your worlds</source>
+        <translation>Снова в ваших мирах: %1</translation>
+    </message>
+    <message>
+        <source>Put back: %1.</source>
+        <translation>Возвращено: %1.</translation>
+    </message>
+    <message>
+        <source>Kept what %1 left in your worlds</source>
+        <translation>Сохранено из ваших миров: %1</translation>
+    </message>
+    <message>
+        <source>%1. Add the mod again to get it back.</source>
+        <translation>%1. Добавьте мод снова, чтобы всё вернуть.</translation>
     </message>
 </context>
 </TS>

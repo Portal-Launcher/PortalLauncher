@@ -36050,6 +36050,24 @@ Are you sure?</source>
         <source>Java %1 for this instance</source>
         <translation>この起動構成用のJava %1</translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work with this version of %2</source>
+        <translation>%1はこのバージョンの%2では動作しません</translation>
+    </message>
+    <message numerus="yes">
+        <source>This caused errors in your last game, and so did %Ln other mods. Another version may fix it.</source>
+        <translation>
+            <numerusform>前回のプレイでエラーの原因になりました。ほかにもMod %Ln個で同じ問題がありました。別のバージョンで直る可能性があります。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This caused errors in your last game. Another version of either mod may fix it.</source>
+        <translation>前回のプレイでエラーの原因になりました。どちらかのModを別のバージョンにすると直る可能性があります。</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>アップデートを確認</translation>
+    </message>
 </context>
 <context>
     <name>Portal::InstanceHunt</name>
@@ -39966,6 +39984,58 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln個のファイルはすでにこのPCにありました</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>another mod doesn&apos;t work with that version</source>
+        <translation>別のModがそのバージョンでは動作しません</translation>
+    </message>
+    <message>
+        <source>The old version was kept.</source>
+        <translation>古いバージョンをそのまま残しました。</translation>
+    </message>
+    <message>
+        <source>Update anyway</source>
+        <translation>それでもアップデート</translation>
+    </message>
+    <message>
+        <source>Another mod doesn&apos;t work with this version</source>
+        <translation>別のModがこのバージョンでは動作しません</translation>
+    </message>
+    <message>
+        <source>This version doesn&apos;t work with %1</source>
+        <translation>このバージョンは%1と一緒に動作しません</translation>
+    </message>
+    <message>
+        <source>It was left out.</source>
+        <translation>追加しませんでした。</translation>
+    </message>
+    <message>
+        <source>Install anyway</source>
+        <translation>それでもインストール</translation>
+    </message>
+    <message>
+        <source>that version can do more on this PC than the old one</source>
+        <translation>そのバージョンは古いものより多くのことをこのPCで実行できます</translation>
+    </message>
+    <message>
+        <source>The old version was kept. If you didn&apos;t expect this, look at the mod&apos;s page first.</source>
+        <translation>古いバージョンをそのまま残しました。心当たりがなければ、先にModのページを確認してください。</translation>
+    </message>
+    <message>
+        <source>This version can do more on this PC than the old one</source>
+        <translation>このバージョンは古いものより多くのことをこのPCで実行できます</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can start other programs on this PC</source>
+        <translation>古いものと違い、このバージョンはこのPCでほかのプログラムを起動できます</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can read your Minecraft sign-in</source>
+        <translation>古いものと違い、このバージョンはMinecraftのサインイン情報を読み取れます</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can run code from outside the mod</source>
+        <translation>古いものと違い、このバージョンはModの外にあるコードを実行できます</translation>
     </message>
 </context>
 <context>
@@ -67102,6 +67172,72 @@ Please set up your account according to %1.</source>
     <message>
         <source>Got Xbox user token</source>
         <translation>Xboxユーザートークンを取得しました</translation>
+    </message>
+</context>
+<context>
+    <name>KeepWorlds</name>
+    <message>
+        <source>Keeping what removed mods left in %1</source>
+        <translation>削除したModが%1に残したものを保管しています</translation>
+    </message>
+</context>
+<context>
+    <name>ModKeep</name>
+    <message numerus="yes">
+        <source>%Ln blocks</source>
+        <translation>
+            <numerusform>ブロック%Ln個</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>アイテム%Ln個</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln creatures</source>
+        <translation>
+            <numerusform>生き物%Ln体</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Put back into %1: %2 (%3)</source>
+        <translation>%1に戻したもの: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything could be put back into %1. What is left stays kept in the world folder.</source>
+        <translation>一部を%1に戻せませんでした。残りはワールドのフォルダーに保管されています。</translation>
+    </message>
+    <message>
+        <source>Kept from %1: %2 (%3)</source>
+        <translation>%1から保管したもの: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything in %1 could be kept. Blocks and items of removed mods may be lost there.</source>
+        <translation>%1の一部を保管できませんでした。削除したModのブロックやアイテムが失われる可能性があります。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln other mods</source>
+        <translation>
+            <numerusform>%1とほかのMod %Ln個</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is back in your worlds</source>
+        <translation>ワールドに戻りました: %1</translation>
+    </message>
+    <message>
+        <source>Put back: %1.</source>
+        <translation>戻したもの: %1</translation>
+    </message>
+    <message>
+        <source>Kept what %1 left in your worlds</source>
+        <translation>ワールドから保管しました: %1</translation>
+    </message>
+    <message>
+        <source>%1. Add the mod again to get it back.</source>
+        <translation>%1。Modを追加し直すと元に戻ります。</translation>
     </message>
 </context>
 </TS>

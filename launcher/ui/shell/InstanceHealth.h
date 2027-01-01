@@ -11,6 +11,7 @@
 #include "ShellNull.h"
 #include "crashfix/CrashBook.h"
 #include "crashfix/CrashCase.h"
+#include "linkcheck/PlayedGaps.h"
 
 namespace Portal {
 
@@ -194,6 +195,7 @@ class InstanceHealth : public QObject {
     double m_huntUpAt = 0;
     QTimer m_soon;
     ModTroubles m_stops;
+    LinkCheck::PlayedGaps m_gaps;
     // The instance page asks again on every small change; one reading at a time, and one more when it was asked meanwhile.
     bool m_readingMods = false;
     bool m_readModsAgain = false;

@@ -36053,6 +36053,24 @@ Teruskan?</translation>
         <source>Java %1 for this instance</source>
         <translation>Java %1 untuk instance ini</translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work with this version of %2</source>
+        <translation>%1 tidak berfungsi dengan versi %2 ini</translation>
+    </message>
+    <message numerus="yes">
+        <source>This caused errors in your last game, and so did %Ln other mods. Another version may fix it.</source>
+        <translation>
+            <numerusform>Ini menyebabkan ralat dalam permainan terakhir anda, begitu juga %Ln mod lain. Versi lain mungkin membetulkannya.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This caused errors in your last game. Another version of either mod may fix it.</source>
+        <translation>Ini menyebabkan ralat dalam permainan terakhir anda. Versi lain bagi salah satu mod mungkin membetulkannya.</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>Semak kemas kini</translation>
+    </message>
 </context>
 <context>
     <name>Portal::InstanceHunt</name>
@@ -39969,6 +39987,58 @@ Teruskan?</translation>
         <translation>
             <numerusform>%Ln fail sudah ada pada PC ini</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>another mod doesn&apos;t work with that version</source>
+        <translation>mod lain tidak berfungsi dengan versi itu</translation>
+    </message>
+    <message>
+        <source>The old version was kept.</source>
+        <translation>Versi lama dikekalkan.</translation>
+    </message>
+    <message>
+        <source>Update anyway</source>
+        <translation>Kemas kini juga</translation>
+    </message>
+    <message>
+        <source>Another mod doesn&apos;t work with this version</source>
+        <translation>Mod lain tidak berfungsi dengan versi ini</translation>
+    </message>
+    <message>
+        <source>This version doesn&apos;t work with %1</source>
+        <translation>Versi ini tidak berfungsi dengan %1</translation>
+    </message>
+    <message>
+        <source>It was left out.</source>
+        <translation>Ia tidak dimasukkan.</translation>
+    </message>
+    <message>
+        <source>Install anyway</source>
+        <translation>Pasang juga</translation>
+    </message>
+    <message>
+        <source>that version can do more on this PC than the old one</source>
+        <translation>versi itu boleh melakukan lebih banyak perkara pada PC ini berbanding versi lama</translation>
+    </message>
+    <message>
+        <source>The old version was kept. If you didn&apos;t expect this, look at the mod&apos;s page first.</source>
+        <translation>Versi lama dikekalkan. Jika anda tidak menjangkakannya, lihat halaman mod dahulu.</translation>
+    </message>
+    <message>
+        <source>This version can do more on this PC than the old one</source>
+        <translation>Versi ini boleh melakukan lebih banyak perkara pada PC ini berbanding versi lama</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can start other programs on this PC</source>
+        <translation>Tidak seperti versi lama, versi ini boleh memulakan program lain pada PC ini</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can read your Minecraft sign-in</source>
+        <translation>Tidak seperti versi lama, versi ini boleh membaca log masuk Minecraft anda</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can run code from outside the mod</source>
+        <translation>Tidak seperti versi lama, versi ini boleh menjalankan kod dari luar mod</translation>
     </message>
 </context>
 <context>
@@ -67106,6 +67176,72 @@ Sediakan akaun anda mengikut %1.</translation>
     <message>
         <source>Got Xbox user token</source>
         <translation>Token pengguna Xbox diterima</translation>
+    </message>
+</context>
+<context>
+    <name>KeepWorlds</name>
+    <message>
+        <source>Keeping what removed mods left in %1</source>
+        <translation>Menyimpan apa yang ditinggalkan mod yang dibuang dalam %1</translation>
+    </message>
+</context>
+<context>
+    <name>ModKeep</name>
+    <message numerus="yes">
+        <source>%Ln blocks</source>
+        <translation>
+            <numerusform>%Ln blok</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>%Ln item</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln creatures</source>
+        <translation>
+            <numerusform>%Ln makhluk</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Put back into %1: %2 (%3)</source>
+        <translation>Dikembalikan ke %1: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything could be put back into %1. What is left stays kept in the world folder.</source>
+        <translation>Tidak semuanya dapat dikembalikan ke %1. Bakinya kekal disimpan dalam folder dunia.</translation>
+    </message>
+    <message>
+        <source>Kept from %1: %2 (%3)</source>
+        <translation>Disimpan daripada %1: %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Not everything in %1 could be kept. Blocks and items of removed mods may be lost there.</source>
+        <translation>Tidak semuanya dalam %1 dapat disimpan. Blok dan item daripada mod yang dibuang mungkin hilang di situ.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln other mods</source>
+        <translation>
+            <numerusform>%1 dan %Ln mod lain</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is back in your worlds</source>
+        <translation>Kembali dalam dunia anda: %1</translation>
+    </message>
+    <message>
+        <source>Put back: %1.</source>
+        <translation>Dikembalikan: %1.</translation>
+    </message>
+    <message>
+        <source>Kept what %1 left in your worlds</source>
+        <translation>Disimpan daripada dunia anda: %1</translation>
+    </message>
+    <message>
+        <source>%1. Add the mod again to get it back.</source>
+        <translation>%1. Tambah semula mod untuk mendapatkannya kembali.</translation>
     </message>
 </context>
 </TS>

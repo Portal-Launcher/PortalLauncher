@@ -36050,6 +36050,24 @@ Are you sure?</source>
         <source>Java %1 for this instance</source>
         <translation>此实例现在使用 Java %1</translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work with this version of %2</source>
+        <translation>%1 无法与此版本的 %2 一起使用</translation>
+    </message>
+    <message numerus="yes">
+        <source>This caused errors in your last game, and so did %Ln other mods. Another version may fix it.</source>
+        <translation>
+            <numerusform>这在你上次游戏时造成了错误，另外 %Ln 个 Mod 也是如此。换一个版本也许能解决。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>This caused errors in your last game. Another version of either mod may fix it.</source>
+        <translation>这在你上次游戏时造成了错误。换用其中一个 Mod 的其他版本也许能解决。</translation>
+    </message>
+    <message>
+        <source>Check for updates</source>
+        <translation>检查更新</translation>
+    </message>
 </context>
 <context>
     <name>Portal::InstanceHunt</name>
@@ -39966,6 +39984,58 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln 个文件已在这台电脑上</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>another mod doesn&apos;t work with that version</source>
+        <translation>另一个 Mod 无法与该版本一起使用</translation>
+    </message>
+    <message>
+        <source>The old version was kept.</source>
+        <translation>已保留旧版本。</translation>
+    </message>
+    <message>
+        <source>Update anyway</source>
+        <translation>仍要更新</translation>
+    </message>
+    <message>
+        <source>Another mod doesn&apos;t work with this version</source>
+        <translation>另一个 Mod 无法与此版本一起使用</translation>
+    </message>
+    <message>
+        <source>This version doesn&apos;t work with %1</source>
+        <translation>此版本无法与 %1 一起使用</translation>
+    </message>
+    <message>
+        <source>It was left out.</source>
+        <translation>未添加。</translation>
+    </message>
+    <message>
+        <source>Install anyway</source>
+        <translation>仍要安装</translation>
+    </message>
+    <message>
+        <source>that version can do more on this PC than the old one</source>
+        <translation>该版本在此电脑上能做的事比旧版本更多</translation>
+    </message>
+    <message>
+        <source>The old version was kept. If you didn&apos;t expect this, look at the mod&apos;s page first.</source>
+        <translation>已保留旧版本。如果这出乎你的意料，请先查看该 Mod 的页面。</translation>
+    </message>
+    <message>
+        <source>This version can do more on this PC than the old one</source>
+        <translation>此版本在此电脑上能做的事比旧版本更多</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can start other programs on this PC</source>
+        <translation>与旧版本不同，此版本可以在此电脑上启动其他程序</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can read your Minecraft sign-in</source>
+        <translation>与旧版本不同，此版本可以读取你的 Minecraft 登录信息</translation>
+    </message>
+    <message>
+        <source>Unlike the old one, this version can run code from outside the mod</source>
+        <translation>与旧版本不同，此版本可以运行 Mod 之外的代码</translation>
     </message>
 </context>
 <context>
@@ -67102,6 +67172,72 @@ Please set up your account according to %1.</source>
     <message>
         <source>Got Xbox user token</source>
         <translation>已获取 Xbox 用户令牌</translation>
+    </message>
+</context>
+<context>
+    <name>KeepWorlds</name>
+    <message>
+        <source>Keeping what removed mods left in %1</source>
+        <translation>正在保存已移除 Mod 在 %1 中留下的内容</translation>
+    </message>
+</context>
+<context>
+    <name>ModKeep</name>
+    <message numerus="yes">
+        <source>%Ln blocks</source>
+        <translation>
+            <numerusform>%Ln 个方块</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>%Ln 个物品</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln creatures</source>
+        <translation>
+            <numerusform>%Ln 个生物</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Put back into %1: %2 (%3)</source>
+        <translation>已放回 %1：%2（%3）</translation>
+    </message>
+    <message>
+        <source>Not everything could be put back into %1. What is left stays kept in the world folder.</source>
+        <translation>未能将全部内容放回 %1。剩余部分仍保存在世界文件夹中。</translation>
+    </message>
+    <message>
+        <source>Kept from %1: %2 (%3)</source>
+        <translation>已从 %1 保存：%2（%3）</translation>
+    </message>
+    <message>
+        <source>Not everything in %1 could be kept. Blocks and items of removed mods may be lost there.</source>
+        <translation>未能保存 %1 中的全部内容。已移除 Mod 的方块和物品可能会在那里丢失。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln other mods</source>
+        <translation>
+            <numerusform>%1 和另外 %Ln 个 Mod</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 is back in your worlds</source>
+        <translation>已回到你的世界：%1</translation>
+    </message>
+    <message>
+        <source>Put back: %1.</source>
+        <translation>已放回：%1。</translation>
+    </message>
+    <message>
+        <source>Kept what %1 left in your worlds</source>
+        <translation>已从你的世界中保存：%1</translation>
+    </message>
+    <message>
+        <source>%1. Add the mod again to get it back.</source>
+        <translation>%1。重新添加该 Mod 即可恢复。</translation>
     </message>
 </context>
 </TS>
