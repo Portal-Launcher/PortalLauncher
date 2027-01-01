@@ -26,7 +26,7 @@ namespace {
 
 constexpr quint32 MAGIC = 0x504d4150;  // "PMAP"
 // Counts up when the way a map is drawn changes, and every region is read again.
-constexpr quint32 DRAWN = 1;
+constexpr quint32 DRAWN = 2;
 constexpr quint32 OVERVIEW = 0x504f5632;  // "POV2"
 constexpr int HEAVIEST = 32;
 // Land that is there and not drawn yet.
@@ -80,6 +80,16 @@ QImage masked(const QImage& picture, const std::array<quint8, CHUNKS>& there)
                 std::fill_n(line + static_cast<ptrdiff_t>(c) * each, each, 0U);
         }
     }
+    return out;
+}
+
+// The chunks there is something to see of. One that was only begun is land nobody has been near.
+template <typename Facts>
+std::array<quint8, CHUNKS> seenOf(const Facts& facts)
+{
+    std::array<quint8, CHUNKS> out{};
+    for (size_t i = 0; i < CHUNKS; i++)
+        out[i] = (facts[i].flags & ChunkFact::Finished) != 0 ? 1 : 0;
     return out;
 }
 
@@ -386,7 +396,7 @@ void MapBook::remember(int dimension, RegionPlace place, const RegionLook& look,
         one.lived[i] = fact.lived < 0 ? 255 : fact.lived == 0 ? 0 : step(shareOfLived(fact.lived));
     }
     if (!middle.isNull())
-        one.land = masked(middle.scaled(32, 32, Qt::IgnoreAspectRatio, Qt::SmoothTransformation), one.size);
+        one.land = masked(middle.scaled(32, 32, Qt::IgnoreAspectRatio, Qt::SmoothTransformation), seenOf(look.facts));
     const QMutexLocker locked(&m_lock);
     m_small.insert(keyOf(dimension, place.x, place.z), one);
     m_loaded.remove(keyOf(dimension, place.x, place.z));
@@ -684,13 +694,11 @@ void MapBook::put(int dimension, const RegionFile& file, const RegionLook& look)
 std::shared_ptr<MapBook::Loaded> MapBook::loaded(int dimension, RegionPlace place, bool whole)
 {
     const Key key = keyOf(dimension, place.x, place.z);
-    std::array<quint8, CHUNKS> there{};
     {
         const QMutexLocker locked(&m_lock);
         const auto reduced = m_small.constFind(key);
         if (reduced == m_small.constEnd())
             return {};
-        there = reduced->size;
         if (auto* known = m_loaded.object(key); known && (!whole || !(*known)->land.isNull()))
             return *known;
     }
@@ -706,11 +714,12 @@ std::shared_ptr<MapBook::Loaded> MapBook::loaded(int dimension, RegionPlace plac
     }
     auto out = std::make_shared<Loaded>();
     out->facts = from.look.facts;
+    const auto seen = seenOf(out->facts);
     if (QImage middle; middle.loadFromData(from.middle, "JPG"))
-        out->middle = masked(middle, there);
+        out->middle = masked(middle, seen);
     if (whole) {
         if (QImage land; land.loadFromData(from.land, "JPG"))
-            out->land = masked(land, there);
+            out->land = masked(land, seen);
     }
     const QMutexLocker locked(&m_lock);
     m_loaded.insert(key, new std::shared_ptr<Loaded>(out), whole ? 2 : 1);

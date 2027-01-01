@@ -23337,6 +23337,10 @@ Pack update available: %1</source>
         <source>Map</source>
         <translation>지도</translation>
     </message>
+    <message>
+        <source>Look at a seed before you play it</source>
+        <translation>플레이하기 전에 시드 살펴보기</translation>
+    </message>
 </context>
 <context>
     <name>InviteLinkField</name>
@@ -66711,6 +66715,38 @@ Do you wish to proceed?</source>
         <source>None stands out. The size is spread over all of the land.</source>
         <translation>눈에 띄게 큰 곳이 없어요. 용량이 지형 전체에 고르게 퍼져 있어요.</translation>
     </message>
+    <message>
+        <source>Map of %1</source>
+        <translation>%1 지도</translation>
+    </message>
+    <message>
+        <source>Not found yet</source>
+        <translation>아직 발견하지 못한 것</translation>
+    </message>
+    <message>
+        <source>Show what the seed has</source>
+        <translation>시드에 있는 것 보기</translation>
+    </message>
+    <message>
+        <source>Land and structures nobody has seen. This gives things away.</source>
+        <translation>아무도 보지 못한 땅과 구조물이에요. 스포일러가 될 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Checking the seed against your world</source>
+        <translation>시드를 내 세계와 비교하는 중</translation>
+    </message>
+    <message>
+        <source>Not all of this world could be read.</source>
+        <translation>이 세계를 전부 읽지는 못했어요.</translation>
+    </message>
+    <message>
+        <source>Where you stood last</source>
+        <translation>마지막으로 서 있던 곳</translation>
+    </message>
+    <message>
+        <source>The map is as of your last evening in it.</source>
+        <translation>지도는 마지막으로 플레이한 때의 모습이에요.</translation>
+    </message>
 </context>
 <context>
     <name>WorldTest</name>
@@ -68319,6 +68355,282 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1&apos;s world</source>
         <translation>%1 님의 세계</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SeedView</name>
+    <message>
+        <source>Village</source>
+        <translation>마을</translation>
+    </message>
+    <message>
+        <source>Pillager outpost</source>
+        <translation>약탈자 전초기지</translation>
+    </message>
+    <message>
+        <source>Woodland mansion</source>
+        <translation>삼림 대저택</translation>
+    </message>
+    <message>
+        <source>Ocean monument</source>
+        <translation>바다 유적</translation>
+    </message>
+    <message>
+        <source>Ancient city</source>
+        <translation>고대 도시</translation>
+    </message>
+    <message>
+        <source>Trial chambers</source>
+        <translation>시련의 회당</translation>
+    </message>
+    <message>
+        <source>Trail ruins</source>
+        <translation>흔적 폐허</translation>
+    </message>
+    <message>
+        <source>Abandoned camp</source>
+        <translation>버려진 야영지</translation>
+    </message>
+    <message>
+        <source>Stronghold</source>
+        <translation>지하 요새</translation>
+    </message>
+    <message>
+        <source>Desert pyramid</source>
+        <translation>사막 피라미드</translation>
+    </message>
+    <message>
+        <source>Jungle temple</source>
+        <translation>정글 사원</translation>
+    </message>
+    <message>
+        <source>Igloo</source>
+        <translation>이글루</translation>
+    </message>
+    <message>
+        <source>Witch hut</source>
+        <translation>마녀의 오두막</translation>
+    </message>
+    <message>
+        <source>Shipwreck</source>
+        <translation>난파선</translation>
+    </message>
+    <message>
+        <source>Ruined portal</source>
+        <translation>무너진 차원문</translation>
+    </message>
+    <message>
+        <source>Nether fortress</source>
+        <translation>네더 요새</translation>
+    </message>
+    <message>
+        <source>Bastion</source>
+        <translation>보루</translation>
+    </message>
+    <message>
+        <source>End city</source>
+        <translation>엔드 도시</translation>
+    </message>
+    <message>
+        <source>Right here</source>
+        <translation>바로 여기</translation>
+    </message>
+    <message>
+        <source>%1 blocks north</source>
+        <translation>북쪽으로 %1블록</translation>
+    </message>
+    <message>
+        <source>%1 blocks northeast</source>
+        <translation>북동쪽으로 %1블록</translation>
+    </message>
+    <message>
+        <source>%1 blocks east</source>
+        <translation>동쪽으로 %1블록</translation>
+    </message>
+    <message>
+        <source>%1 blocks southeast</source>
+        <translation>남동쪽으로 %1블록</translation>
+    </message>
+    <message>
+        <source>%1 blocks south</source>
+        <translation>남쪽으로 %1블록</translation>
+    </message>
+    <message>
+        <source>%1 blocks southwest</source>
+        <translation>남서쪽으로 %1블록</translation>
+    </message>
+    <message>
+        <source>%1 blocks west</source>
+        <translation>서쪽으로 %1블록</translation>
+    </message>
+    <message>
+        <source>%1 blocks northwest</source>
+        <translation>북서쪽으로 %1블록</translation>
+    </message>
+</context>
+<context>
+    <name>SeedChip</name>
+    <message>
+        <source>%1 at %2, %3</source>
+        <translation>%1, %2, %3</translation>
+    </message>
+    <message>
+        <source>Copy the position</source>
+        <translation>위치 복사</translation>
+    </message>
+    <message>
+        <source>Position copied</source>
+        <translation>위치를 복사했어요</translation>
+    </message>
+</context>
+<context>
+    <name>SeedPlaces</name>
+    <message>
+        <source>Portal doesn&apos;t know yet what Minecraft %1 makes from a seed.</source>
+        <translation>Minecraft %1이(가) 시드로 무엇을 만드는지 Portal이 아직 몰라요.</translation>
+    </message>
+    <message>
+        <source>This is a flat world, so the seed has nothing to show.</source>
+        <translation>평지 세계라서 시드로 보여 줄 것이 없어요.</translation>
+    </message>
+    <message>
+        <source>This world doesn&apos;t say what its seed is.</source>
+        <translation>이 세계에는 시드가 적혀 있지 않아요.</translation>
+    </message>
+    <message>
+        <source>This land was not made the way Minecraft makes it from the seed. A mod, a data pack or an older version made it, so Portal can&apos;t tell what comes next.</source>
+        <translation>이 땅은 Minecraft가 시드로 만드는 모습과 달라요. 모드나 데이터 팩, 또는 이전 버전이 만든 것이라 다음에 무엇이 나올지 Portal이 알 수 없어요.</translation>
+    </message>
+    <message>
+        <source>The land is right, but structures are not where Minecraft would put them. A mod or data pack moves them, so they are not listed.</source>
+        <translation>땅은 맞지만 구조물이 Minecraft가 두는 곳에 없어요. 모드나 데이터 팩이 옮기기 때문에 목록에 넣지 않았어요.</translation>
+    </message>
+    <message>
+        <source>Part of this world was made by another version or a mod. Close to that land, things can be different.</source>
+        <translation>이 세계의 일부는 다른 버전이나 모드가 만들었어요. 그 근처는 다를 수 있어요.</translation>
+    </message>
+    <message>
+        <source>There is too little land here to check this against your world. Mods can change what is really there.</source>
+        <translation>땅이 너무 적어서 내 세계와 비교할 수 없어요. 모드 때문에 실제로는 다를 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Only where nobody has been</source>
+        <translation>아무도 가 보지 않은 곳만</translation>
+    </message>
+    <message>
+        <source>%1, explored</source>
+        <translation>%1, 탐험함</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Show all of them on the map</source>
+        <translation>지도에 모두 표시</translation>
+    </message>
+    <message>
+        <source>Nothing within 20,000 blocks.</source>
+        <translation>20,000블록 안에 아무것도 없어요.</translation>
+    </message>
+</context>
+<context>
+    <name>SeedSheet</name>
+    <message>
+        <source>Any biome</source>
+        <translation>아무 생물 군계</translation>
+    </message>
+    <message>
+        <source>Look at a seed</source>
+        <translation>시드 살펴보기</translation>
+    </message>
+    <message>
+        <source>Not for this version yet</source>
+        <translation>이 버전은 아직 안 돼요</translation>
+    </message>
+    <message>
+        <source>No seed yet</source>
+        <translation>아직 시드가 없어요</translation>
+    </message>
+    <message>
+        <source>Type one, roll the dice, or let Portal find one with what you want near spawn.</source>
+        <translation>직접 입력하거나 주사위를 굴리거나, 스폰 근처에 원하는 것이 있는 시드를 Portal이 찾게 하세요.</translation>
+    </message>
+    <message>
+        <source>%1, %2: </source>
+        <translation>%1, %2: </translation>
+    </message>
+    <message>
+        <source>Closer</source>
+        <translation>더 가까이</translation>
+    </message>
+    <message>
+        <source>Further away</source>
+        <translation>더 멀리</translation>
+    </message>
+    <message>
+        <source>As Minecraft %1 makes it, without mods</source>
+        <translation>Minecraft %1이 만드는 그대로, 모드 없이</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>시드</translation>
+    </message>
+    <message>
+        <source>A random one</source>
+        <translation>무작위</translation>
+    </message>
+    <message>
+        <source>Copy the seed</source>
+        <translation>시드 복사</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>시드를 복사했어요</translation>
+    </message>
+    <message>
+        <source>Find one with this near spawn</source>
+        <translation>스폰 근처에 이것이 있는 시드 찾기</translation>
+    </message>
+    <message>
+        <source>Biome near spawn</source>
+        <translation>스폰 근처 생물 군계</translation>
+    </message>
+    <message>
+        <source>%1 blocks</source>
+        <translation>%1블록</translation>
+    </message>
+    <message>
+        <source>How far from spawn</source>
+        <translation>스폰에서의 거리</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>중지</translation>
+    </message>
+    <message>
+        <source>Find a seed</source>
+        <translation>시드 찾기</translation>
+    </message>
+    <message>
+        <source>%1 seeds tried</source>
+        <translation>시드 %1개 시도함</translation>
+    </message>
+    <message>
+        <source>Nearest to spawn</source>
+        <translation>스폰에서 가장 가까운 곳</translation>
+    </message>
+    <message>
+        <source>Nearest to a portal at spawn</source>
+        <translation>스폰에 있는 차원문에서 가장 가까운 곳</translation>
+    </message>
+    <message>
+        <source>Nearest to the middle</source>
+        <translation>중앙에서 가장 가까운 곳</translation>
     </message>
 </context>
 </TS>

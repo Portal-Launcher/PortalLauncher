@@ -23334,6 +23334,10 @@ Pack update available: %1</source>
         <source>Map</source>
         <translation>地图</translation>
     </message>
+    <message>
+        <source>Look at a seed before you play it</source>
+        <translation>在游玩前先查看种子</translation>
+    </message>
 </context>
 <context>
     <name>InviteLinkField</name>
@@ -66708,6 +66712,38 @@ Do you wish to proceed?</source>
         <source>None stands out. The size is spread over all of the land.</source>
         <translation>没有特别突出的位置。占用的空间分散在整片地形中。</translation>
     </message>
+    <message>
+        <source>Map of %1</source>
+        <translation>“%1”的地图</translation>
+    </message>
+    <message>
+        <source>Not found yet</source>
+        <translation>尚未发现</translation>
+    </message>
+    <message>
+        <source>Show what the seed has</source>
+        <translation>显示种子里有什么</translation>
+    </message>
+    <message>
+        <source>Land and structures nobody has seen. This gives things away.</source>
+        <translation>无人见过的土地和结构。这会剧透。</translation>
+    </message>
+    <message>
+        <source>Checking the seed against your world</source>
+        <translation>正在将种子与你的世界核对</translation>
+    </message>
+    <message>
+        <source>Not all of this world could be read.</source>
+        <translation>无法读取这个世界的全部内容。</translation>
+    </message>
+    <message>
+        <source>Where you stood last</source>
+        <translation>你上次站的位置</translation>
+    </message>
+    <message>
+        <source>The map is as of your last evening in it.</source>
+        <translation>地图是你上次游玩时的样子。</translation>
+    </message>
 </context>
 <context>
     <name>WorldTest</name>
@@ -68316,6 +68352,282 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1&apos;s world</source>
         <translation>%1 的世界</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SeedView</name>
+    <message>
+        <source>Village</source>
+        <translation>村庄</translation>
+    </message>
+    <message>
+        <source>Pillager outpost</source>
+        <translation>掠夺者前哨站</translation>
+    </message>
+    <message>
+        <source>Woodland mansion</source>
+        <translation>林地府邸</translation>
+    </message>
+    <message>
+        <source>Ocean monument</source>
+        <translation>海底神殿</translation>
+    </message>
+    <message>
+        <source>Ancient city</source>
+        <translation>远古城市</translation>
+    </message>
+    <message>
+        <source>Trial chambers</source>
+        <translation>试炼密室</translation>
+    </message>
+    <message>
+        <source>Trail ruins</source>
+        <translation>古迹废墟</translation>
+    </message>
+    <message>
+        <source>Abandoned camp</source>
+        <translation>废弃营地</translation>
+    </message>
+    <message>
+        <source>Stronghold</source>
+        <translation>要塞</translation>
+    </message>
+    <message>
+        <source>Desert pyramid</source>
+        <translation>沙漠神殿</translation>
+    </message>
+    <message>
+        <source>Jungle temple</source>
+        <translation>丛林神庙</translation>
+    </message>
+    <message>
+        <source>Igloo</source>
+        <translation>雪屋</translation>
+    </message>
+    <message>
+        <source>Witch hut</source>
+        <translation>女巫小屋</translation>
+    </message>
+    <message>
+        <source>Shipwreck</source>
+        <translation>沉船</translation>
+    </message>
+    <message>
+        <source>Ruined portal</source>
+        <translation>废弃传送门</translation>
+    </message>
+    <message>
+        <source>Nether fortress</source>
+        <translation>下界要塞</translation>
+    </message>
+    <message>
+        <source>Bastion</source>
+        <translation>堡垒遗迹</translation>
+    </message>
+    <message>
+        <source>End city</source>
+        <translation>末地城</translation>
+    </message>
+    <message>
+        <source>Right here</source>
+        <translation>就在这里</translation>
+    </message>
+    <message>
+        <source>%1 blocks north</source>
+        <translation>向北 %1 格</translation>
+    </message>
+    <message>
+        <source>%1 blocks northeast</source>
+        <translation>向东北 %1 格</translation>
+    </message>
+    <message>
+        <source>%1 blocks east</source>
+        <translation>向东 %1 格</translation>
+    </message>
+    <message>
+        <source>%1 blocks southeast</source>
+        <translation>向东南 %1 格</translation>
+    </message>
+    <message>
+        <source>%1 blocks south</source>
+        <translation>向南 %1 格</translation>
+    </message>
+    <message>
+        <source>%1 blocks southwest</source>
+        <translation>向西南 %1 格</translation>
+    </message>
+    <message>
+        <source>%1 blocks west</source>
+        <translation>向西 %1 格</translation>
+    </message>
+    <message>
+        <source>%1 blocks northwest</source>
+        <translation>向西北 %1 格</translation>
+    </message>
+</context>
+<context>
+    <name>SeedChip</name>
+    <message>
+        <source>%1 at %2, %3</source>
+        <translation>%1，位于 %2, %3</translation>
+    </message>
+    <message>
+        <source>Copy the position</source>
+        <translation>复制坐标</translation>
+    </message>
+    <message>
+        <source>Position copied</source>
+        <translation>坐标已复制</translation>
+    </message>
+</context>
+<context>
+    <name>SeedPlaces</name>
+    <message>
+        <source>Portal doesn&apos;t know yet what Minecraft %1 makes from a seed.</source>
+        <translation>Portal 还不知道 Minecraft %1 会用种子生成什么。</translation>
+    </message>
+    <message>
+        <source>This is a flat world, so the seed has nothing to show.</source>
+        <translation>这是超平坦世界，种子没有可显示的内容。</translation>
+    </message>
+    <message>
+        <source>This world doesn&apos;t say what its seed is.</source>
+        <translation>这个世界没有写明种子。</translation>
+    </message>
+    <message>
+        <source>This land was not made the way Minecraft makes it from the seed. A mod, a data pack or an older version made it, so Portal can&apos;t tell what comes next.</source>
+        <translation>这片土地不是 Minecraft 按种子生成的样子。它来自模组、数据包或旧版本，所以 Portal 无法判断接下来有什么。</translation>
+    </message>
+    <message>
+        <source>The land is right, but structures are not where Minecraft would put them. A mod or data pack moves them, so they are not listed.</source>
+        <translation>地形一致，但结构不在 Minecraft 会放置的位置。模组或数据包移动了它们，所以没有列出。</translation>
+    </message>
+    <message>
+        <source>Part of this world was made by another version or a mod. Close to that land, things can be different.</source>
+        <translation>这个世界有一部分来自其他版本或模组。在那附近，情况可能不同。</translation>
+    </message>
+    <message>
+        <source>There is too little land here to check this against your world. Mods can change what is really there.</source>
+        <translation>这里的土地太少，无法与你的世界核对。模组可能会改变实际内容。</translation>
+    </message>
+    <message>
+        <source>Only where nobody has been</source>
+        <translation>仅限无人去过的地方</translation>
+    </message>
+    <message>
+        <source>%1, explored</source>
+        <translation>%1，已探索</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Show all of them on the map</source>
+        <translation>在地图上全部显示</translation>
+    </message>
+    <message>
+        <source>Nothing within 20,000 blocks.</source>
+        <translation>20,000 格内什么都没有。</translation>
+    </message>
+</context>
+<context>
+    <name>SeedSheet</name>
+    <message>
+        <source>Any biome</source>
+        <translation>任意生物群系</translation>
+    </message>
+    <message>
+        <source>Look at a seed</source>
+        <translation>查看种子</translation>
+    </message>
+    <message>
+        <source>Not for this version yet</source>
+        <translation>尚不支持此版本</translation>
+    </message>
+    <message>
+        <source>No seed yet</source>
+        <translation>还没有种子</translation>
+    </message>
+    <message>
+        <source>Type one, roll the dice, or let Portal find one with what you want near spawn.</source>
+        <translation>输入一个、掷骰子，或让 Portal 找一个出生点附近有你想要内容的种子。</translation>
+    </message>
+    <message>
+        <source>%1, %2: </source>
+        <translation>%1, %2：</translation>
+    </message>
+    <message>
+        <source>Closer</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>Further away</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>As Minecraft %1 makes it, without mods</source>
+        <translation>按 Minecraft %1 的生成方式，不含模组</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>种子</translation>
+    </message>
+    <message>
+        <source>A random one</source>
+        <translation>随机一个</translation>
+    </message>
+    <message>
+        <source>Copy the seed</source>
+        <translation>复制种子</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>种子已复制</translation>
+    </message>
+    <message>
+        <source>Find one with this near spawn</source>
+        <translation>寻找出生点附近有这些的种子</translation>
+    </message>
+    <message>
+        <source>Biome near spawn</source>
+        <translation>出生点附近的生物群系</translation>
+    </message>
+    <message>
+        <source>%1 blocks</source>
+        <translation>%1 格</translation>
+    </message>
+    <message>
+        <source>How far from spawn</source>
+        <translation>距出生点多远</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Find a seed</source>
+        <translation>寻找种子</translation>
+    </message>
+    <message>
+        <source>%1 seeds tried</source>
+        <translation>已尝试 %1 个种子</translation>
+    </message>
+    <message>
+        <source>Nearest to spawn</source>
+        <translation>离出生点最近</translation>
+    </message>
+    <message>
+        <source>Nearest to a portal at spawn</source>
+        <translation>离出生点传送门最近</translation>
+    </message>
+    <message>
+        <source>Nearest to the middle</source>
+        <translation>离中心最近</translation>
     </message>
 </context>
 </TS>

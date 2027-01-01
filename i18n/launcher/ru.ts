@@ -23682,6 +23682,10 @@ Pack update available: %1</source>
         <source>Map</source>
         <translation>Карта</translation>
     </message>
+    <message>
+        <source>Look at a seed before you play it</source>
+        <translation>Посмотреть сид, прежде чем играть</translation>
+    </message>
 </context>
 <context>
     <name>InviteLinkField</name>
@@ -67652,6 +67656,38 @@ Do you wish to proceed?</source>
         <source>None stands out. The size is spread over all of the land.</source>
         <translation>Ничего не выделяется. Размер распределён по всей местности.</translation>
     </message>
+    <message>
+        <source>Map of %1</source>
+        <translation>Карта мира «%1»</translation>
+    </message>
+    <message>
+        <source>Not found yet</source>
+        <translation>Ещё не найдено</translation>
+    </message>
+    <message>
+        <source>Show what the seed has</source>
+        <translation>Показать, что есть в сиде</translation>
+    </message>
+    <message>
+        <source>Land and structures nobody has seen. This gives things away.</source>
+        <translation>Местность и постройки, которых никто не видел. Это раскрывает секреты.</translation>
+    </message>
+    <message>
+        <source>Checking the seed against your world</source>
+        <translation>Сид сверяется с вашим миром</translation>
+    </message>
+    <message>
+        <source>Not all of this world could be read.</source>
+        <translation>Не весь этот мир удалось прочитать.</translation>
+    </message>
+    <message>
+        <source>Where you stood last</source>
+        <translation>Где вы стояли в последний раз</translation>
+    </message>
+    <message>
+        <source>The map is as of your last evening in it.</source>
+        <translation>Карта показывает мир на момент последней игры.</translation>
+    </message>
 </context>
 <context>
     <name>WorldTest</name>
@@ -69310,6 +69346,282 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1&apos;s world</source>
         <translation>Мир %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SeedView</name>
+    <message>
+        <source>Village</source>
+        <translation>Деревня</translation>
+    </message>
+    <message>
+        <source>Pillager outpost</source>
+        <translation>Аванпост разбойников</translation>
+    </message>
+    <message>
+        <source>Woodland mansion</source>
+        <translation>Лесной особняк</translation>
+    </message>
+    <message>
+        <source>Ocean monument</source>
+        <translation>Подводная крепость</translation>
+    </message>
+    <message>
+        <source>Ancient city</source>
+        <translation>Древний город</translation>
+    </message>
+    <message>
+        <source>Trial chambers</source>
+        <translation>Залы испытаний</translation>
+    </message>
+    <message>
+        <source>Trail ruins</source>
+        <translation>Руины на тропе</translation>
+    </message>
+    <message>
+        <source>Abandoned camp</source>
+        <translation>Заброшенный лагерь</translation>
+    </message>
+    <message>
+        <source>Stronghold</source>
+        <translation>Крепость Края</translation>
+    </message>
+    <message>
+        <source>Desert pyramid</source>
+        <translation>Пирамида в пустыне</translation>
+    </message>
+    <message>
+        <source>Jungle temple</source>
+        <translation>Храм в джунглях</translation>
+    </message>
+    <message>
+        <source>Igloo</source>
+        <translation>Иглу</translation>
+    </message>
+    <message>
+        <source>Witch hut</source>
+        <translation>Хижина ведьмы</translation>
+    </message>
+    <message>
+        <source>Shipwreck</source>
+        <translation>Затонувший корабль</translation>
+    </message>
+    <message>
+        <source>Ruined portal</source>
+        <translation>Разрушенный портал</translation>
+    </message>
+    <message>
+        <source>Nether fortress</source>
+        <translation>Крепость Нижнего мира</translation>
+    </message>
+    <message>
+        <source>Bastion</source>
+        <translation>Бастион</translation>
+    </message>
+    <message>
+        <source>End city</source>
+        <translation>Город Края</translation>
+    </message>
+    <message>
+        <source>Right here</source>
+        <translation>Прямо здесь</translation>
+    </message>
+    <message>
+        <source>%1 blocks north</source>
+        <translation>%1 бл. к северу</translation>
+    </message>
+    <message>
+        <source>%1 blocks northeast</source>
+        <translation>%1 бл. к северо-востоку</translation>
+    </message>
+    <message>
+        <source>%1 blocks east</source>
+        <translation>%1 бл. к востоку</translation>
+    </message>
+    <message>
+        <source>%1 blocks southeast</source>
+        <translation>%1 бл. к юго-востоку</translation>
+    </message>
+    <message>
+        <source>%1 blocks south</source>
+        <translation>%1 бл. к югу</translation>
+    </message>
+    <message>
+        <source>%1 blocks southwest</source>
+        <translation>%1 бл. к юго-западу</translation>
+    </message>
+    <message>
+        <source>%1 blocks west</source>
+        <translation>%1 бл. к западу</translation>
+    </message>
+    <message>
+        <source>%1 blocks northwest</source>
+        <translation>%1 бл. к северо-западу</translation>
+    </message>
+</context>
+<context>
+    <name>SeedChip</name>
+    <message>
+        <source>%1 at %2, %3</source>
+        <translation>%1: %2, %3</translation>
+    </message>
+    <message>
+        <source>Copy the position</source>
+        <translation>Скопировать координаты</translation>
+    </message>
+    <message>
+        <source>Position copied</source>
+        <translation>Координаты скопированы</translation>
+    </message>
+</context>
+<context>
+    <name>SeedPlaces</name>
+    <message>
+        <source>Portal doesn&apos;t know yet what Minecraft %1 makes from a seed.</source>
+        <translation>Portal пока не знает, что Minecraft %1 создаёт из сида.</translation>
+    </message>
+    <message>
+        <source>This is a flat world, so the seed has nothing to show.</source>
+        <translation>Это плоский мир, поэтому показывать по сиду нечего.</translation>
+    </message>
+    <message>
+        <source>This world doesn&apos;t say what its seed is.</source>
+        <translation>В этом мире не указан сид.</translation>
+    </message>
+    <message>
+        <source>This land was not made the way Minecraft makes it from the seed. A mod, a data pack or an older version made it, so Portal can&apos;t tell what comes next.</source>
+        <translation>Эта местность создана не так, как Minecraft делает её из сида. Её создал мод, набор данных или старая версия, поэтому Portal не знает, что дальше.</translation>
+    </message>
+    <message>
+        <source>The land is right, but structures are not where Minecraft would put them. A mod or data pack moves them, so they are not listed.</source>
+        <translation>Местность совпадает, но постройки стоят не там, где их поставил бы Minecraft. Их сдвигает мод или набор данных, поэтому их нет в списке.</translation>
+    </message>
+    <message>
+        <source>Part of this world was made by another version or a mod. Close to that land, things can be different.</source>
+        <translation>Часть этого мира создана другой версией или модом. Рядом с ней возможны отличия.</translation>
+    </message>
+    <message>
+        <source>There is too little land here to check this against your world. Mods can change what is really there.</source>
+        <translation>Здесь слишком мало местности, чтобы сверить с вашим миром. Моды могут менять то, что там на самом деле.</translation>
+    </message>
+    <message>
+        <source>Only where nobody has been</source>
+        <translation>Только там, где никто не был</translation>
+    </message>
+    <message>
+        <source>%1, explored</source>
+        <translation>%1, исследовано</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Show all of them on the map</source>
+        <translation>Показать все на карте</translation>
+    </message>
+    <message>
+        <source>Nothing within 20,000 blocks.</source>
+        <translation>Ничего в пределах 20 000 блоков.</translation>
+    </message>
+</context>
+<context>
+    <name>SeedSheet</name>
+    <message>
+        <source>Any biome</source>
+        <translation>Любой биом</translation>
+    </message>
+    <message>
+        <source>Look at a seed</source>
+        <translation>Посмотреть сид</translation>
+    </message>
+    <message>
+        <source>Not for this version yet</source>
+        <translation>Пока не для этой версии</translation>
+    </message>
+    <message>
+        <source>No seed yet</source>
+        <translation>Сида пока нет</translation>
+    </message>
+    <message>
+        <source>Type one, roll the dice, or let Portal find one with what you want near spawn.</source>
+        <translation>Введите свой, бросьте кубик или дайте Portal найти сид, где нужное есть рядом с точкой появления.</translation>
+    </message>
+    <message>
+        <source>%1, %2: </source>
+        <translation>%1, %2: </translation>
+    </message>
+    <message>
+        <source>Closer</source>
+        <translation>Ближе</translation>
+    </message>
+    <message>
+        <source>Further away</source>
+        <translation>Дальше</translation>
+    </message>
+    <message>
+        <source>As Minecraft %1 makes it, without mods</source>
+        <translation>Так, как его создаёт Minecraft %1, без модов</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Сид</translation>
+    </message>
+    <message>
+        <source>A random one</source>
+        <translation>Случайный</translation>
+    </message>
+    <message>
+        <source>Copy the seed</source>
+        <translation>Скопировать сид</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Сид скопирован</translation>
+    </message>
+    <message>
+        <source>Find one with this near spawn</source>
+        <translation>Найти сид, где рядом с точкой появления есть</translation>
+    </message>
+    <message>
+        <source>Biome near spawn</source>
+        <translation>Биом рядом с точкой появления</translation>
+    </message>
+    <message>
+        <source>%1 blocks</source>
+        <translation>%1 блоков</translation>
+    </message>
+    <message>
+        <source>How far from spawn</source>
+        <translation>Как далеко от точки появления</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Остановить</translation>
+    </message>
+    <message>
+        <source>Find a seed</source>
+        <translation>Найти сид</translation>
+    </message>
+    <message>
+        <source>%1 seeds tried</source>
+        <translation>Проверено сидов: %1</translation>
+    </message>
+    <message>
+        <source>Nearest to spawn</source>
+        <translation>Ближайшее к точке появления</translation>
+    </message>
+    <message>
+        <source>Nearest to a portal at spawn</source>
+        <translation>Ближайшее к порталу у точки появления</translation>
+    </message>
+    <message>
+        <source>Nearest to the middle</source>
+        <translation>Ближайшее к центру</translation>
     </message>
 </context>
 </TS>

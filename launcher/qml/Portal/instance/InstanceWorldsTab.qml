@@ -138,6 +138,12 @@ Item {
         space.item.show(tab.inst, world, forSize === true)
     }
 
+    // What a seed gives, before anybody plays it.
+    function showSeeds() {
+        seeds.active = true
+        seeds.item.show(tab.inst)
+    }
+
     // One world of the list, from its statistics.
     signal asked(string folder)
     function showWorld(folder) {
@@ -194,6 +200,10 @@ Item {
         } else if (c.what === "menu" && worlds.all.length > 0) {
             worldMenu.target = worlds.all[0]
             worldMenu.popup(list, host.gutter + 240, host.inset + barHeight + 100)
+        } else if (c.what === "seeds") {
+            if (!seeds.item || !seeds.item.visible)
+                showSeeds()
+            console.info("seeds " + seeds.item.lab(c))
         } else if (c.what === "space") {
             if (c.world !== undefined || !space.item)
                 showSpace(worlds.all.find(w => w.folder === c.world) || worlds.all[0], c.size === true)
@@ -434,6 +444,12 @@ Item {
                 tip: qsTr("Open the saves folder")
                 onClicked: App.openLegacy("folder", tab.inst.instanceId + "/saves")
             }
+            IconButton {
+                objectName: "lookAtSeed"
+                iconName: "sprout"
+                tip: qsTr("Look at a seed before you play it")
+                onClicked: tab.showSeeds()
+            }
             Button {
                 objectName: "importWorld"
                 iconName: "download"
@@ -590,6 +606,11 @@ Item {
         id: space
         active: false
         sourceComponent: WorldSpaceSheet {}
+    }
+    Loader {
+        id: seeds
+        active: false
+        sourceComponent: SeedSheet {}
     }
     Loader {
         id: trial

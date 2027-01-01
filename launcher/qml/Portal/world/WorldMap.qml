@@ -28,6 +28,13 @@ Item {
     // Places to mark: [{ x, z, wide, deep }] in blocks, and the one that is lit.
     property var marks: []
     property int lit: -1
+    // A SeedView: what its seed gives is drawn under the land that is there and around it, without an end.
+    property var seed: null
+    readonly property int ground: seed && seed.state === "ready" && place ? seed.ground(place.id) : -1
+    // Places with a picture: [{ x, z, icon, seen }], and the one somebody picked.
+    property var spots: []
+    property var lastSpot: null
+    signal spotPicked(var spot)
 
     // The block in the middle and how many dots a block gets.
     property real centreX: 0
@@ -35,13 +42,15 @@ Item {
     property real zoom: 1
     // What is under the pointer: { x, z, bytes, lived, damaged } or null.
     property var under: null
+    // And where nobody has been: { x, z, biome } or null.
+    property var pointed: null
 
     readonly property real dots: Screen.devicePixelRatio
     readonly property real midX: (width - covered) / 2
     readonly property real midY: height / 2
     readonly property int level: Math.max(0, Math.min(12, Math.floor(Math.log2(1 / (zoom * dots)) + 0.5)))
     readonly property real nearest: 8
-    readonly property real farthest: place ? Math.min(1, fitting() * 0.6) : 0.01
+    readonly property real farthest: place ? Math.min(ground >= 0 ? 0.014 : 1, fitting() * 0.6) : 0.01
 
     // Where it is going. The map follows; without motion it is there at once.
     property real toX: 0
@@ -149,6 +158,12 @@ Item {
     function within() {
         if (!place)
             return
+        if (ground >= 0) {
+            // As far as Minecraft goes.
+            toX = Math.max(-29999984, Math.min(29999984, toX))
+            toZ = Math.max(-29999984, Math.min(29999984, toZ))
+            return
+        }
         toX = Math.max(place.minX * 512, Math.min(place.maxX * 512, toX))
         toZ = Math.max(place.minZ * 512, Math.min(place.maxZ * 512, toZ))
     }
@@ -237,6 +252,17 @@ Item {
         color: Theme.sunken
     }
 
+    Tiles {
+        seeded: true
+        host: map
+        level: Math.min(7, map.level + 2)
+    }
+    Tiles {
+        seeded: true
+        host: map
+        level: Math.min(7, map.level)
+    }
+
     // The whole land from far away lies under everything, so what is not drawn yet is never a hole.
     Tiles {
         id: far
@@ -247,7 +273,8 @@ Item {
             const across = Math.max(map.place.maxX - map.place.minX, map.place.maxZ - map.place.minZ, 1)
             return Math.max(map.level, Math.ceil(Math.log2(across / 3)))
         }
-        visible: level !== map.level
+        // With a seed the gaps are filled with what belongs there.
+        visible: level !== map.level && map.ground < 0
     }
     Tiles {
         id: near
@@ -259,12 +286,22 @@ Item {
         id: layerItem
         property var host: null
         property int level: 0
+        // What the seed gives, not what is there.
+        property bool seeded: false
         readonly property real span: 512 * Math.pow(2, level)
         // A changed region gives its picture a new name, a few at a time.
         property var turned: ({})
         // Which squares show.
         readonly property string range: {
             if (!host.place || !host.view || host.width <= 0)
+                return ""
+            if (seeded) {
+                if (host.ground < 0 || host.shows !== "land")
+                    return ""
+                return [host.seed.pictures, host.ground, level, Math.floor(host.blockX(0) / span), Math.floor(host.blockZ(0) / span),
+                        Math.floor(host.blockX(host.width) / span), Math.floor(host.blockZ(host.height) / span)].join("/")
+            }
+            if (host.view.map.length === 0)
                 return ""
             const p = host.place
             const x0 = Math.max(Math.floor(p.minX * 512 / span), Math.floor(host.blockX(0) / span))
@@ -302,7 +339,7 @@ Item {
         Connections {
             target: layerItem.host.view
             function onRegionReady(dimension, x, z) {
-                if (dimension !== layerItem.host.dimension)
+                if (layerItem.seeded || dimension !== layerItem.host.dimension)
                     return
                 const side = Math.pow(2, layerItem.level)
                 layerItem.waiting[Math.floor(x / side) + "/" + Math.floor(z / side)] = true
@@ -344,7 +381,7 @@ Item {
                 smooth: layerItem.host.zoom * layerItem.host.dots < 2
                 source: {
                     const p = id.split("/")
-                    return "image://worldmap/%1/%2/%3/%4/%5/%6/%7".arg(p[0]).arg(p[1]).arg(layerItem.host.shows).arg(p[2]).arg(p[3]).arg(p[4]).arg(turn)
+                    return "image://worldmap/%1/%2/%3/%4/%5/%6/%7".arg(p[0]).arg(p[1]).arg(layerItem.seeded ? "seed" : layerItem.host.shows).arg(p[2]).arg(p[3]).arg(p[4]).arg(turn)
                 }
                 opacity: status === Image.Ready || shown ? 1 : 0
                 property bool shown: false
@@ -434,6 +471,47 @@ Item {
         }
     }
 
+    Repeater {
+        model: map.spots
+
+        Item {
+            id: spot
+            required property var modelData
+            readonly property bool on: map.lastSpot !== null && map.lastSpot.x === modelData.x && map.lastSpot.z === modelData.z
+            objectName: "mapSpot"
+            x: Math.round(map.screenX(modelData.x))
+            y: Math.round(map.screenY(modelData.z))
+            z: on ? 2 : 1
+            visible: x > -20 && y > -20 && x < map.width + 20 && y < map.height + 20
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: spot.on ? 30 : 24
+                height: width
+                radius: width / 2
+                color: Theme.artTag
+                border.width: spot.on ? 2 : 1
+                border.color: spot.on ? Theme.accent : Theme.onArtLineStrong
+                // Somebody has been there.
+                opacity: spot.modelData.seen && !spot.on ? 0.55 : 1
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: spot.modelData.icon
+                    size: spot.on ? 16 : 13
+                    color: Theme.onArt
+                }
+                HoverHandler {
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    gesturePolicy: TapHandler.ReleaseWithinBounds
+                    onTapped: map.spotPicked(spot.modelData)
+                }
+            }
+        }
+    }
+
     // The chunk under the pointer.
     Rectangle {
         visible: map.under !== null && map.zoom >= 0.75 && !drag.active
@@ -450,7 +528,7 @@ Item {
         id: hover
         cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         onPointChanged: look.restart()
-        onHoveredChanged: if (!hovered) map.under = null
+        onHoveredChanged: if (!hovered) map.under = map.pointed = null
     }
     // Asked for when the pointer rests, not for each step of it.
     Timer {
@@ -462,6 +540,9 @@ Item {
             const p = hover.point.position
             const found = map.view.at(map.dimension, map.blockX(p.x), map.blockZ(p.y))
             map.under = found.x === undefined ? null : found
+            const x = Math.floor(map.blockX(p.x))
+            const z = Math.floor(map.blockZ(p.y))
+            map.pointed = map.under === null && map.ground >= 0 ? { x: x, z: z, biome: map.seed.biome(map.place.id, x, z) } : null
         }
     }
     DragHandler {

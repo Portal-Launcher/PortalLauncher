@@ -23511,6 +23511,10 @@ May update ang pack: %1</translation>
         <source>Map</source>
         <translation>Mapa</translation>
     </message>
+    <message>
+        <source>Look at a seed before you play it</source>
+        <translation>Tingnan ang seed bago ito laruin</translation>
+    </message>
 </context>
 <context>
     <name>InviteLinkField</name>
@@ -67188,6 +67192,38 @@ Gusto mo bang magpatuloy?</translation>
         <source>None stands out. The size is spread over all of the land.</source>
         <translation>Walang partikular na malaki. Kalat sa buong terrain ang laki.</translation>
     </message>
+    <message>
+        <source>Map of %1</source>
+        <translation>Mapa ng %1</translation>
+    </message>
+    <message>
+        <source>Not found yet</source>
+        <translation>Hindi pa natatagpuan</translation>
+    </message>
+    <message>
+        <source>Show what the seed has</source>
+        <translation>Ipakita kung ano ang nasa seed</translation>
+    </message>
+    <message>
+        <source>Land and structures nobody has seen. This gives things away.</source>
+        <translation>Lupa at mga istrukturang wala pang nakakita. May mabubunyag dito.</translation>
+    </message>
+    <message>
+        <source>Checking the seed against your world</source>
+        <translation>Ikinukumpara ang seed sa world mo</translation>
+    </message>
+    <message>
+        <source>Not all of this world could be read.</source>
+        <translation>Hindi nabasa ang lahat ng world na ito.</translation>
+    </message>
+    <message>
+        <source>Where you stood last</source>
+        <translation>Kung saan ka huling nakatayo</translation>
+    </message>
+    <message>
+        <source>The map is as of your last evening in it.</source>
+        <translation>Ang mapa ay mula sa huling laro mo rito.</translation>
+    </message>
 </context>
 <context>
     <name>WorldTest</name>
@@ -68821,6 +68857,282 @@ I-set up ang account mo ayon sa %1.</translation>
     <message>
         <source>%1&apos;s world</source>
         <translation>world ni %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SeedView</name>
+    <message>
+        <source>Village</source>
+        <translation>Village</translation>
+    </message>
+    <message>
+        <source>Pillager outpost</source>
+        <translation>Pillager outpost</translation>
+    </message>
+    <message>
+        <source>Woodland mansion</source>
+        <translation>Woodland mansion</translation>
+    </message>
+    <message>
+        <source>Ocean monument</source>
+        <translation>Ocean monument</translation>
+    </message>
+    <message>
+        <source>Ancient city</source>
+        <translation>Ancient city</translation>
+    </message>
+    <message>
+        <source>Trial chambers</source>
+        <translation>Trial chambers</translation>
+    </message>
+    <message>
+        <source>Trail ruins</source>
+        <translation>Trail ruins</translation>
+    </message>
+    <message>
+        <source>Abandoned camp</source>
+        <translation>Abandoned camp</translation>
+    </message>
+    <message>
+        <source>Stronghold</source>
+        <translation>Stronghold</translation>
+    </message>
+    <message>
+        <source>Desert pyramid</source>
+        <translation>Desert pyramid</translation>
+    </message>
+    <message>
+        <source>Jungle temple</source>
+        <translation>Jungle temple</translation>
+    </message>
+    <message>
+        <source>Igloo</source>
+        <translation>Igloo</translation>
+    </message>
+    <message>
+        <source>Witch hut</source>
+        <translation>Witch hut</translation>
+    </message>
+    <message>
+        <source>Shipwreck</source>
+        <translation>Shipwreck</translation>
+    </message>
+    <message>
+        <source>Ruined portal</source>
+        <translation>Ruined portal</translation>
+    </message>
+    <message>
+        <source>Nether fortress</source>
+        <translation>Nether fortress</translation>
+    </message>
+    <message>
+        <source>Bastion</source>
+        <translation>Bastion</translation>
+    </message>
+    <message>
+        <source>End city</source>
+        <translation>End city</translation>
+    </message>
+    <message>
+        <source>Right here</source>
+        <translation>Dito mismo</translation>
+    </message>
+    <message>
+        <source>%1 blocks north</source>
+        <translation>%1 block pahilaga</translation>
+    </message>
+    <message>
+        <source>%1 blocks northeast</source>
+        <translation>%1 block pahilagang-silangan</translation>
+    </message>
+    <message>
+        <source>%1 blocks east</source>
+        <translation>%1 block pasilangan</translation>
+    </message>
+    <message>
+        <source>%1 blocks southeast</source>
+        <translation>%1 block patimog-silangan</translation>
+    </message>
+    <message>
+        <source>%1 blocks south</source>
+        <translation>%1 block patimog</translation>
+    </message>
+    <message>
+        <source>%1 blocks southwest</source>
+        <translation>%1 block patimog-kanluran</translation>
+    </message>
+    <message>
+        <source>%1 blocks west</source>
+        <translation>%1 block pakanluran</translation>
+    </message>
+    <message>
+        <source>%1 blocks northwest</source>
+        <translation>%1 block pahilagang-kanluran</translation>
+    </message>
+</context>
+<context>
+    <name>SeedChip</name>
+    <message>
+        <source>%1 at %2, %3</source>
+        <translation>%1 sa %2, %3</translation>
+    </message>
+    <message>
+        <source>Copy the position</source>
+        <translation>Kopyahin ang posisyon</translation>
+    </message>
+    <message>
+        <source>Position copied</source>
+        <translation>Nakopya ang posisyon</translation>
+    </message>
+</context>
+<context>
+    <name>SeedPlaces</name>
+    <message>
+        <source>Portal doesn&apos;t know yet what Minecraft %1 makes from a seed.</source>
+        <translation>Hindi pa alam ng Portal kung ano ang ginagawa ng Minecraft %1 mula sa seed.</translation>
+    </message>
+    <message>
+        <source>This is a flat world, so the seed has nothing to show.</source>
+        <translation>Patag ang world na ito, kaya walang maipapakita ang seed.</translation>
+    </message>
+    <message>
+        <source>This world doesn&apos;t say what its seed is.</source>
+        <translation>Hindi sinasabi ng world na ito kung ano ang seed nito.</translation>
+    </message>
+    <message>
+        <source>This land was not made the way Minecraft makes it from the seed. A mod, a data pack or an older version made it, so Portal can&apos;t tell what comes next.</source>
+        <translation>Hindi ito ginawa gaya ng paggawa ng Minecraft mula sa seed. Isang mod, data pack o lumang bersyon ang gumawa nito, kaya hindi masabi ng Portal kung ano ang susunod.</translation>
+    </message>
+    <message>
+        <source>The land is right, but structures are not where Minecraft would put them. A mod or data pack moves them, so they are not listed.</source>
+        <translation>Tama ang lupa, pero wala ang mga istruktura kung saan ilalagay ng Minecraft. Inililipat ng mod o data pack ang mga ito, kaya hindi nakalista.</translation>
+    </message>
+    <message>
+        <source>Part of this world was made by another version or a mod. Close to that land, things can be different.</source>
+        <translation>Ginawa ng ibang bersyon o mod ang bahagi ng world na ito. Maaaring iba ang mga bagay malapit doon.</translation>
+    </message>
+    <message>
+        <source>There is too little land here to check this against your world. Mods can change what is really there.</source>
+        <translation>Masyadong kaunti ang lupa rito para maikumpara sa world mo. Maaaring baguhin ng mga mod ang totoong naroon.</translation>
+    </message>
+    <message>
+        <source>Only where nobody has been</source>
+        <translation>Kung saan wala pang nakapunta lang</translation>
+    </message>
+    <message>
+        <source>%1, explored</source>
+        <translation>%1, napuntahan na</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Show all of them on the map</source>
+        <translation>Ipakita lahat sa mapa</translation>
+    </message>
+    <message>
+        <source>Nothing within 20,000 blocks.</source>
+        <translation>Wala sa loob ng 20,000 block.</translation>
+    </message>
+</context>
+<context>
+    <name>SeedSheet</name>
+    <message>
+        <source>Any biome</source>
+        <translation>Kahit anong biome</translation>
+    </message>
+    <message>
+        <source>Look at a seed</source>
+        <translation>Tingnan ang isang seed</translation>
+    </message>
+    <message>
+        <source>Not for this version yet</source>
+        <translation>Hindi pa para sa bersyong ito</translation>
+    </message>
+    <message>
+        <source>No seed yet</source>
+        <translation>Wala pang seed</translation>
+    </message>
+    <message>
+        <source>Type one, roll the dice, or let Portal find one with what you want near spawn.</source>
+        <translation>Mag-type ng isa, i-roll ang dice, o hayaan ang Portal na humanap ng may gusto mo malapit sa spawn.</translation>
+    </message>
+    <message>
+        <source>%1, %2: </source>
+        <translation>%1, %2: </translation>
+    </message>
+    <message>
+        <source>Closer</source>
+        <translation>Mas malapit</translation>
+    </message>
+    <message>
+        <source>Further away</source>
+        <translation>Mas malayo</translation>
+    </message>
+    <message>
+        <source>As Minecraft %1 makes it, without mods</source>
+        <translation>Gaya ng gawa ng Minecraft %1, walang mod</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Isara</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Seed</translation>
+    </message>
+    <message>
+        <source>A random one</source>
+        <translation>Kahit ano</translation>
+    </message>
+    <message>
+        <source>Copy the seed</source>
+        <translation>Kopyahin ang seed</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Nakopya ang seed</translation>
+    </message>
+    <message>
+        <source>Find one with this near spawn</source>
+        <translation>Humanap ng may ganito malapit sa spawn</translation>
+    </message>
+    <message>
+        <source>Biome near spawn</source>
+        <translation>Biome malapit sa spawn</translation>
+    </message>
+    <message>
+        <source>%1 blocks</source>
+        <translation>%1 block</translation>
+    </message>
+    <message>
+        <source>How far from spawn</source>
+        <translation>Gaano kalayo sa spawn</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Ihinto</translation>
+    </message>
+    <message>
+        <source>Find a seed</source>
+        <translation>Humanap ng seed</translation>
+    </message>
+    <message>
+        <source>%1 seeds tried</source>
+        <translation>%1 seed ang nasubukan</translation>
+    </message>
+    <message>
+        <source>Nearest to spawn</source>
+        <translation>Pinakamalapit sa spawn</translation>
+    </message>
+    <message>
+        <source>Nearest to a portal at spawn</source>
+        <translation>Pinakamalapit sa portal na nasa spawn</translation>
+    </message>
+    <message>
+        <source>Nearest to the middle</source>
+        <translation>Pinakamalapit sa gitna</translation>
     </message>
 </context>
 </TS>

@@ -9,6 +9,7 @@ T.Button {
     property string title: ""
     property string detail: ""
     property string value: ""
+    property string iconName: ""
     // How much of the whole it is, drawn behind it; 0 draws nothing.
     property real share: 0
     property bool chosen: false
@@ -42,10 +43,17 @@ T.Button {
         }
     }
     contentItem: Item {
-        Column {
+        Icon {
             x: 12
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 24 - amount.width - 10
+            visible: row.iconName.length > 0
+            name: row.iconName
+            color: row.chosen ? Theme.text : Theme.textMuted
+        }
+        Column {
+            x: row.iconName.length > 0 ? 40 : 12
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - x - 12 - amount.width - 10
             spacing: 1
 
             Label {
