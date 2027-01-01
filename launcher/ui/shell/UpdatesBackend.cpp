@@ -1411,6 +1411,52 @@ UpdateRun* UpdatesBackend::runOf(QObject* job) const
     return nullptr;
 }
 
+namespace {
+
+// What takes the update: the file that is there, the one that comes, and where.
+::Updates::SwapStep stepFor(const MinecraftInstance* instance, const ::Updates::Offer& offer)
+{
+    const QString type = offer.have.type;
+    const QString folder = type == QLatin1String("resourcepack") ? instance->resourcePacksDir() : type == QLatin1String("shader") ? instance->shaderPacksDir() : instance->modsRoot();
+    ::Updates::SwapStep step;
+    step.key = offer.have.key;
+    step.title = offer.have.title.isEmpty() ? offer.to.fileName : offer.have.title;
+    step.folder = folder;
+    step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
+    step.oldName = offer.have.fileName + (offer.have.disabled ? QStringLiteral(".disabled") : QString());
+    step.newName = offer.to.fileName + (offer.have.disabled ? QStringLiteral(".disabled") : QString());
+    const ::Updates::Told said = ::Updates::told(offer);
+    step.fromVersion = said.from;
+    step.toVersion = said.to;
+    step.install = { { "site", offer.to.site },
+                     { "raw", offer.to.raw },
+                     { "type", offer.have.type },
+                     { "slug", offer.have.slug },
+                     { "name", offer.have.title },
+                     { "addonId", Discovery::rawIdOfKey(offer.have.key) },
+                     { "origin", offer.have.origin } };
+    return step;
+}
+
+}  // namespace
+
+std::optional<::Updates::SwapStep> UpdatesBackend::stepForFile(const QString& instanceId, const QString& fileName) const
+{
+    const InstanceItem* item = m_library->itemFor(instanceId);
+    const auto* instance = item ? dynamic_cast<const MinecraftInstance*>(item->instance()) : nullptr;
+    const Watch* watch = watchOf(instanceId);
+    if (!instance || !watch || fileName.isEmpty())
+        return {};
+    const QHash<QString, ::Updates::Offer> here = offersOf(*watch);
+    // Not one that is pinned, skipped or set by the pack.
+    for (const QString& key : countedKeys(instanceId)) {
+        const auto found = here.constFind(key);
+        if (found != here.constEnd() && found->have.fileName == fileName && !found->have.disabled)
+            return stepFor(instance, *found);
+    }
+    return {};
+}
+
 QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& keys)
 {
     InstanceItem* item = m_library->itemFor(instanceId);
@@ -1439,29 +1485,8 @@ QObject* UpdatesBackend::start(const QString& instanceId, const QStringList& key
     journal.dir = QDir(runsDir(instanceId)).filePath(journal.id);
     journal.instanceId = instanceId;
     journal.started = now();
-    auto folderOf = [instance](const QString& type) {
-        return type == QLatin1String("resourcepack") ? instance->resourcePacksDir() : type == QLatin1String("shader") ? instance->shaderPacksDir() : instance->modsRoot();
-    };
-    for (const ::Updates::Offer* offer : std::as_const(offers)) {
-        ::Updates::SwapStep step;
-        step.key = offer->have.key;
-        step.title = offer->have.title.isEmpty() ? offer->to.fileName : offer->have.title;
-        step.folder = folderOf(offer->have.type);
-        step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
-        step.oldName = offer->have.fileName + (offer->have.disabled ? QStringLiteral(".disabled") : QString());
-        step.newName = offer->to.fileName + (offer->have.disabled ? QStringLiteral(".disabled") : QString());
-        const ::Updates::Told said = ::Updates::told(*offer);
-        step.fromVersion = said.from;
-        step.toVersion = said.to;
-        step.install = { { "site", offer->to.site },
-                         { "raw", offer->to.raw },
-                         { "type", offer->have.type },
-                         { "slug", offer->have.slug },
-                         { "name", offer->have.title },
-                         { "addonId", Discovery::rawIdOfKey(offer->have.key) },
-                         { "origin", offer->have.origin } };
-        journal.steps.append(step);
-    }
+    for (const ::Updates::Offer* offer : std::as_const(offers))
+        journal.steps.append(stepFor(instance, *offer));
     return enqueue(instanceId, journal, true);
 }
 

@@ -79,7 +79,7 @@ QList<Hold> holdsFor(const QString& modsFolder, const QList<Change>& changes, co
             if (!goesIn(mine) || anyway.contains(byNew.value(mine).key) || (byNew.contains(other) && anyway.contains(byNew.value(other).key)))
                 continue;
             const QString path = goesIn(other) ? byNew.value(other).newPath : QDir(modsFolder).filePath(other);
-            holds.insert(byNew.value(mine).key, { byNew.value(mine).key, titleOf(path), asks });
+            holds.insert(byNew.value(mine).key, { byNew.value(mine).key, titleOf(path), goesIn(other) ? QString() : other, asks });
             more = true;
         }
         if (!more)

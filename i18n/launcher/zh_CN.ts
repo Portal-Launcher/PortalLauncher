@@ -40341,6 +40341,18 @@ Are you sure?</source>
         <source>Unlike the old one, this version can run code from outside the mod</source>
         <translation>与旧版本不同，此版本可以运行 Mod 之外的代码</translation>
     </message>
+    <message>
+        <source>%1 has an update too, and the two may work together.</source>
+        <translation>%1 也有更新，两者一起可能可以正常使用。</translation>
+    </message>
+    <message>
+        <source>Update both</source>
+        <translation>两者都更新</translation>
+    </message>
+    <message>
+        <source>that version doesn&apos;t work with %1</source>
+        <translation>该版本无法与 %1 一起使用</translation>
+    </message>
 </context>
 <context>
     <name>Portal::UpdatesBackend</name>

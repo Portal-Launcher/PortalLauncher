@@ -40626,6 +40626,18 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <source>Unlike the old one, this version can run code from outside the mod</source>
         <translation>A diferencia de la anterior, esta versión puede ejecutar código de fuera del mod</translation>
     </message>
+    <message>
+        <source>%1 has an update too, and the two may work together.</source>
+        <translation>%1 también tiene una actualización, y puede que juntos funcionen.</translation>
+    </message>
+    <message>
+        <source>Update both</source>
+        <translation>Actualizar ambos</translation>
+    </message>
+    <message>
+        <source>that version doesn&apos;t work with %1</source>
+        <translation>esa versión no funciona con %1</translation>
+    </message>
 </context>
 <context>
     <name>Portal::UpdatesBackend</name>

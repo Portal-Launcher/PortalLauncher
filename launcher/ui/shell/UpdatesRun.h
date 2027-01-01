@@ -12,6 +12,7 @@
 #include <functional>
 #include <utility>
 
+#include "linkcheck/UpdateFit.h"
 #include "net/NetJob.h"
 #include "updates/UpdateFacts.h"
 #include "updates/UpdateSwap.h"
@@ -84,6 +85,8 @@ class UpdateRun : public QObject {
         QString state = QStringLiteral("queued");
         QString problem;
         QString detail;
+        // The mod it does not fit, by its file, while that one has an update of its own this run does not have.
+        QString beside;
         qint64 received = 0;
         qint64 size = 0;
         bool fromPool = false;
@@ -109,8 +112,8 @@ class UpdateRun : public QObject {
         QStringList there;
         // Libraries that are there in a version that is too old, and that somebody holds at it.
         QStringList held;
-        // Ones that would break another mod, with the name of that mod.
-        QHash<QString, QString> unfit;
+        // Ones that would break another mod.
+        QHash<QString, LinkCheck::Hold> unfit;
         // Ones that can do something on this PC their old version could not, with what that is.
         QHash<QString, QString> reach;
     };

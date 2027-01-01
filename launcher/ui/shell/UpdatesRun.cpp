@@ -23,7 +23,6 @@
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
 #include "linkcheck/NewReach.h"
-#include "linkcheck/UpdateFit.h"
 #include "minecraft/FolderSwap.h"
 #include "modplatform/helpers/HashUtils.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
@@ -858,7 +857,7 @@ void UpdateRun::swap()
             }
         }
         for (const LinkCheck::Hold& hold : changes.isEmpty() ? QList<LinkCheck::Hold>() : LinkCheck::holdsFor(mods, changes, anyway)) {
-            out.unfit.insert(hold.key, hold.other);
+            out.unfit.insert(hold.key, hold);
             without.append(hold.key);
         }
         for (const int at : order) {
@@ -930,7 +929,10 @@ void UpdateRun::swapped(const Placed& placed)
         } else if (placed.unfit.contains(step.key)) {
             item.state = QStringLiteral("failed");
             item.problem = QStringLiteral("unfit");
-            item.detail = placed.unfit.value(step.key);
+            const LinkCheck::Hold hold = placed.unfit.value(step.key);
+            item.detail = hold.other;
+            const auto both = m_owner && !step.oldName.isEmpty() ? m_owner->stepForFile(m_instanceId, hold.file) : std::nullopt;
+            item.beside = both && indexOf(both->key) < 0 ? hold.file : QString();
         } else if (placed.reach.contains(step.key)) {
             item.state = QStringLiteral("failed");
             item.problem = QStringLiteral("reach");
@@ -1081,17 +1083,24 @@ void UpdateRun::retryFile(const QString& key)
     if (!item || (item->state != QLatin1String("failed") && item->state != QLatin1String("cancelled") && item->state != QLatin1String("browser")))
         return;
     const int at = indexOf(key);
-    if (item->problem == QLatin1String("unfit"))
-        m_anyway.insert(key);
+    const bool ended = std::exchange(m_ended, false);
+    if (item->problem == QLatin1String("unfit")) {
+        if (const QString beside = std::exchange(item->beside, {}); beside.isEmpty()) {
+            m_anyway.insert(key);
+        } else if (const auto both = m_owner ? m_owner->stepForFile(m_instanceId, beside) : std::nullopt) {
+            // The other one comes along, and whether the two fit is looked at again before either goes in.
+            addStep(*both);
+            item = itemFor(key);
+        }
+    }
     if (item->problem == QLatin1String("reach"))
         m_trusted.insert(key);
     item->retryIn = 0;
     item->problem.clear();
     item->state = again(at);
     reviveNeeds(at);
-    if (m_ended) {
+    if (ended) {
         // It starts anew, with another look at what the new versions need.
-        m_ended = false;
         m_started = false;
         if (Discover* discover = Discover::active())
             discover->reopenExternal(m_job);
@@ -1315,6 +1324,9 @@ void UpdateRun::publish()
             if (step.oldName.isEmpty()) {
                 fix = tr("It was left out.");
                 fixLabel = tr("Install anyway");
+            } else if (!item.beside.isEmpty()) {
+                fix = tr("%1 has an update too, and the two may work together.").arg(item.detail);
+                fixLabel = tr("Update both");
             }
         } else if (item.problem == QLatin1String("reach")) {
             problemText = item.detail == QLatin1String("programs") ? tr("Unlike the old one, this version can start other programs on this PC")
@@ -1331,6 +1343,7 @@ void UpdateRun::publish()
                                   { "problemText", problemText },
                                   { "fix", fix },
                                   { "fixLabel", fixLabel },
+                                  { "both", item.problem == QLatin1String("unfit") && !item.beside.isEmpty() },
                                   { "received", static_cast<double>(item.received) },
                                   { "size", static_cast<double>(item.size) },
                                   { "fromPool", item.fromPool },
@@ -1344,7 +1357,7 @@ void UpdateRun::publish()
         pooled += item.fromPool ? 1 : 0;
         if (item.state == QLatin1String("failed")) {
             failed++;
-            failedNames.append(step.title + QStringLiteral(": ") + clauseFor(item.problem));
+            failedNames.append(step.title + QStringLiteral(": ") + (item.problem == QLatin1String("unfit") ? tr("that version doesn't work with %1").arg(item.detail) : clauseFor(item.problem)));
         }
     }
     m_job->setFiles(files);

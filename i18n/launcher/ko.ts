@@ -40344,6 +40344,18 @@ Are you sure?</source>
         <source>Unlike the old one, this version can run code from outside the mod</source>
         <translation>이전 버전과 달리 이 버전은 모드 밖의 코드를 실행할 수 있어요</translation>
     </message>
+    <message>
+        <source>%1 has an update too, and the two may work together.</source>
+        <translation>%1에도 업데이트가 있어서 둘을 함께 업데이트하면 작동할 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Update both</source>
+        <translation>둘 다 업데이트</translation>
+    </message>
+    <message>
+        <source>that version doesn&apos;t work with %1</source>
+        <translation>그 버전은 %1와(과) 함께 작동하지 않아요</translation>
+    </message>
 </context>
 <context>
     <name>Portal::UpdatesBackend</name>

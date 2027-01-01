@@ -136,6 +136,7 @@ class ModLinksTest : public QObject {
         QCOMPARE(holds.size(), 1);
         QCOMPARE(holds.first().key, QStringLiteral("lib"));
         QCOMPARE(holds.first().other, QStringLiteral("user-1"));
+        QCOMPARE(holds.first().file, QStringLiteral("user-1.jar"));
         QVERIFY(!holds.first().asks);
         // The other way round it is the one that asks.
         holds = holdsFor(mods, { other });

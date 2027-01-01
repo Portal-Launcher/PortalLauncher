@@ -40626,6 +40626,18 @@ Tem certeza?</translation>
         <source>Unlike the old one, this version can run code from outside the mod</source>
         <translation>Diferente da antiga, esta versão pode executar código de fora do mod</translation>
     </message>
+    <message>
+        <source>%1 has an update too, and the two may work together.</source>
+        <translation>%1 também tem uma atualização, e os dois podem funcionar juntos.</translation>
+    </message>
+    <message>
+        <source>Update both</source>
+        <translation>Atualizar os dois</translation>
+    </message>
+    <message>
+        <source>that version doesn&apos;t work with %1</source>
+        <translation>essa versão não funciona com %1</translation>
+    </message>
 </context>
 <context>
     <name>Portal::UpdatesBackend</name>

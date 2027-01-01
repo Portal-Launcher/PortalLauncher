@@ -55,7 +55,7 @@ Item {
     readonly property int rowHeight: 50
     readonly property bool live: job !== null && (job.phase === "working" || job.phase === "queued" || job.phase === "blocked")
 
-    implicitHeight: head.height + 8 + Math.min(rows.length, visibleRows) * rowHeight
+    implicitHeight: head.height + 8 + list.height
 
     function sizeText(bytes) {
         if (!bytes || bytes <= 0)
@@ -130,7 +130,7 @@ Item {
             }
             Button {
                 objectName: "runRetryAll"
-                visible: files.job !== null && files.job.failedFiles > 0 && !files.live
+                visible: files.job !== null && files.job.failedFiles > 1 && !files.live
                 size: "sm"
                 iconName: "rotate-ccw"
                 text: qsTr("Try the failed ones again")
@@ -143,12 +143,13 @@ Item {
         id: list
         y: head.height + 8
         width: parent.width
-        height: Math.min(files.rows.length, files.visibleRows) * files.rowHeight
+        // A row that has to say what went wrong can be taller than the others.
+        height: Math.min(files.visibleRows * files.rowHeight, Math.max(files.rows.length * files.rowHeight, contentHeight))
         clip: true
         model: order
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
-        interactive: files.rows.length > files.visibleRows
+        interactive: contentHeight > height
 
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Files")
@@ -163,7 +164,7 @@ Item {
             readonly property bool bad: f.state === "failed"
 
             width: list.width
-            height: files.rowHeight
+            height: files.rowHeight + Math.max(0, told.lineCount - 1) * 16
 
             Item {
                 x: 4
@@ -195,8 +196,11 @@ Item {
                 color: file.f.state === "cancelled" ? Theme.textDim : Theme.text
             }
             Label {
+                id: told
                 x: 34
                 y: 26
+                wrapMode: file.bad ? Text.WordWrap : Text.NoWrap
+                maximumLineCount: file.bad ? 3 : 1
                 width: parent.width - x - actions.width - 12
                 role: "small"
                 tabular: true
