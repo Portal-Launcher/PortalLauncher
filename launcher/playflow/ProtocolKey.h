@@ -43,8 +43,10 @@ class Loan {
     QString m_program;
     // The command to put back. Null when there is nothing to put back.
     QString m_before;
+#ifdef Q_OS_WIN
     // The one in front of it is for everybody on this PC: taking this user's away shows it again.
     bool m_hides = false;
+#endif
 };
 
 // Takes a scratch key away again. For tests: it refuses anything under Software\Classes.
