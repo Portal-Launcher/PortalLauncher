@@ -23334,6 +23334,10 @@ Pack update available: %1</source>
         <source>Map</source>
         <translation>地図</translation>
     </message>
+    <message>
+        <source>Look at a seed before you play it</source>
+        <translation>遊ぶ前にシード値を見る</translation>
+    </message>
 </context>
 <context>
     <name>InviteLinkField</name>
@@ -66708,6 +66712,38 @@ Do you wish to proceed?</source>
         <source>None stands out. The size is spread over all of the land.</source>
         <translation>特に目立つ場所はありません。容量は地形全体に広がっています。</translation>
     </message>
+    <message>
+        <source>Map of %1</source>
+        <translation>%1の地図</translation>
+    </message>
+    <message>
+        <source>Not found yet</source>
+        <translation>まだ見つけていないもの</translation>
+    </message>
+    <message>
+        <source>Show what the seed has</source>
+        <translation>シード値の中身を表示</translation>
+    </message>
+    <message>
+        <source>Land and structures nobody has seen. This gives things away.</source>
+        <translation>まだ誰も見ていない土地と構造物です。ネタバレになります。</translation>
+    </message>
+    <message>
+        <source>Checking the seed against your world</source>
+        <translation>シード値とワールドを照合中</translation>
+    </message>
+    <message>
+        <source>Not all of this world could be read.</source>
+        <translation>このワールドの一部を読み取れませんでした。</translation>
+    </message>
+    <message>
+        <source>Where you stood last</source>
+        <translation>最後にいた場所</translation>
+    </message>
+    <message>
+        <source>The map is as of your last evening in it.</source>
+        <translation>地図は前回遊んだときのものです。</translation>
+    </message>
 </context>
 <context>
     <name>WorldTest</name>
@@ -68316,6 +68352,282 @@ Please set up your account according to %1.</source>
     <message>
         <source>%1&apos;s world</source>
         <translation>%1のワールド</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SeedView</name>
+    <message>
+        <source>Village</source>
+        <translation>村</translation>
+    </message>
+    <message>
+        <source>Pillager outpost</source>
+        <translation>ピリジャーの前哨基地</translation>
+    </message>
+    <message>
+        <source>Woodland mansion</source>
+        <translation>森の洋館</translation>
+    </message>
+    <message>
+        <source>Ocean monument</source>
+        <translation>海底神殿</translation>
+    </message>
+    <message>
+        <source>Ancient city</source>
+        <translation>古代都市</translation>
+    </message>
+    <message>
+        <source>Trial chambers</source>
+        <translation>トライアルチャンバー</translation>
+    </message>
+    <message>
+        <source>Trail ruins</source>
+        <translation>旅路の遺跡</translation>
+    </message>
+    <message>
+        <source>Abandoned camp</source>
+        <translation>放棄されたキャンプ</translation>
+    </message>
+    <message>
+        <source>Stronghold</source>
+        <translation>要塞</translation>
+    </message>
+    <message>
+        <source>Desert pyramid</source>
+        <translation>砂漠のピラミッド</translation>
+    </message>
+    <message>
+        <source>Jungle temple</source>
+        <translation>ジャングルの寺院</translation>
+    </message>
+    <message>
+        <source>Igloo</source>
+        <translation>イグルー</translation>
+    </message>
+    <message>
+        <source>Witch hut</source>
+        <translation>ウィッチの小屋</translation>
+    </message>
+    <message>
+        <source>Shipwreck</source>
+        <translation>難破船</translation>
+    </message>
+    <message>
+        <source>Ruined portal</source>
+        <translation>荒廃したポータル</translation>
+    </message>
+    <message>
+        <source>Nether fortress</source>
+        <translation>ネザー要塞</translation>
+    </message>
+    <message>
+        <source>Bastion</source>
+        <translation>砦の遺跡</translation>
+    </message>
+    <message>
+        <source>End city</source>
+        <translation>エンドシティ</translation>
+    </message>
+    <message>
+        <source>Right here</source>
+        <translation>ちょうどここ</translation>
+    </message>
+    <message>
+        <source>%1 blocks north</source>
+        <translation>北へ%1ブロック</translation>
+    </message>
+    <message>
+        <source>%1 blocks northeast</source>
+        <translation>北東へ%1ブロック</translation>
+    </message>
+    <message>
+        <source>%1 blocks east</source>
+        <translation>東へ%1ブロック</translation>
+    </message>
+    <message>
+        <source>%1 blocks southeast</source>
+        <translation>南東へ%1ブロック</translation>
+    </message>
+    <message>
+        <source>%1 blocks south</source>
+        <translation>南へ%1ブロック</translation>
+    </message>
+    <message>
+        <source>%1 blocks southwest</source>
+        <translation>南西へ%1ブロック</translation>
+    </message>
+    <message>
+        <source>%1 blocks west</source>
+        <translation>西へ%1ブロック</translation>
+    </message>
+    <message>
+        <source>%1 blocks northwest</source>
+        <translation>北西へ%1ブロック</translation>
+    </message>
+</context>
+<context>
+    <name>SeedChip</name>
+    <message>
+        <source>%1 at %2, %3</source>
+        <translation>%1（%2, %3）</translation>
+    </message>
+    <message>
+        <source>Copy the position</source>
+        <translation>座標をコピー</translation>
+    </message>
+    <message>
+        <source>Position copied</source>
+        <translation>座標をコピーしました</translation>
+    </message>
+</context>
+<context>
+    <name>SeedPlaces</name>
+    <message>
+        <source>Portal doesn&apos;t know yet what Minecraft %1 makes from a seed.</source>
+        <translation>Minecraft %1がシード値から何を作るか、Portalはまだ知りません。</translation>
+    </message>
+    <message>
+        <source>This is a flat world, so the seed has nothing to show.</source>
+        <translation>フラットワールドなので、シード値から見せられるものはありません。</translation>
+    </message>
+    <message>
+        <source>This world doesn&apos;t say what its seed is.</source>
+        <translation>このワールドにはシード値が書かれていません。</translation>
+    </message>
+    <message>
+        <source>This land was not made the way Minecraft makes it from the seed. A mod, a data pack or an older version made it, so Portal can&apos;t tell what comes next.</source>
+        <translation>この土地は、Minecraftがシード値から作るものと違います。MOD、データパック、または古いバージョンが作ったため、この先に何があるかPortalにはわかりません。</translation>
+    </message>
+    <message>
+        <source>The land is right, but structures are not where Minecraft would put them. A mod or data pack moves them, so they are not listed.</source>
+        <translation>土地は合っていますが、構造物がMinecraftの置く場所にありません。MODかデータパックが動かしているため、一覧に出しません。</translation>
+    </message>
+    <message>
+        <source>Part of this world was made by another version or a mod. Close to that land, things can be different.</source>
+        <translation>このワールドの一部は別のバージョンかMODが作りました。その近くでは違うことがあります。</translation>
+    </message>
+    <message>
+        <source>There is too little land here to check this against your world. Mods can change what is really there.</source>
+        <translation>土地が少なすぎて、あなたのワールドと照らし合わせられません。MODによって実際の様子は変わることがあります。</translation>
+    </message>
+    <message>
+        <source>Only where nobody has been</source>
+        <translation>まだ誰も行っていない場所だけ</translation>
+    </message>
+    <message>
+        <source>%1, explored</source>
+        <translation>%1、探索済み</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Show all of them on the map</source>
+        <translation>すべて地図に表示</translation>
+    </message>
+    <message>
+        <source>Nothing within 20,000 blocks.</source>
+        <translation>20,000ブロック以内には何もありません。</translation>
+    </message>
+</context>
+<context>
+    <name>SeedSheet</name>
+    <message>
+        <source>Any biome</source>
+        <translation>どのバイオームでも</translation>
+    </message>
+    <message>
+        <source>Look at a seed</source>
+        <translation>シード値を見る</translation>
+    </message>
+    <message>
+        <source>Not for this version yet</source>
+        <translation>このバージョンはまだ未対応</translation>
+    </message>
+    <message>
+        <source>No seed yet</source>
+        <translation>シード値はまだありません</translation>
+    </message>
+    <message>
+        <source>Type one, roll the dice, or let Portal find one with what you want near spawn.</source>
+        <translation>入力するか、サイコロを振るか、スポーン地点の近くに欲しいものがあるシード値をPortalに探させましょう。</translation>
+    </message>
+    <message>
+        <source>%1, %2: </source>
+        <translation>%1, %2: </translation>
+    </message>
+    <message>
+        <source>Closer</source>
+        <translation>拡大</translation>
+    </message>
+    <message>
+        <source>Further away</source>
+        <translation>縮小</translation>
+    </message>
+    <message>
+        <source>As Minecraft %1 makes it, without mods</source>
+        <translation>Minecraft %1が作るまま、MODなし</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>シード値</translation>
+    </message>
+    <message>
+        <source>A random one</source>
+        <translation>ランダム</translation>
+    </message>
+    <message>
+        <source>Copy the seed</source>
+        <translation>シード値をコピー</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>シード値をコピーしました</translation>
+    </message>
+    <message>
+        <source>Find one with this near spawn</source>
+        <translation>スポーン地点の近くにこれがあるものを探す</translation>
+    </message>
+    <message>
+        <source>Biome near spawn</source>
+        <translation>スポーン地点付近のバイオーム</translation>
+    </message>
+    <message>
+        <source>%1 blocks</source>
+        <translation>%1ブロック</translation>
+    </message>
+    <message>
+        <source>How far from spawn</source>
+        <translation>スポーン地点からの距離</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Find a seed</source>
+        <translation>シード値を探す</translation>
+    </message>
+    <message>
+        <source>%1 seeds tried</source>
+        <translation>%1個のシード値を試しました</translation>
+    </message>
+    <message>
+        <source>Nearest to spawn</source>
+        <translation>スポーン地点に近い順</translation>
+    </message>
+    <message>
+        <source>Nearest to a portal at spawn</source>
+        <translation>スポーン地点のポータルに近い順</translation>
+    </message>
+    <message>
+        <source>Nearest to the middle</source>
+        <translation>中央に近い順</translation>
     </message>
 </context>
 </TS>

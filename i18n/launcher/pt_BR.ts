@@ -23511,6 +23511,10 @@ Atualização do pack disponível: %1</translation>
         <source>Map</source>
         <translation>Mapa</translation>
     </message>
+    <message>
+        <source>Look at a seed before you play it</source>
+        <translation>Veja uma semente antes de jogar</translation>
+    </message>
 </context>
 <context>
     <name>InviteLinkField</name>
@@ -67187,6 +67191,38 @@ Quer continuar?</translation>
         <source>None stands out. The size is spread over all of the land.</source>
         <translation>Nenhuma se destaca. O tamanho está espalhado por todo o terreno.</translation>
     </message>
+    <message>
+        <source>Map of %1</source>
+        <translation>Mapa de %1</translation>
+    </message>
+    <message>
+        <source>Not found yet</source>
+        <translation>Ainda não descoberto</translation>
+    </message>
+    <message>
+        <source>Show what the seed has</source>
+        <translation>Mostrar o que há na semente</translation>
+    </message>
+    <message>
+        <source>Land and structures nobody has seen. This gives things away.</source>
+        <translation>Terreno e estruturas que ninguém viu. Isto revela surpresas.</translation>
+    </message>
+    <message>
+        <source>Checking the seed against your world</source>
+        <translation>Comparando a semente com o seu mundo</translation>
+    </message>
+    <message>
+        <source>Not all of this world could be read.</source>
+        <translation>Não foi possível ler todo este mundo.</translation>
+    </message>
+    <message>
+        <source>Where you stood last</source>
+        <translation>Onde você estava por último</translation>
+    </message>
+    <message>
+        <source>The map is as of your last evening in it.</source>
+        <translation>O mapa é da última vez que você jogou nele.</translation>
+    </message>
 </context>
 <context>
     <name>WorldTest</name>
@@ -68820,6 +68856,282 @@ Configure sua conta conforme %1.</translation>
     <message>
         <source>%1&apos;s world</source>
         <translation>Mundo de %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SeedView</name>
+    <message>
+        <source>Village</source>
+        <translation>Vila</translation>
+    </message>
+    <message>
+        <source>Pillager outpost</source>
+        <translation>Posto de saqueadores</translation>
+    </message>
+    <message>
+        <source>Woodland mansion</source>
+        <translation>Mansão da floresta</translation>
+    </message>
+    <message>
+        <source>Ocean monument</source>
+        <translation>Monumento oceânico</translation>
+    </message>
+    <message>
+        <source>Ancient city</source>
+        <translation>Cidade ancestral</translation>
+    </message>
+    <message>
+        <source>Trial chambers</source>
+        <translation>Câmaras de desafio</translation>
+    </message>
+    <message>
+        <source>Trail ruins</source>
+        <translation>Ruínas da trilha</translation>
+    </message>
+    <message>
+        <source>Abandoned camp</source>
+        <translation>Acampamento abandonado</translation>
+    </message>
+    <message>
+        <source>Stronghold</source>
+        <translation>Fortaleza subterrânea</translation>
+    </message>
+    <message>
+        <source>Desert pyramid</source>
+        <translation>Pirâmide do deserto</translation>
+    </message>
+    <message>
+        <source>Jungle temple</source>
+        <translation>Templo da selva</translation>
+    </message>
+    <message>
+        <source>Igloo</source>
+        <translation>Iglu</translation>
+    </message>
+    <message>
+        <source>Witch hut</source>
+        <translation>Cabana da bruxa</translation>
+    </message>
+    <message>
+        <source>Shipwreck</source>
+        <translation>Naufrágio</translation>
+    </message>
+    <message>
+        <source>Ruined portal</source>
+        <translation>Portal em ruínas</translation>
+    </message>
+    <message>
+        <source>Nether fortress</source>
+        <translation>Fortaleza do Nether</translation>
+    </message>
+    <message>
+        <source>Bastion</source>
+        <translation>Bastião</translation>
+    </message>
+    <message>
+        <source>End city</source>
+        <translation>Cidade do End</translation>
+    </message>
+    <message>
+        <source>Right here</source>
+        <translation>Bem aqui</translation>
+    </message>
+    <message>
+        <source>%1 blocks north</source>
+        <translation>%1 blocos ao norte</translation>
+    </message>
+    <message>
+        <source>%1 blocks northeast</source>
+        <translation>%1 blocos a nordeste</translation>
+    </message>
+    <message>
+        <source>%1 blocks east</source>
+        <translation>%1 blocos a leste</translation>
+    </message>
+    <message>
+        <source>%1 blocks southeast</source>
+        <translation>%1 blocos a sudeste</translation>
+    </message>
+    <message>
+        <source>%1 blocks south</source>
+        <translation>%1 blocos ao sul</translation>
+    </message>
+    <message>
+        <source>%1 blocks southwest</source>
+        <translation>%1 blocos a sudoeste</translation>
+    </message>
+    <message>
+        <source>%1 blocks west</source>
+        <translation>%1 blocos a oeste</translation>
+    </message>
+    <message>
+        <source>%1 blocks northwest</source>
+        <translation>%1 blocos a noroeste</translation>
+    </message>
+</context>
+<context>
+    <name>SeedChip</name>
+    <message>
+        <source>%1 at %2, %3</source>
+        <translation>%1 em %2, %3</translation>
+    </message>
+    <message>
+        <source>Copy the position</source>
+        <translation>Copiar a posição</translation>
+    </message>
+    <message>
+        <source>Position copied</source>
+        <translation>Posição copiada</translation>
+    </message>
+</context>
+<context>
+    <name>SeedPlaces</name>
+    <message>
+        <source>Portal doesn&apos;t know yet what Minecraft %1 makes from a seed.</source>
+        <translation>O Portal ainda não sabe o que o Minecraft %1 cria a partir de uma semente.</translation>
+    </message>
+    <message>
+        <source>This is a flat world, so the seed has nothing to show.</source>
+        <translation>Este é um mundo plano, então a semente não tem nada para mostrar.</translation>
+    </message>
+    <message>
+        <source>This world doesn&apos;t say what its seed is.</source>
+        <translation>Este mundo não diz qual é a sua semente.</translation>
+    </message>
+    <message>
+        <source>This land was not made the way Minecraft makes it from the seed. A mod, a data pack or an older version made it, so Portal can&apos;t tell what comes next.</source>
+        <translation>Este terreno não foi criado como o Minecraft faz a partir da semente. Um mod, um pacote de dados ou uma versão antiga o criou, então o Portal não sabe o que vem depois.</translation>
+    </message>
+    <message>
+        <source>The land is right, but structures are not where Minecraft would put them. A mod or data pack moves them, so they are not listed.</source>
+        <translation>O terreno está certo, mas as estruturas não estão onde o Minecraft as colocaria. Um mod ou pacote de dados as move, então elas não são listadas.</translation>
+    </message>
+    <message>
+        <source>Part of this world was made by another version or a mod. Close to that land, things can be different.</source>
+        <translation>Parte deste mundo foi criada por outra versão ou por um mod. Perto desse terreno, pode haver diferenças.</translation>
+    </message>
+    <message>
+        <source>There is too little land here to check this against your world. Mods can change what is really there.</source>
+        <translation>Há pouco terreno aqui para comparar com o seu mundo. Mods podem mudar o que existe de verdade.</translation>
+    </message>
+    <message>
+        <source>Only where nobody has been</source>
+        <translation>Só onde ninguém esteve</translation>
+    </message>
+    <message>
+        <source>%1, explored</source>
+        <translation>%1, explorado</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Show all of them on the map</source>
+        <translation>Mostrar todos no mapa</translation>
+    </message>
+    <message>
+        <source>Nothing within 20,000 blocks.</source>
+        <translation>Nada em 20.000 blocos.</translation>
+    </message>
+</context>
+<context>
+    <name>SeedSheet</name>
+    <message>
+        <source>Any biome</source>
+        <translation>Qualquer bioma</translation>
+    </message>
+    <message>
+        <source>Look at a seed</source>
+        <translation>Ver uma semente</translation>
+    </message>
+    <message>
+        <source>Not for this version yet</source>
+        <translation>Ainda não para esta versão</translation>
+    </message>
+    <message>
+        <source>No seed yet</source>
+        <translation>Nenhuma semente ainda</translation>
+    </message>
+    <message>
+        <source>Type one, roll the dice, or let Portal find one with what you want near spawn.</source>
+        <translation>Digite uma, jogue os dados ou deixe o Portal achar uma com o que você quer perto do ponto inicial.</translation>
+    </message>
+    <message>
+        <source>%1, %2: </source>
+        <translation>%1, %2: </translation>
+    </message>
+    <message>
+        <source>Closer</source>
+        <translation>Mais perto</translation>
+    </message>
+    <message>
+        <source>Further away</source>
+        <translation>Mais longe</translation>
+    </message>
+    <message>
+        <source>As Minecraft %1 makes it, without mods</source>
+        <translation>Como o Minecraft %1 cria, sem mods</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Semente</translation>
+    </message>
+    <message>
+        <source>A random one</source>
+        <translation>Uma aleatória</translation>
+    </message>
+    <message>
+        <source>Copy the seed</source>
+        <translation>Copiar a semente</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Semente copiada</translation>
+    </message>
+    <message>
+        <source>Find one with this near spawn</source>
+        <translation>Achar uma com isto perto do ponto inicial</translation>
+    </message>
+    <message>
+        <source>Biome near spawn</source>
+        <translation>Bioma perto do ponto inicial</translation>
+    </message>
+    <message>
+        <source>%1 blocks</source>
+        <translation>%1 blocos</translation>
+    </message>
+    <message>
+        <source>How far from spawn</source>
+        <translation>Distância do ponto inicial</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <source>Find a seed</source>
+        <translation>Achar uma semente</translation>
+    </message>
+    <message>
+        <source>%1 seeds tried</source>
+        <translation>%1 sementes testadas</translation>
+    </message>
+    <message>
+        <source>Nearest to spawn</source>
+        <translation>Mais perto do ponto inicial</translation>
+    </message>
+    <message>
+        <source>Nearest to a portal at spawn</source>
+        <translation>Mais perto de um portal no ponto inicial</translation>
+    </message>
+    <message>
+        <source>Nearest to the middle</source>
+        <translation>Mais perto do centro</translation>
     </message>
 </context>
 </TS>

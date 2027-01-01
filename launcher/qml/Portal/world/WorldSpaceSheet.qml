@@ -32,6 +32,8 @@ T.Popup {
     // It opens as the map, on where the player stood, or as what takes up the space.
     property bool asMap: false
     property bool finding: false
+    // What the seed gives beyond the land that is there. Asked for each time: it gives things away.
+    property bool seedOn: false
     function show(inst, world, forSize) {
         instance = inst
         asMap = forSize !== true
@@ -39,6 +41,7 @@ T.Popup {
         folder = world.folder
         worldName = world.name
         dimension = 0
+        seedOn = false
         layer = asMap ? "land" : "size"
         // A place that was picked in the world before is none of this one.
         map.lit = -1
@@ -61,9 +64,13 @@ T.Popup {
         if (c.dimension !== undefined) dimension = c.dimension
         if (c.zoom !== undefined) map.goTo(c.x || 0, c.z || 0, c.zoom)
         if (c.lit !== undefined) go(c.lit)
+        if (c.seed !== undefined) seedOn = c.seed
+        if (c.fresh !== undefined) places.fresh = c.fresh
+        if (c.kind !== undefined) places.choose(seed.places.find(p => p.kind === c.kind))
         if (c.tighten === true) space.tighten()
         return JSON.stringify({ state: space.state, mapping: space.mapping, progress: space.progress, open: space.open, kinds: space.kinds,
-                                dimensions: space.dimensions, findings: space.findings, heavy: heavy, longest: longest, level: map.level, zoom: map.zoom })
+                                dimensions: space.dimensions, findings: space.findings, heavy: heavy, longest: longest, level: map.level, zoom: map.zoom,
+                                seed: { state: seed.state, agreement: places.agreement, places: seed.places, marks: seed.marks.length } })
     }
     function look() {
         heavy = space.heavy(dimension).slice(0, 8)
@@ -159,6 +166,12 @@ T.Popup {
             sheet.findPlayer()
         }
     }
+    SeedView {
+        id: seed
+        instance: sheet.instance
+        folder: sheet.folder
+        on: sheet.seedOn && sheet.folder.length > 0
+    }
     onDimensionChanged: {
         map.lit = -1
         look()
@@ -182,6 +195,10 @@ T.Popup {
                 view: space
                 dimension: sheet.dimension
                 shows: sheet.layer
+                seed: places.usable ? seed : null
+                spots: sheet.layer === "land" ? places.spots : []
+                lastSpot: places.picked
+                onSpotPicked: spot => places.pick(spot)
                 marks: sheet.layer === "size" || lit >= 0 ? sheet.heavy : []
 
                 // The sheet's own corners. Drawn again only when the map moves.
@@ -296,9 +313,13 @@ T.Popup {
                         }
                     }
                 }
+                SeedChip {
+                    seed: seed
+                    spot: sheet.layer === "land" ? places.picked : null
+                }
                 Rectangle {
                     height: 32
-                    visible: map.under !== null
+                    visible: map.under !== null || map.pointed !== null
                     width: read.implicitWidth + 24
                     radius: Theme.radius
                     color: Theme.artTag
@@ -313,7 +334,7 @@ T.Popup {
                         text: {
                             const u = map.under
                             if (!u)
-                                return ""
+                                return map.pointed ? qsTr("%1, %2: ").arg(map.pointed.x).arg(map.pointed.z) + map.pointed.biome : ""
                             return qsTr("%1, %2: ").arg(u.x).arg(u.z) + [u.damaged ? qsTr("cannot be read") : InstanceWords.bytes(u.bytes),
                                     u.lived === 0 ? qsTr("no time recorded") : sheet.span(u.lived)].filter(t => t.length > 0).join(", ")
                         }
@@ -487,6 +508,87 @@ T.Popup {
                             chosen: sheet.dimension === modelData.index
                             onPicked: sheet.dimension = modelData.index
                         }
+                    }
+                }
+
+                Column {
+                    x: 8
+                    width: parent.width - 16
+                    visible: sheet.asMap && space.state === "ready" && sheet.place !== null && map.visible
+                    spacing: 2
+
+                    Label {
+                        x: 12
+                        text: qsTr("Not found yet")
+                        role: "group"
+                        color: Theme.textDim
+                        bottomPadding: 4
+                    }
+                    Item {
+                        width: parent.width
+                        height: Math.max(36, offer.height + 8)
+                        Column {
+                            id: offer
+                            x: 12
+                            width: parent.width - 24 - giveAway.width - 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            Label {
+                                width: parent.width
+                                text: qsTr("Show what the seed has")
+                                wrapMode: Text.WordWrap
+                            }
+                            Label {
+                                width: parent.width
+                                visible: !sheet.seedOn
+                                text: qsTr("Land and structures nobody has seen. This gives things away.")
+                                role: "small"
+                                color: Theme.textMuted
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                        Switch {
+                            id: giveAway
+                            objectName: "worldSeed"
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            checked: sheet.seedOn
+                            Accessible.name: qsTr("Show what the seed has")
+                            onToggled: {
+                                sheet.seedOn = checked
+                                if (checked)
+                                    sheet.layer = "land"
+                            }
+                        }
+                    }
+                    Item {
+                        width: parent.width
+                        height: 44
+                        visible: seed.state === "reading"
+                        Spinner {
+                            id: checking
+                            x: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Label {
+                            x: checking.x + checking.width + 10
+                            width: parent.width - x - 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Checking the seed against your world")
+                            color: Theme.textMuted
+                            elide: Text.ElideRight
+                        }
+                    }
+                    SeedPlaces {
+                        id: places
+                        width: parent.width
+                        visible: sheet.seedOn && seed.state !== "reading"
+                        seed: seed
+                        map: map
+                        place: sheet.place
+                        walked: true
+                        fromX: sheet.place ? (sheet.place.player ? sheet.place.playerX : sheet.place.spawnX) : 0
+                        fromZ: sheet.place ? (sheet.place.player ? sheet.place.playerZ : sheet.place.spawnZ) : 0
                     }
                 }
 

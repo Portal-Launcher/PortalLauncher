@@ -8,6 +8,7 @@
 
 namespace WorldSpace {
 class MapBook;
+class SeedMap;
 }
 
 namespace Portal {
@@ -22,6 +23,8 @@ class WorldMapImages : public QQuickAsyncImageProvider {
 
     // Makes a map known under a name, for as long as whoever holds it does.
     static QString lend(const std::shared_ptr<WorldSpace::MapBook>& book);
+    // What a seed gives, drawn as the layer "seed". <dimension> is a WorldSpace::Ground.
+    static QString lend(const std::shared_ptr<WorldSpace::SeedMap>& seed);
 
    private:
     QThreadPool m_pool;

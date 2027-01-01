@@ -2182,6 +2182,10 @@ set(LAUNCHER_SOURCES
     worldspace/WorldIds.h
     worldspace/WorldScan.cpp
     worldspace/WorldScan.h
+    worldspace/SeedMap.cpp
+    worldspace/SeedMap.h
+    worldspace/SeedCheck.cpp
+    worldspace/SeedCheck.h
     worldtest/TrialFiles.cpp
     worldtest/TrialFiles.h
     worldtest/TrialLog.cpp
@@ -2198,6 +2202,8 @@ set(LAUNCHER_SOURCES
     ui/shell/WorldMapImages.h
     ui/shell/WorldSpaceBackend.cpp
     ui/shell/WorldSpaceBackend.h
+    ui/shell/SeedView.cpp
+    ui/shell/SeedView.h
     ui/shell/WorldTrialBackend.cpp
     ui/shell/WorldTrialBackend.h
     ui/shell/UpdatesRun.cpp
@@ -2503,8 +2509,12 @@ if(${Launcher_USE_PCH})
     target_precompile_headers(Launcher_logic PRIVATE ${PRECOMPILED_HEADERS})
 endif()
 
+# Only this one sees the headers of cubiomes, whose names are everybody's.
+set_source_files_properties(worldspace/SeedMap.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/libraries")
+
 target_link_libraries(Launcher_logic
     Launcher_murmur2
+    Launcher_cubiomes
     exact-deflate
     ${ZSTD_TARGET}
     nbt++

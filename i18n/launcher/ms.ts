@@ -23337,6 +23337,10 @@ Ada kemas kini pack: %1</translation>
         <source>Map</source>
         <translation>Peta</translation>
     </message>
+    <message>
+        <source>Look at a seed before you play it</source>
+        <translation>Lihat benih sebelum anda memainkannya</translation>
+    </message>
 </context>
 <context>
     <name>InviteLinkField</name>
@@ -66712,6 +66716,38 @@ Teruskan juga?</translation>
         <source>None stands out. The size is spread over all of the land.</source>
         <translation>Tiada yang ketara. Saiznya tersebar di seluruh kawasan.</translation>
     </message>
+    <message>
+        <source>Map of %1</source>
+        <translation>Peta %1</translation>
+    </message>
+    <message>
+        <source>Not found yet</source>
+        <translation>Belum ditemui</translation>
+    </message>
+    <message>
+        <source>Show what the seed has</source>
+        <translation>Tunjukkan apa yang ada dalam benih</translation>
+    </message>
+    <message>
+        <source>Land and structures nobody has seen. This gives things away.</source>
+        <translation>Tanah dan struktur yang belum dilihat sesiapa. Ini mendedahkan kejutan.</translation>
+    </message>
+    <message>
+        <source>Checking the seed against your world</source>
+        <translation>Membandingkan benih dengan dunia anda</translation>
+    </message>
+    <message>
+        <source>Not all of this world could be read.</source>
+        <translation>Tidak semua dunia ini dapat dibaca.</translation>
+    </message>
+    <message>
+        <source>Where you stood last</source>
+        <translation>Tempat terakhir anda berdiri</translation>
+    </message>
+    <message>
+        <source>The map is as of your last evening in it.</source>
+        <translation>Peta ini dari kali terakhir anda bermain di dalamnya.</translation>
+    </message>
 </context>
 <context>
     <name>WorldTest</name>
@@ -68320,6 +68356,282 @@ Sediakan akaun anda mengikut %1.</translation>
     <message>
         <source>%1&apos;s world</source>
         <translation>Dunia %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SeedView</name>
+    <message>
+        <source>Village</source>
+        <translation>Kampung</translation>
+    </message>
+    <message>
+        <source>Pillager outpost</source>
+        <translation>Pos perompak</translation>
+    </message>
+    <message>
+        <source>Woodland mansion</source>
+        <translation>Rumah agam hutan</translation>
+    </message>
+    <message>
+        <source>Ocean monument</source>
+        <translation>Monumen lautan</translation>
+    </message>
+    <message>
+        <source>Ancient city</source>
+        <translation>Kota purba</translation>
+    </message>
+    <message>
+        <source>Trial chambers</source>
+        <translation>Dewan cabaran</translation>
+    </message>
+    <message>
+        <source>Trail ruins</source>
+        <translation>Runtuhan denai</translation>
+    </message>
+    <message>
+        <source>Abandoned camp</source>
+        <translation>Kem terbiar</translation>
+    </message>
+    <message>
+        <source>Stronghold</source>
+        <translation>Kubu</translation>
+    </message>
+    <message>
+        <source>Desert pyramid</source>
+        <translation>Piramid gurun</translation>
+    </message>
+    <message>
+        <source>Jungle temple</source>
+        <translation>Kuil hutan</translation>
+    </message>
+    <message>
+        <source>Igloo</source>
+        <translation>Iglu</translation>
+    </message>
+    <message>
+        <source>Witch hut</source>
+        <translation>Pondok ahli sihir</translation>
+    </message>
+    <message>
+        <source>Shipwreck</source>
+        <translation>Bangkai kapal</translation>
+    </message>
+    <message>
+        <source>Ruined portal</source>
+        <translation>Portal musnah</translation>
+    </message>
+    <message>
+        <source>Nether fortress</source>
+        <translation>Kubu Nether</translation>
+    </message>
+    <message>
+        <source>Bastion</source>
+        <translation>Bastion</translation>
+    </message>
+    <message>
+        <source>End city</source>
+        <translation>Kota End</translation>
+    </message>
+    <message>
+        <source>Right here</source>
+        <translation>Betul-betul di sini</translation>
+    </message>
+    <message>
+        <source>%1 blocks north</source>
+        <translation>%1 blok ke utara</translation>
+    </message>
+    <message>
+        <source>%1 blocks northeast</source>
+        <translation>%1 blok ke timur laut</translation>
+    </message>
+    <message>
+        <source>%1 blocks east</source>
+        <translation>%1 blok ke timur</translation>
+    </message>
+    <message>
+        <source>%1 blocks southeast</source>
+        <translation>%1 blok ke tenggara</translation>
+    </message>
+    <message>
+        <source>%1 blocks south</source>
+        <translation>%1 blok ke selatan</translation>
+    </message>
+    <message>
+        <source>%1 blocks southwest</source>
+        <translation>%1 blok ke barat daya</translation>
+    </message>
+    <message>
+        <source>%1 blocks west</source>
+        <translation>%1 blok ke barat</translation>
+    </message>
+    <message>
+        <source>%1 blocks northwest</source>
+        <translation>%1 blok ke barat laut</translation>
+    </message>
+</context>
+<context>
+    <name>SeedChip</name>
+    <message>
+        <source>%1 at %2, %3</source>
+        <translation>%1 di %2, %3</translation>
+    </message>
+    <message>
+        <source>Copy the position</source>
+        <translation>Salin kedudukan</translation>
+    </message>
+    <message>
+        <source>Position copied</source>
+        <translation>Kedudukan disalin</translation>
+    </message>
+</context>
+<context>
+    <name>SeedPlaces</name>
+    <message>
+        <source>Portal doesn&apos;t know yet what Minecraft %1 makes from a seed.</source>
+        <translation>Portal belum tahu apa yang Minecraft %1 hasilkan daripada benih.</translation>
+    </message>
+    <message>
+        <source>This is a flat world, so the seed has nothing to show.</source>
+        <translation>Ini dunia rata, jadi benih tiada apa-apa untuk ditunjukkan.</translation>
+    </message>
+    <message>
+        <source>This world doesn&apos;t say what its seed is.</source>
+        <translation>Dunia ini tidak menyatakan benihnya.</translation>
+    </message>
+    <message>
+        <source>This land was not made the way Minecraft makes it from the seed. A mod, a data pack or an older version made it, so Portal can&apos;t tell what comes next.</source>
+        <translation>Tanah ini tidak dihasilkan seperti cara Minecraft daripada benih. Mod, pek data atau versi lama yang menghasilkannya, jadi Portal tidak tahu apa yang seterusnya.</translation>
+    </message>
+    <message>
+        <source>The land is right, but structures are not where Minecraft would put them. A mod or data pack moves them, so they are not listed.</source>
+        <translation>Tanahnya betul, tetapi struktur tidak berada di tempat Minecraft meletakkannya. Mod atau pek data mengalihkannya, jadi ia tidak disenaraikan.</translation>
+    </message>
+    <message>
+        <source>Part of this world was made by another version or a mod. Close to that land, things can be different.</source>
+        <translation>Sebahagian dunia ini dihasilkan oleh versi lain atau mod. Berhampiran tanah itu, keadaan mungkin berbeza.</translation>
+    </message>
+    <message>
+        <source>There is too little land here to check this against your world. Mods can change what is really there.</source>
+        <translation>Tanah di sini terlalu sedikit untuk dibandingkan dengan dunia anda. Mod boleh mengubah apa yang sebenarnya ada.</translation>
+    </message>
+    <message>
+        <source>Only where nobody has been</source>
+        <translation>Hanya tempat yang belum dijejaki</translation>
+    </message>
+    <message>
+        <source>%1, explored</source>
+        <translation>%1, sudah diterokai</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Show all of them on the map</source>
+        <translation>Tunjukkan semuanya pada peta</translation>
+    </message>
+    <message>
+        <source>Nothing within 20,000 blocks.</source>
+        <translation>Tiada apa-apa dalam 20,000 blok.</translation>
+    </message>
+</context>
+<context>
+    <name>SeedSheet</name>
+    <message>
+        <source>Any biome</source>
+        <translation>Mana-mana biom</translation>
+    </message>
+    <message>
+        <source>Look at a seed</source>
+        <translation>Lihat benih</translation>
+    </message>
+    <message>
+        <source>Not for this version yet</source>
+        <translation>Belum untuk versi ini</translation>
+    </message>
+    <message>
+        <source>No seed yet</source>
+        <translation>Belum ada benih</translation>
+    </message>
+    <message>
+        <source>Type one, roll the dice, or let Portal find one with what you want near spawn.</source>
+        <translation>Taip satu, baling dadu, atau biar Portal cari yang ada apa anda mahu berhampiran tempat muncul.</translation>
+    </message>
+    <message>
+        <source>%1, %2: </source>
+        <translation>%1, %2: </translation>
+    </message>
+    <message>
+        <source>Closer</source>
+        <translation>Lebih dekat</translation>
+    </message>
+    <message>
+        <source>Further away</source>
+        <translation>Lebih jauh</translation>
+    </message>
+    <message>
+        <source>As Minecraft %1 makes it, without mods</source>
+        <translation>Seperti yang Minecraft %1 hasilkan, tanpa mod</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Benih</translation>
+    </message>
+    <message>
+        <source>A random one</source>
+        <translation>Secara rawak</translation>
+    </message>
+    <message>
+        <source>Copy the seed</source>
+        <translation>Salin benih</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Benih disalin</translation>
+    </message>
+    <message>
+        <source>Find one with this near spawn</source>
+        <translation>Cari yang ada ini berhampiran tempat muncul</translation>
+    </message>
+    <message>
+        <source>Biome near spawn</source>
+        <translation>Biom berhampiran tempat muncul</translation>
+    </message>
+    <message>
+        <source>%1 blocks</source>
+        <translation>%1 blok</translation>
+    </message>
+    <message>
+        <source>How far from spawn</source>
+        <translation>Jarak dari tempat muncul</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Henti</translation>
+    </message>
+    <message>
+        <source>Find a seed</source>
+        <translation>Cari benih</translation>
+    </message>
+    <message>
+        <source>%1 seeds tried</source>
+        <translation>%1 benih dicuba</translation>
+    </message>
+    <message>
+        <source>Nearest to spawn</source>
+        <translation>Paling dekat dengan tempat muncul</translation>
+    </message>
+    <message>
+        <source>Nearest to a portal at spawn</source>
+        <translation>Paling dekat dengan portal di tempat muncul</translation>
+    </message>
+    <message>
+        <source>Nearest to the middle</source>
+        <translation>Paling dekat dengan tengah</translation>
     </message>
 </context>
 </TS>
