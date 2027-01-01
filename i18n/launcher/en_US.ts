@@ -3880,4 +3880,34 @@ Are you sure?</numerusform>
         </translation>
     </message>
 </context>
+<context>
+    <name>ClassicPages</name>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%Ln setting you changed in %1 stayed yours</numerusform>
+            <numerusform>%Ln settings you changed in %1 stayed yours</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceModSettingsDialog</name>
+    <message numerus="yes">
+        <source>%Ln changed</source>
+        <translation>
+            <numerusform>%Ln changed</numerusform>
+            <numerusform>%Ln changed</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Main</name>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%Ln setting you changed in %1 stayed yours</numerusform>
+            <numerusform>%Ln settings you changed in %1 stayed yours</numerusform>
+        </translation>
+    </message>
+</context>
 </TS>

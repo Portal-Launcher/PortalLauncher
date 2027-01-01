@@ -352,8 +352,10 @@ set(MINECRAFT_SOURCES
     minecraft/FolderSwap.h
     minecraft/PlayersFiles.cpp
     minecraft/PlayersFiles.h
-    minecraft/SettingsMerge.cpp
-    minecraft/SettingsMerge.h
+    modconfig/ConfigFile.cpp
+    modconfig/ConfigFile.h
+    modconfig/ModSettings.cpp
+    modconfig/ModSettings.h
     minecraft/InstanceReady.cpp
     minecraft/InstanceReady.h
     minecraft/PackProfile.h
@@ -1479,6 +1481,8 @@ SET(LAUNCHER_SOURCES
     ui/classic/JoinDialogs.h
     ui/classic/MessagesDialog.cpp
     ui/classic/MessagesDialog.h
+    ui/classic/ModSettingsPage.cpp
+    ui/classic/ModSettingsPage.h
     ui/classic/PortalPage.cpp
     ui/classic/PortalPage.h
     ui/classic/ProfileDialog.cpp
@@ -1806,6 +1810,8 @@ SET(LAUNCHER_SOURCES
     discover/WorldModsFind.h
     discover/DiscoverMatch.cpp
     discover/DiscoverMatch.h
+    discover/FittingBuild.cpp
+    discover/FittingBuild.h
     discover/DiscoverParse.cpp
     discover/DiscoverDescription.cpp
     discover/DiscoverParse.h
@@ -2252,6 +2258,8 @@ set(LAUNCHER_SOURCES
     minecraft/GameKeys.h
     minecraft/GameOptions.cpp
     minecraft/GameOptions.h
+    ui/shell/InstanceModSettings.cpp
+    ui/shell/InstanceModSettings.h
     ui/shell/InstanceOptions.cpp
     ui/shell/InstanceOptions.h
 )

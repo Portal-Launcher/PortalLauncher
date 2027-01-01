@@ -2781,6 +2781,21 @@ Sa direktang koneksiyon, makikita ninyo ang internet address ng isa’t isa, gay
         <source>That didn&apos;t work</source>
         <translation>Hindi iyon gumana</translation>
     </message>
+    <message>
+        <source>Your older settings for %1 are kept</source>
+        <translation>Naka-save pa ang mga dati mong setting para sa %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>Nanatili ang %Ln setting na binago mo sa %1</numerusform>
+            <numerusform>Nanatili ang %Ln setting na binago mo sa %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files as they were before the update are in %1.</source>
+        <translation>Nasa %1 ang mga file bago ang update.</translation>
+    </message>
 </context>
 <context>
     <name>ColorSwatch</name>
@@ -5074,6 +5089,22 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>Project page on CurseForge</source>
         <translation>Page ng project sa CurseForge</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so the game will not start yet.</source>
+        <translation>Kailangan ng %1 ang %2 %3, kaya hindi pa magsisimula ang laro.</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so the game will not start yet.</source>
+        <translation>Hindi gumagana ang %1 sa %2 mo, kaya hindi pa magsisimula ang laro.</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so %4 %5 was chosen.</source>
+        <translation>Kailangan ng %1 ang %2 %3, kaya %4 %5 ang pinili.</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
+        <translation>Hindi gumagana ang %1 sa %2 mo, kaya %3 %4 ang pinili.</translation>
     </message>
 </context>
 <context>
@@ -17764,6 +17795,10 @@ Ano ang gusto mong gawin sa %2?</translation>
             <numerusform>Kailangan ng %Ln mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Settings</source>
+        <translation>Mga Setting</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentOffer</name>
@@ -18831,6 +18866,10 @@ Ano ang gusto mong gawin sa %2?</translation>
             <numerusform>%Ln ang nilaktawan</numerusform>
             <numerusform>%Ln ang nilaktawan</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Change its settings</source>
+        <translation>Baguhin ang mga setting nito</translation>
     </message>
 </context>
 <context>
@@ -22355,6 +22394,18 @@ May update ang pack: %1</translation>
     <message>
         <source>Add component</source>
         <translation>Magdagdag ng component</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Mga setting ng mod</translation>
+    </message>
+    <message>
+        <source>The settings of every mod in one place, changed here without starting the game.</source>
+        <translation>Ang mga setting ng lahat ng mod sa iisang lugar, nababago nang hindi binubuksan ang laro.</translation>
+    </message>
+    <message>
+        <source>Edit the settings of the mods</source>
+        <translation>I-edit ang mga setting ng mga mod</translation>
     </message>
 </context>
 <context>
@@ -26589,6 +26640,17 @@ Dahilan:
     <message>
         <source>Delete</source>
         <translation>I-delete</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>Nanatili ang %Ln setting na binago mo sa %1</numerusform>
+            <numerusform>Nanatili ang %Ln setting na binago mo sa %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The update brought new files. The old ones are kept too.</source>
+        <translation>May mga bagong file ang update. Nakatago rin ang mga luma.</translation>
     </message>
 </context>
 <context>
@@ -35075,6 +35137,18 @@ Ituloy?</translation>
         <source>All worlds</source>
         <translation>Lahat ng world</translation>
     </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>Walang nahanap na mas bagong bersyon ng pack.</translation>
+    </message>
+    <message>
+        <source>The game won&apos;t start with %1 yet</source>
+        <translation>Hindi pa magsisimula ang laro kasama ang %1</translation>
+    </message>
+    <message>
+        <source>Checking what fits</source>
+        <translation>Tinitingnan kung ano ang babagay</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -37641,6 +37715,14 @@ Ituloy?</translation>
             <numerusform>%Ln file ang nawawala o sira at na-download na ulit.</numerusform>
             <numerusform>%Ln file ang nawawala o sira at na-download na ulit.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This folder is not there right now</source>
+        <translation>Wala ngayon ang folder na ito</translation>
+    </message>
+    <message>
+        <source>Another instance is being created. Try again when it is done.</source>
+        <translation>May iba pang instance na ginagawa. Subukan ulit kapag tapos na ito.</translation>
     </message>
 </context>
 <context>
@@ -68192,6 +68274,264 @@ I-set up ang account mo ayon sa %1.</translation>
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceModSettingsDialog</name>
+    <message>
+        <source>The setting was not saved</source>
+        <translation>Hindi na-save ang setting</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation>Binago</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Mods</source>
+        <translation>Mga mod</translation>
+    </message>
+    <message>
+        <source>No settings match your search.</source>
+        <translation>Walang setting na tugma sa hinahanap mo.</translation>
+    </message>
+    <message>
+        <source>Open the file</source>
+        <translation>Buksan ang file</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>Walang laman</translation>
+    </message>
+    <message>
+        <source>Undo last change</source>
+        <translation>I-undo ang huling pagbabago</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Tapos na</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Mga setting ng mod</translation>
+    </message>
+    <message>
+        <source>Search the settings of all mods</source>
+        <translation>Maghanap sa mga setting ng lahat ng mod</translation>
+    </message>
+    <message>
+        <source>Close the game to change these. Many mods write their settings when it closes.</source>
+        <translation>Isara ang laro para mabago ang mga ito. Maraming mod ang nagse-save ng setting kapag nagsasara ito.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changed</source>
+        <translation>
+            <numerusform>%Ln ang nabago</numerusform>
+            <numerusform>%Ln ang nabago</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod has saved any settings yet. Most do the first time the game runs.</source>
+        <translation>Wala pang mod na nag-save ng setting. Karamihan ay ginagawa ito sa unang takbo ng laro.</translation>
+    </message>
+    <message>
+        <source>Everything is as it came.</source>
+        <translation>Walang nabago.</translation>
+    </message>
+    <message>
+        <source>This mod has no settings file. It may make one the next time the game runs.</source>
+        <translation>Walang settings file ang mod na ito. Maaaring gumawa ito sa susunod na takbo ng laro.</translation>
+    </message>
+    <message>
+        <source>There are more. Search for something closer to see them.</source>
+        <translation>Mayroon pang iba. Maghanap nang mas tiyak para makita ang mga ito.</translation>
+    </message>
+    <message>
+        <source>Open the file of %1</source>
+        <translation>Buksan ang file ng %1</translation>
+    </message>
+    <message>
+        <source>Several, with commas between them</source>
+        <translation>Marami, may kuwit sa pagitan</translation>
+    </message>
+</context>
+<context>
+    <name>ModConfig</name>
+    <message>
+        <source>The file could not be read.</source>
+        <translation>Hindi mabasa ang file.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because the copy to go back to could not be made.</source>
+        <translation>Walang binago, dahil hindi nagawa ang kopyang mababalikan.</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>Hindi ma-save ang file.</translation>
+    </message>
+    <message>
+        <source>This has to be from %1 to %2.</source>
+        <translation>Dapat itong mula %1 hanggang %2.</translation>
+    </message>
+    <message>
+        <source>It cannot be less than %1.</source>
+        <translation>Hindi puwedeng mas mababa sa %1.</translation>
+    </message>
+    <message>
+        <source>It cannot be more than %1.</source>
+        <translation>Hindi puwedeng mas mataas sa %1.</translation>
+    </message>
+    <message>
+        <source>It can only be true or false.</source>
+        <translation>true o false lang ang puwede.</translation>
+    </message>
+    <message>
+        <source>It has to be a whole number.</source>
+        <translation>Dapat itong buong numero.</translation>
+    </message>
+    <message>
+        <source>It has to be a number.</source>
+        <translation>Dapat itong numero.</translation>
+    </message>
+    <message>
+        <source>It has to fit on one line.</source>
+        <translation>Dapat itong magkasya sa isang linya.</translation>
+    </message>
+    <message>
+        <source>This one can only be changed in the file itself.</source>
+        <translation>Sa mismong file lang ito mababago.</translation>
+    </message>
+    <message>
+        <source>This setting is no longer in the file.</source>
+        <translation>Wala na sa file ang setting na ito.</translation>
+    </message>
+    <message>
+        <source>The file is no longer there.</source>
+        <translation>Wala na ang file.</translation>
+    </message>
+    <message>
+        <source>The file has changed since, so it was left as it is.</source>
+        <translation>Nagbago na ang file, kaya hindi ito ginalaw.</translation>
+    </message>
+</context>
+<context>
+    <name>ModSettingsPage</name>
+    <message>
+        <source>On</source>
+        <translation>Naka-on</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Naka-off</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Value</translation>
+    </message>
+    <message>
+        <source>Search all mods...</source>
+        <translation>Maghanap sa lahat ng mod...</translation>
+    </message>
+    <message>
+        <source>&amp;Changed only</source>
+        <translation>&amp;Binago lang</translation>
+    </message>
+    <message>
+        <source>Setting</source>
+        <translation>Setting</translation>
+    </message>
+    <message>
+        <source>&amp;Reset</source>
+        <translation>I-&amp;reset</translation>
+    </message>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>I-&amp;undo</translation>
+    </message>
+    <message>
+        <source>&amp;Open File</source>
+        <translation>&amp;Buksan ang file</translation>
+    </message>
+    <message>
+        <source>The game is running. Mod settings can be changed once it is closed, because many mods write theirs then.</source>
+        <translation>Tumatakbo ang laro. Mababago ang mga setting ng mod kapag isinara ito, dahil noon nagse-save ang maraming mod.</translation>
+    </message>
+    <message>
+        <source>Reading...</source>
+        <translation>Binabasa...</translation>
+    </message>
+    <message>
+        <source>There are no settings yet. Mods write their files when the game is started for the first time.</source>
+        <translation>Wala pang mga setting. Ginagawa ng mga mod ang kanilang file sa unang takbo ng laro.</translation>
+    </message>
+    <message>
+        <source>Nothing was found.</source>
+        <translation>Walang nakita.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed.</source>
+        <translation>Walang binago.</translation>
+    </message>
+    <message>
+        <source>This mod has no settings.</source>
+        <translation>Walang setting ang mod na ito.</translation>
+    </message>
+    <message>
+        <source>Only the first results are shown.</source>
+        <translation>Ang mga unang resulta lang ang ipinapakita.</translation>
+    </message>
+    <message>
+        <source>From %1 to %2.</source>
+        <translation>Mula %1 hanggang %2.</translation>
+    </message>
+    <message>
+        <source>Mod Settings</source>
+        <translation>Mga setting ng mod</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ModSettingRows</name>
+    <message>
+        <source>empty</source>
+        <translation>walang laman</translation>
+    </message>
+    <message>
+        <source>Back to the default: %1</source>
+        <translation>Ibalik sa default: %1</translation>
+    </message>
+    <message>
+        <source>World %1</source>
+        <translation>World %1</translation>
+    </message>
+    <message>
+        <source>This file can only be changed in an editor.</source>
+        <translation>Sa editor lang mababago ang file na ito.</translation>
+    </message>
+    <message>
+        <source>Back to what the pack has: %1</source>
+        <translation>Ibalik sa nasa pack: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceModSettings</name>
+    <message>
+        <source>Close the game first. Many mods write their settings when it closes.</source>
+        <translation>Isara muna ang laro. Maraming mod ang nagse-save ng setting kapag nagsasara ito.</translation>
+    </message>
+    <message>
+        <source>This setting is no longer there.</source>
+        <translation>Wala na ang setting na ito.</translation>
+    </message>
+    <message>
+        <source>The game started first, so the last change was not saved.</source>
+        <translation>Naunang nagsimula ang laro, kaya hindi na-save ang huling pagbabago.</translation>
     </message>
 </context>
 </TS>

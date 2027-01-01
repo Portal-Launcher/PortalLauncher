@@ -3,6 +3,7 @@
 #include <ui/pages/instance/DataPackPage.h>
 #include <ui/pages/instance/ModrinthSharingPage.h>
 #include "minecraft/MinecraftInstance.h"
+#include "ui/classic/ModSettingsPage.h"
 #include "ui/classic/StatsView.h"
 #include "ui/pages/BasePage.h"
 #include "ui/pages/BasePageProvider.h"
@@ -37,6 +38,7 @@ class InstancePageProvider : protected QObject, public BasePageProvider {
         values.append(modsPage);
         values.append(new CoreModFolderPage(inst, inst->coreModList()));
         values.append(new NilModFolderPage(inst, inst->nilModList()));
+        values.append(new ModSettingsPage(inst));
         values.append(new ResourcePackPage(inst, inst->resourcePackList()));
         values.append(new GlobalDataPackPage(inst));
         values.append(new TexturePackPage(inst, inst->texturePackList()));

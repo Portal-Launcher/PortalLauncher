@@ -17,13 +17,16 @@
  *
  *   the game's own options and server list   stay the player's; options the pack adds are added
  *   changed by the player, not by the pack   stays the player's
- *   changed by both                          the pack's goes in with the player's values in it (SettingsMerge)
- *   the same value changed by both, or no    the pack's goes in, and the one that was here is kept in old-settings/
+ *   the settings of a mod, changed by both   the pack's goes in with what the player changed put back into it, value by
+ *                                            value; the one that was here is kept in old-settings/
+ *   anything else changed by both, or no     the pack's goes in, and the one that was here is kept in old-settings/
  *   telling who
  *   a mod the player switched off            stays off
  *
- * Who changed what is known from a list of what the pack brought (`pack-files.json` in the instance folder) and a copy of
- * its settings (`pack-settings.dat`), written when the pack is installed and with every update. Instances from before that list have none, which is "no telling".
+ * Who changed what is known from a list of what the pack brought (`pack-files.json` in the instance folder), written
+ * when the pack is installed and with every update. Instances from before that list have none, which is "no telling". The
+ * settings of the mods are kept whole beside it (`pack-settings.dat`), since one value can only be told from another by
+ * what it was.
  *
  * Reads and hashes files: for a worker thread.
  */
@@ -45,7 +48,14 @@ struct Decision {
     QSet<QString> stays;
     // The new one goes in (or the pack has none any more), and the one that is here is kept in OldFolder.
     QStringList keepOld;
+    // Settings of the player's that were put into files of the new version.
+    int carried = 0;
 };
+
+// The settings file of a mod as the pack in `root` last brought it. Nothing when that is not known.
+std::optional<QByteArray> asBrought(const QString& root, const QString& path);
+// All of them, for whoever asks about many.
+QHash<QString, QByteArray> allAsBrought(const QString& root);
 
 // Decides for every file the new version in `staged` brings, and for those in `gone`, relative to `live`. Changes only
 // the staged copy: merged options and settings, and `.disabled` on what the player has switched off.

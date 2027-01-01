@@ -442,6 +442,8 @@ class Discover : public QObject, public Discovery::Prompts {
         QString title;
         ModPlatform::IndexedPack pack;
         Discovery::ParsedVersion version;
+        // Older ones that fit as far as the site knows, for when this one does not get along with what is there.
+        QList<Discovery::ParsedVersion> older;
     };
 
     // search
@@ -528,6 +530,7 @@ class Discover : public QObject, public Discovery::Prompts {
     void resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& from);
     // Looks up the projects of builds that were named without one, then goes on with resolveNeeds.
     void nameNeeds(const std::shared_ptr<Run>& run, const Resolved& from, const QStringList& versionIds);
+    bool fitFirst(const std::shared_ptr<Run>& run);
     void resolveSettled(const std::shared_ptr<Run>& run);
     bool backUpFirst(const std::shared_ptr<Run>& run);
     void startFiles(const std::shared_ptr<Run>& run);

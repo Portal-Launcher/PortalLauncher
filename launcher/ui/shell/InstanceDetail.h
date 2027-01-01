@@ -21,6 +21,7 @@ class InstanceLog;
 class InstanceHealth;
 class InstanceSharing;
 class InstanceSettings;
+class InstanceModSettings;
 class InstanceOptions;
 class InstanceGame;
 class InstancePerformance;
@@ -58,6 +59,7 @@ class InstanceDetail : public QObject {
     Q_PROPERTY(QObject* settings READ settings CONSTANT)
     // Minecraft's own settings file. Read only while its `active` is on.
     Q_PROPERTY(QObject* options READ options CONSTANT)
+    Q_PROPERTY(QObject* modSettings READ modSettings CONSTANT)
     Q_PROPERTY(QObject* game READ game CONSTANT)
 
    public:
@@ -82,6 +84,7 @@ class InstanceDetail : public QObject {
     QObject* performance() const;
     QObject* settings() const;
     QObject* options() const;
+    QObject* modSettings() const;
     QObject* game() const;
 
     // Whether this launcher can do what the page is about to show. The page
@@ -123,6 +126,7 @@ class InstanceDetail : public QObject {
     InstancePerformance* m_performance;
     InstanceSettings* m_settings;
     InstanceOptions* m_options;
+    InstanceModSettings* m_modSettings;
     InstanceGame* m_game;
 };
 

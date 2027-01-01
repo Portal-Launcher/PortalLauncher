@@ -579,5 +579,11 @@ discover_tests(
 )
 ]]#
 
+ecm_add_test(FittingBuild_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME FittingBuild)
+
+ecm_add_test(ModConfig_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ModConfig)
+
 ecm_add_test(Translations_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Translations)

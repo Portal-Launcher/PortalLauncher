@@ -3,15 +3,12 @@
  *  An update of a pack and the files the player changed: key bindings, servers, a mod switched off, a config edited.
  */
 #include <QDir>
-#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
-#include <QMap>
 #include <QTemporaryDir>
 #include <QTest>
 
 #include "minecraft/PlayersFiles.h"
-#include "minecraft/SettingsMerge.h"
 
 namespace {
 
@@ -67,93 +64,6 @@ class PlayersFilesTest : public QObject {
         QVERIFY(folder.has_value());
         QCOMPARE(bytesOf(*folder + "/minecraft/config/both.toml"), QByteArray("a = 2, by hand"));
         QCOMPARE(bytesOf(*folder + "/minecraft/config/gone.toml"), QByteArray("a = 2, by hand"));
-    }
-
-    void changedByBothIsPutTogether()
-    {
-        QTemporaryDir dir;
-        const QString live = dir.filePath("live");
-        const QString staged = dir.filePath("staged");
-        const QString file = "/minecraft/config/both.toml";
-        put(live + file, "# ours\n[mobs]\n\tcap = 10\n\tspawn = true\n");
-        PlayersFiles::record(live, kGame);
-        // The game has written it anew, and the player has set one value.
-        put(live + file, "[mobs]\ncap=70\nspawn=true\nextra=0.50\n");
-        put(staged + file, "# ours, better\n[mobs]\n\tcap = 10 # at most\n\tspawn = false\n");
-        const auto decision = PlayersFiles::decide(live, staged, kGame, {});
-        QVERIFY(decision.stays.isEmpty() && decision.keepOld.isEmpty());
-        QCOMPARE(bytesOf(staged + file), QByteArray("# ours, better\n[mobs]\n\tcap = 70 # at most\n\tspawn = false\n\textra=0.50\n"));
-    }
-
-    void valuesOfEveryKind_data()
-    {
-        QTest::addColumn<QString>("path");
-        QTest::addColumn<QByteArray>("before");
-        QTest::addColumn<QByteArray>("mine");
-        QTest::addColumn<QByteArray>("theirs");
-        QTest::addColumn<QByteArray>("merged");  // nothing when it is not to be touched
-        QTest::addColumn<bool>("whole");
-        const auto row = [](const char* name, const char* path, const QByteArray& before, const QByteArray& mine, const QByteArray& theirs, const QByteArray& merged, bool whole = true) {
-            QTest::newRow(name) << QString::fromLatin1(path) << before << mine << theirs << merged << whole;
-        };
-        row("only written anew", "a.toml", "a = 1.0\nb = [1, 2]\n", "b = [\n  1,\n  2,\n]\na = 1\n", "a = 1.0\nb = [1, 2, 3]\n", "a = 1.0\nb = [1, 2, 3]\n");
-        row("the same value", "a.toml", "a = 1\nb = 1\n", "a = 2\nb = 2\n", "a = 3\nb = 1\n", "a = 3\nb = 2\n", false);
-        row("names in quotes", "a.toml", "[\"x.y\".z]\nk = \"#1\"\n", "[\"x.y\".z]\nk = \"#2\"\n", "[\"x.y\".z]\nnew = 1\nk = \"#1\"", "[\"x.y\".z]\nnew = 1\nk = \"#2\"");
-        row("a list of sections", "a.toml", "[[x]]\na = 1\n", "[[x]]\na = 2\n", "[[x]]\na = 1\nb = 1\n", "");
-        row("gone from the pack", "a.toml", "a = 1\nb = 1\n", "a = 1\nb = 2\n", "a = 1\n", "a = 1\n");
-        row("json", "a.json", "{\"o\": {\"a\": 1, \"l\": [1]}, \"s\": \"x\"}", "{\n  \"s\": \"y\",\n  \"o\": {\n    \"a\": 1,\n    \"l\": [ 1 ],\n    \"more\": true\n  }\n}",
-            "{\n  \"o\": {\n    \"a\": 5,\n    \"l\": [1, 2]\n  },\n  \"s\": \"x\"\n}", "{\n  \"o\": {\n    \"a\": 5,\n    \"l\": [1, 2],\n    \"more\": true\n  },\n  \"s\": \"y\"\n}");
-        row("json with remarks", "a.json5", "{ a: 1, /* b */ b: 'x', }", "{ a: 2, b: \"x\" }", "{\n // one\n a: 1, // here\n b: 'z',\n}", "{\n // one\n a: 2, // here\n b: 'z',\n}");
-        row("its own version", "a.json", "{\"configVersion\": 1, \"a\": 1}", "{\"configVersion\": 2, \"a\": 2}", "{\"configVersion\": 1, \"a\": 1, \"b\": 1}", "{\"configVersion\": 1, \"a\": 2, \"b\": 1}");
-        row("json cut off", "a.json", "{\"a\": 1}", "{\"a\": 2", "{\"a\": 3}", "");
-        row("forge", "a.cfg", "general {\n    I:a=1\n    S:\"b c\" <\n        one\n     >\n}\n", "general {\n    I:a=2\n    S:\"b c\" <\n        one\n        two\n     >\n}\n",
-            "# new\ngeneral {\n    I:a=1\n    S:\"b c\" <\n        one\n     >\n    B:d=true\n}\n", "# new\ngeneral {\n    I:a=2\n    S:\"b c\" <\n        one\n        two\n     >\n    B:d=true\n}\n");
-        row("lines", "a.properties", "#x\na=1\nb=1\n", "a=1\nb=2\n", "#y\na=3\nb=1\n", "#y\na=3\nb=2\n");
-        row("only words", "a.txt", "hello there\n", "hello you\n", "hello all\n", "");
-    }
-
-    void valuesOfEveryKind()
-    {
-        QFETCH(QString, path);
-        QFETCH(QByteArray, before);
-        QFETCH(QByteArray, mine);
-        QFETCH(QByteArray, theirs);
-        QFETCH(QByteArray, merged);
-        QFETCH(bool, whole);
-        const auto out = SettingsMerge::merge(path, before, mine, theirs);
-        QCOMPARE(out.has_value(), !merged.isEmpty());
-        if (out) {
-            QCOMPARE(out->text, merged);
-            QCOMPARE(out->whole, whole);
-        }
-    }
-
-    // PORTAL_CONFIGS=<folder>: how many real files can be followed. Only reads them.
-    void realFiles()
-    {
-        const QString folder = qEnvironmentVariable("PORTAL_CONFIGS");
-        if (folder.isEmpty())
-            QSKIP("no folder given");
-        QMap<QString, std::pair<int, int>> kinds;
-        QDirIterator it(folder, QDir::Files, QDirIterator::Subdirectories);
-        while (it.hasNext()) {
-            const QFileInfo file(it.next());
-            if (!file.filePath().contains("/config/") || !SettingsMerge::reads(file.fileName(), file.size()) || file.size() == 0)
-                continue;
-            const QByteArray bytes = bytesOf(file.filePath());
-            const auto out = SettingsMerge::merge(file.fileName(), bytes, bytes, bytes);
-            auto& [good, all] = kinds[file.suffix().toLower()];
-            all++;
-            if (!out) {
-                if (all - good < 12)
-                    qInfo() << "not followed:" << file.filePath();
-                continue;
-            }
-            good++;
-            QCOMPARE(out->text, bytes);
-        }
-        for (auto kind = kinds.cbegin(); kind != kinds.cend(); ++kind)
-            qInfo() << kind.key() << kind->first << "of" << kind->second;
     }
 
     // An instance from before Portal wrote down what a pack brings: nobody can tell, so nothing is lost.

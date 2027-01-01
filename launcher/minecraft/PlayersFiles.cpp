@@ -13,13 +13,14 @@
 #include <QHash>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QtEndian>
 
 #include <algorithm>
 #include <optional>
 
 #include "FileSystem.h"
 #include "KeptFile.h"
-#include "SettingsMerge.h"
+#include "modconfig/ConfigFile.h"
 
 namespace PlayersFiles {
 
@@ -28,10 +29,13 @@ const char* const OldFolder = "old-settings";
 namespace {
 
 const QString ListFile = QStringLiteral("pack-files.json");
-const QString CopiesFile = QStringLiteral("pack-settings.dat");
 const QString Off = QStringLiteral(".disabled");
 // Settings are small. What is bigger is content, and that is the pack's.
 constexpr qint64 Biggest = 4 * 1024 * 1024;
+const QString SettingsFile = QStringLiteral("pack-settings.dat");
+// A file of settings with more in it than this is a list of something, and so is a pack with more of them than that.
+constexpr qint64 BiggestKept = 1024 * 1024;
+constexpr qint64 AllKept = 64 * 1024 * 1024;
 
 // A settings file, by where it is and what it is called.
 bool isSettings(const QString& path, qint64 size)
@@ -83,25 +87,28 @@ void writeList(const QString& root, const QJsonObject& files)
         qWarning() << "What the pack in" << root << "brings could not be written down:" << why;
 }
 
-// The pack's settings themselves. They shrink to next to nothing, and without them nobody can say which value in a file
-// is the player's.
-void writeCopies(const QString& root, const QCborMap& copies)
+// One whose values are worth keeping: where mods have their settings, and written in a way that can be read.
+bool isOfAMod(const QString& path, qint64 size)
 {
-    if (const QString why = KeptFile::save(QDir(root).filePath(CopiesFile), qCompress(copies.toCborValue().toCbor())); !why.isEmpty())
-        qWarning() << "The settings the pack in" << root << "brings could not be copied:" << why;
+    return size <= BiggestKept && ModConfig::syntaxOf(path) != ModConfig::Syntax::None &&
+           (path.startsWith(QLatin1String("config/"), Qt::CaseInsensitive) || path.startsWith(QLatin1String("defaultconfigs/"), Qt::CaseInsensitive));
 }
 
-QCborMap copied(const QString& root)
+void writeSettings(const QString& root, const QHash<QString, QByteArray>& contents)
 {
-    KeptFile::State state{};
-    const auto bytes = KeptFile::bytesOf(QDir(root).filePath(CopiesFile), &state);
-    return bytes && !bytes->isEmpty() ? QCborValue::fromCbor(qUncompress(*bytes)).toMap() : QCborMap();
-}
-
-QByteArray contentsOf(const QString& path)
-{
-    QFile file(path);
-    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    QCborMap map;
+    qint64 all = 0;
+    for (auto it = contents.constBegin(); it != contents.constEnd(); ++it) {
+        if (!isOfAMod(it.key(), it.value().size()) || all + it.value().size() > AllKept)
+            continue;
+        all += it.value().size();
+        map.insert(it.key(), it.value());
+    }
+    if (const QString why = KeptFile::save(QDir(root).filePath(SettingsFile), qCompress(QCborValue(map).toCbor())); !why.isEmpty()) {
+        qWarning() << "The settings the pack in" << root << "brings could not be kept:" << why;
+        // An older one would say the wrong thing.
+        QFile::remove(QDir(root).filePath(SettingsFile));
+    }
 }
 
 QString keyOf(const QByteArray& line)
@@ -110,6 +117,27 @@ QString keyOf(const QByteArray& line)
 }
 
 }  // namespace
+
+QHash<QString, QByteArray> allAsBrought(const QString& root)
+{
+    QHash<QString, QByteArray> out;
+    KeptFile::State state{};
+    const auto bytes = KeptFile::bytesOf(QDir(root).filePath(SettingsFile), &state);
+    // qUncompress goes by the size that is written in front, whatever it says.
+    if (!bytes || bytes->size() < 5 || qFromBigEndian<quint32>(bytes->constData()) > 2 * AllKept)
+        return out;
+    const QCborMap map = QCborValue::fromCbor(qUncompress(*bytes)).toMap();
+    for (auto it = map.constBegin(); it != map.constEnd(); ++it)
+        out.insert(it.key().toString(), it.value().toByteArray());
+    return out;
+}
+
+std::optional<QByteArray> asBrought(const QString& root, const QString& path)
+{
+    const auto all = allAsBrought(root);
+    const auto it = all.constFind(path);
+    return it == all.constEnd() ? std::nullopt : std::optional(*it);
+}
 
 QByteArray mergedOptions(const QByteArray& players, const QByteArray& packs)
 {
@@ -136,19 +164,19 @@ void record(const QString& root, const QString& game)
 {
     const QDir folder(QDir(root).filePath(game));
     QJsonObject files;
-    QCborMap copies;
+    QHash<QString, QByteArray> settings;
     for (const QString& path : filesUnder(folder.path())) {
         const QString full = folder.filePath(path);
         const qint64 size = QFileInfo(full).size();
         if (!isSettings(path, size))
             continue;
+        if (QFile file(full); isOfAMod(path, size) && file.open(QIODevice::ReadOnly))
+            settings.insert(path, file.readAll());
         if (const QByteArray sum = sumOf(full); !sum.isEmpty())
             files.insert(path, QString::fromLatin1(sum));
-        if (SettingsMerge::reads(path, size))
-            copies.insert(path, contentsOf(full));
     }
     writeList(root, files);
-    writeCopies(root, copies);
+    writeSettings(root, settings);
 }
 
 bool counts(const QString& path, qint64 size)
@@ -161,15 +189,12 @@ void recordLate(const QString& root, const QHash<QString, QByteArray>& contents)
     if (QFileInfo::exists(QDir(root).filePath(ListFile)))
         return;
     QJsonObject files;
-    QCborMap copies;
     for (auto it = contents.constBegin(); it != contents.constEnd(); ++it) {
         if (isSettings(it.key(), it.value().size()))
             files.insert(it.key(), QString::fromLatin1(QCryptographicHash::hash(it.value(), QCryptographicHash::Sha1).toHex()));
-        if (SettingsMerge::reads(it.key(), it.value().size()))
-            copies.insert(it.key(), it.value());
     }
     writeList(root, files);
-    writeCopies(root, copies);
+    writeSettings(root, contents);
 }
 
 std::optional<QString> keep(const QString& live, const QStringList& paths)
@@ -199,8 +224,7 @@ Decision decide(const QString& live, const QString& staged, const QString& game,
     const QDir stagedGame(QDir(staged).filePath(game));
     const QString prefix = game + QLatin1Char('/');
     const QHash<QString, QByteArray> brought = recorded(live);
-    // Only read when there is a file that both have changed.
-    std::optional<QCborMap> copies;
+    std::optional<QHash<QString, QByteArray>> settings;
 
     const QStringList incoming = filesUnder(stagedGame.path());
     QSet<QString> comes(incoming.begin(), incoming.end());
@@ -252,23 +276,31 @@ Decision decide(const QString& live, const QString& staged, const QString& game,
         const QByteArray before = brought.value(path);
         if (!before.isEmpty() && mine == before)
             continue;  // as the pack brought it
-        if (arrives && !before.isEmpty() && theirs == before) {
+        if (arrives && !before.isEmpty() && theirs == before)
             decision.stays.insert(prefix + path);
+        else
+            decision.keepOld.append(prefix + path);
+        if (!arrives || before.isEmpty() || theirs == before || !isOfAMod(path, here.size()))
             continue;
-        }
-        if (arrives && !before.isEmpty() && !mine.isEmpty() && SettingsMerge::reads(path, here.size())) {
-            if (!copies)
-                copies = copied(live);
-            const QByteArray packs = copies->value(path).toByteArray();
-            if (QCryptographicHash::hash(packs, QCryptographicHash::Sha1).toHex() == before) {
-                const QString to = stagedGame.filePath(path);
-                const QByteArray fresh = contentsOf(to);
-                const auto merged = SettingsMerge::merge(path, packs, contentsOf(here.filePath()), fresh);
-                if (merged && (merged->text == fresh || KeptFile::save(to, merged->text).isEmpty()) && merged->whole)
-                    continue;
-            }
-        }
-        decision.keepOld.append(prefix + path);
+
+        // Both changed it. What the player chose goes into the new file, and the old one is kept all the same.
+        if (!settings)
+            settings = allAsBrought(live);
+        const auto base = settings->constFind(path);
+        QFile old(here.filePath());
+        QFile fresh(stagedGame.filePath(path));
+        // The list says what the pack brought; should the kept file be another one, it is of no use here.
+        if (base == settings->constEnd() || QCryptographicHash::hash(*base, QCryptographicHash::Sha1).toHex() != before || !old.open(QIODevice::ReadOnly) ||
+            !fresh.open(QIODevice::ReadOnly))
+            continue;
+        const auto merged = ModConfig::merge(ModConfig::syntaxOf(path), *base, old.readAll(), fresh.readAll());
+        fresh.close();
+        if (!merged || !KeptFile::save(fresh.fileName(), merged->bytes).isEmpty())
+            continue;
+        decision.carried += merged->kept;
+        // The game had only written the file anew, as mods do at every start.
+        if (merged->kept == 0 && merged->given == 0)
+            decision.keepOld.removeLast();
     }
     return decision;
 }

@@ -346,6 +346,11 @@ FocusScope {
         versionDialog.show(item)
     }
 
+    function openModSettings(modId) {
+        modSettingsDialog.active = true
+        modSettingsDialog.item.show(tab.inst.name, modId)
+    }
+
     function sectionTitle(key) {
         switch (view.groupBy) {
         case "origin": return key === "pack" ? qsTr("From the pack") : qsTr("Added by you")
@@ -828,6 +833,8 @@ FocusScope {
                 onExpandRequested: tab.toggleOpen(slot.index)
                 onJumpRequested: fileId => tab.reveal(fileId)
                 onVersionRequested: tab.changeVersion(slot.modelData)
+                modSettings: tab.host.detail.modSettings
+                onSettingsRequested: tab.openModSettings(slot.modelData.modId)
                 onRemoveRequested: {
                     tab.clearSelection()
                     tab.cursor = slot.index
@@ -1932,6 +1939,14 @@ FocusScope {
         }
         MenuSeparator {}
         MenuItem {
+            objectName: "rowModSettings"
+            visible: rowMenu.target !== null && rowMenu.target.kind === "mod" && !rowMenu.many && tab.host.detail.modSettings.hasSettings(rowMenu.target.modId, rowMenu.target.name)
+            height: visible ? implicitHeight : 0
+            text: qsTr("Change its settings")
+            iconName: "sliders-horizontal"
+            onTriggered: tab.openModSettings(rowMenu.target.modId)
+        }
+        MenuItem {
             visible: rowMenu.target !== null && rowMenu.target.homepage.length > 0
             height: visible ? implicitHeight : 0
             enabled: !rowMenu.many
@@ -1960,6 +1975,14 @@ FocusScope {
         content: tab.content
         onPicked: id => tab.content.pinTo(versionDialog.item, id)
         onUnpinRequested: tab.content.unpin([versionDialog.item])
+    }
+
+    Loader {
+        id: modSettingsDialog
+        active: false
+        sourceComponent: InstanceModSettingsDialog {
+            settings: tab.host.detail.modSettings
+        }
     }
 
     Dialog {

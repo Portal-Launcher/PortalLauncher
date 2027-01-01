@@ -2778,6 +2778,21 @@ Bei einer direkten Verbindung kann jeder die Internetadresse des anderen sehen, 
         <source>That didn&apos;t work</source>
         <translation>Das hat nicht geklappt</translation>
     </message>
+    <message>
+        <source>Your older settings for %1 are kept</source>
+        <translation>Deine älteren Einstellungen für %1 bleiben erhalten</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%Ln von dir geänderte Einstellung in %1 blieb erhalten</numerusform>
+            <numerusform>%Ln von dir geänderte Einstellungen in %1 blieben erhalten</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files as they were before the update are in %1.</source>
+        <translation>Die Dateien von vor dem Update sind in %1.</translation>
+    </message>
 </context>
 <context>
     <name>ColorSwatch</name>
@@ -5071,6 +5086,22 @@ Bist du sicher?</numerusform>
     <message>
         <source>Project page on CurseForge</source>
         <translation>Projektseite auf CurseForge</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so the game will not start yet.</source>
+        <translation>%1 braucht %2 %3, daher startet das Spiel noch nicht.</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so the game will not start yet.</source>
+        <translation>%1 funktioniert nicht mit deinem %2, daher startet das Spiel noch nicht.</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 %3, so %4 %5 was chosen.</source>
+        <translation>%1 braucht %2 %3, daher wurde %4 %5 gewählt.</translation>
+    </message>
+    <message>
+        <source>%1 does not work with the %2 you have, so %3 %4 was chosen.</source>
+        <translation>%1 funktioniert nicht mit deinem %2, daher wurde %3 %4 gewählt.</translation>
     </message>
 </context>
 <context>
@@ -17761,6 +17792,10 @@ Was möchtest du mit %2 tun?</translation>
             <numerusform>Von %Ln Mods benötigt</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
+    </message>
 </context>
 <context>
     <name>InstanceContentOffer</name>
@@ -18828,6 +18863,10 @@ Was möchtest du mit %2 tun?</translation>
             <numerusform>%Ln übersprungen</numerusform>
             <numerusform>%Ln übersprungen</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Change its settings</source>
+        <translation>Einstellungen ändern</translation>
     </message>
 </context>
 <context>
@@ -22352,6 +22391,18 @@ Pack-Update verfügbar: %1</translation>
     <message>
         <source>Add component</source>
         <translation>Komponente hinzufügen</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Mod-Einstellungen</translation>
+    </message>
+    <message>
+        <source>The settings of every mod in one place, changed here without starting the game.</source>
+        <translation>Die Einstellungen aller Mods an einem Ort, änderbar ohne das Spiel zu starten.</translation>
+    </message>
+    <message>
+        <source>Edit the settings of the mods</source>
+        <translation>Einstellungen der Mods bearbeiten</translation>
     </message>
 </context>
 <context>
@@ -26586,6 +26637,17 @@ Grund:
     <message>
         <source>Delete</source>
         <translation>Löschen</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings you changed in %1 stayed yours</source>
+        <translation>
+            <numerusform>%Ln von dir geänderte Einstellung in %1 blieb erhalten</numerusform>
+            <numerusform>%Ln von dir geänderte Einstellungen in %1 blieben erhalten</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The update brought new files. The old ones are kept too.</source>
+        <translation>Das Update brachte neue Dateien. Die alten sind auch noch da.</translation>
     </message>
 </context>
 <context>
@@ -35072,6 +35134,18 @@ Bist du sicher?</translation>
         <source>All worlds</source>
         <translation>Alle Welten</translation>
     </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>Es wurde keine neuere Packversion gefunden.</translation>
+    </message>
+    <message>
+        <source>The game won&apos;t start with %1 yet</source>
+        <translation>Mit %1 startet das Spiel noch nicht</translation>
+    </message>
+    <message>
+        <source>Checking what fits</source>
+        <translation>Passende Version wird gesucht</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ExportSecrets</name>
@@ -37638,6 +37712,14 @@ Bist du sicher?</translation>
             <numerusform>%Ln Datei fehlte oder war beschädigt und wurde neu heruntergeladen.</numerusform>
             <numerusform>%Ln Dateien fehlten oder waren beschädigt und wurden neu heruntergeladen.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>This folder is not there right now</source>
+        <translation>Dieser Ordner ist gerade nicht da</translation>
+    </message>
+    <message>
+        <source>Another instance is being created. Try again when it is done.</source>
+        <translation>Gerade wird eine andere Instanz erstellt. Versuch es noch einmal, wenn sie fertig ist.</translation>
     </message>
 </context>
 <context>
@@ -68188,6 +68270,264 @@ Richte dein Konto ein, wie es hier beschrieben ist: %1.</translation>
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceModSettingsDialog</name>
+    <message>
+        <source>The setting was not saved</source>
+        <translation>Die Einstellung wurde nicht gespeichert</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <translation>Geändert</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Mods</source>
+        <translation>Mods</translation>
+    </message>
+    <message>
+        <source>No settings match your search.</source>
+        <translation>Keine Einstellungen passen zu deiner Suche.</translation>
+    </message>
+    <message>
+        <source>Open the file</source>
+        <translation>Datei öffnen</translation>
+    </message>
+    <message>
+        <source>Empty</source>
+        <translation>Leer</translation>
+    </message>
+    <message>
+        <source>Undo last change</source>
+        <translation>Letzte Änderung rückgängig machen</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Fertig</translation>
+    </message>
+    <message>
+        <source>Mod settings</source>
+        <translation>Mod-Einstellungen</translation>
+    </message>
+    <message>
+        <source>Search the settings of all mods</source>
+        <translation>Einstellungen aller Mods durchsuchen</translation>
+    </message>
+    <message>
+        <source>Close the game to change these. Many mods write their settings when it closes.</source>
+        <translation>Schließe das Spiel, um sie zu ändern. Viele Mods speichern ihre Einstellungen beim Beenden.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changed</source>
+        <translation>
+            <numerusform>%Ln geändert</numerusform>
+            <numerusform>%Ln geändert</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod has saved any settings yet. Most do the first time the game runs.</source>
+        <translation>Noch hat kein Mod Einstellungen gespeichert. Die meisten tun es beim ersten Spielstart.</translation>
+    </message>
+    <message>
+        <source>Everything is as it came.</source>
+        <translation>Alles ist unverändert.</translation>
+    </message>
+    <message>
+        <source>This mod has no settings file. It may make one the next time the game runs.</source>
+        <translation>Dieser Mod hat keine Einstellungsdatei. Vielleicht legt er beim nächsten Spielstart eine an.</translation>
+    </message>
+    <message>
+        <source>There are more. Search for something closer to see them.</source>
+        <translation>Es gibt noch mehr. Suche genauer, um sie zu sehen.</translation>
+    </message>
+    <message>
+        <source>Open the file of %1</source>
+        <translation>Datei von %1 öffnen</translation>
+    </message>
+    <message>
+        <source>Several, with commas between them</source>
+        <translation>Mehrere, durch Kommas getrennt</translation>
+    </message>
+</context>
+<context>
+    <name>ModConfig</name>
+    <message>
+        <source>The file could not be read.</source>
+        <translation>Die Datei konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed, because the copy to go back to could not be made.</source>
+        <translation>Es wurde nichts geändert, weil die Kopie zum Zurücksetzen nicht erstellt werden konnte.</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>Die Datei konnte nicht geschrieben werden.</translation>
+    </message>
+    <message>
+        <source>This has to be from %1 to %2.</source>
+        <translation>Es muss zwischen %1 und %2 liegen.</translation>
+    </message>
+    <message>
+        <source>It cannot be less than %1.</source>
+        <translation>Es darf nicht kleiner als %1 sein.</translation>
+    </message>
+    <message>
+        <source>It cannot be more than %1.</source>
+        <translation>Es darf nicht größer als %1 sein.</translation>
+    </message>
+    <message>
+        <source>It can only be true or false.</source>
+        <translation>Nur true oder false ist möglich.</translation>
+    </message>
+    <message>
+        <source>It has to be a whole number.</source>
+        <translation>Es muss eine ganze Zahl sein.</translation>
+    </message>
+    <message>
+        <source>It has to be a number.</source>
+        <translation>Es muss eine Zahl sein.</translation>
+    </message>
+    <message>
+        <source>It has to fit on one line.</source>
+        <translation>Es muss in eine Zeile passen.</translation>
+    </message>
+    <message>
+        <source>This one can only be changed in the file itself.</source>
+        <translation>Dies lässt sich nur in der Datei selbst ändern.</translation>
+    </message>
+    <message>
+        <source>This setting is no longer in the file.</source>
+        <translation>Diese Einstellung ist nicht mehr in der Datei.</translation>
+    </message>
+    <message>
+        <source>The file is no longer there.</source>
+        <translation>Die Datei ist nicht mehr da.</translation>
+    </message>
+    <message>
+        <source>The file has changed since, so it was left as it is.</source>
+        <translation>Die Datei wurde inzwischen geändert und blieb daher, wie sie ist.</translation>
+    </message>
+</context>
+<context>
+    <name>ModSettingsPage</name>
+    <message>
+        <source>On</source>
+        <translation>An</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Mod</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Wert</translation>
+    </message>
+    <message>
+        <source>Search all mods...</source>
+        <translation>Alle Mods durchsuchen...</translation>
+    </message>
+    <message>
+        <source>&amp;Changed only</source>
+        <translation>Nur &amp;geänderte</translation>
+    </message>
+    <message>
+        <source>Setting</source>
+        <translation>Einstellung</translation>
+    </message>
+    <message>
+        <source>&amp;Reset</source>
+        <translation>&amp;Zurücksetzen</translation>
+    </message>
+    <message>
+        <source>&amp;Undo</source>
+        <translation>&amp;Rückgängig</translation>
+    </message>
+    <message>
+        <source>&amp;Open File</source>
+        <translation>Datei &amp;öffnen</translation>
+    </message>
+    <message>
+        <source>The game is running. Mod settings can be changed once it is closed, because many mods write theirs then.</source>
+        <translation>Das Spiel läuft. Mod-Einstellungen lassen sich ändern, sobald es geschlossen ist, da viele Mods ihre dann speichern.</translation>
+    </message>
+    <message>
+        <source>Reading...</source>
+        <translation>Wird gelesen...</translation>
+    </message>
+    <message>
+        <source>There are no settings yet. Mods write their files when the game is started for the first time.</source>
+        <translation>Es gibt noch keine Einstellungen. Mods legen ihre Dateien beim ersten Spielstart an.</translation>
+    </message>
+    <message>
+        <source>Nothing was found.</source>
+        <translation>Nichts gefunden.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed.</source>
+        <translation>Nichts wurde geändert.</translation>
+    </message>
+    <message>
+        <source>This mod has no settings.</source>
+        <translation>Dieser Mod hat keine Einstellungen.</translation>
+    </message>
+    <message>
+        <source>Only the first results are shown.</source>
+        <translation>Nur die ersten Ergebnisse werden angezeigt.</translation>
+    </message>
+    <message>
+        <source>From %1 to %2.</source>
+        <translation>Von %1 bis %2.</translation>
+    </message>
+    <message>
+        <source>Mod Settings</source>
+        <translation>Mod-Einstellungen</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ModSettingRows</name>
+    <message>
+        <source>empty</source>
+        <translation>leer</translation>
+    </message>
+    <message>
+        <source>Back to the default: %1</source>
+        <translation>Zurück zum Standard: %1</translation>
+    </message>
+    <message>
+        <source>World %1</source>
+        <translation>Welt %1</translation>
+    </message>
+    <message>
+        <source>This file can only be changed in an editor.</source>
+        <translation>Diese Datei lässt sich nur in einem Editor ändern.</translation>
+    </message>
+    <message>
+        <source>Back to what the pack has: %1</source>
+        <translation>Zurück zum Wert des Packs: %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceModSettings</name>
+    <message>
+        <source>Close the game first. Many mods write their settings when it closes.</source>
+        <translation>Schließe zuerst das Spiel. Viele Mods speichern ihre Einstellungen beim Beenden.</translation>
+    </message>
+    <message>
+        <source>This setting is no longer there.</source>
+        <translation>Diese Einstellung gibt es nicht mehr.</translation>
+    </message>
+    <message>
+        <source>The game started first, so the last change was not saved.</source>
+        <translation>Das Spiel ist vorher gestartet, daher wurde die letzte Änderung nicht gespeichert.</translation>
     </message>
 </context>
 </TS>
