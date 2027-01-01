@@ -252,7 +252,7 @@ void PackShelf::send(const QString& instanceId, bool byHand, const QString& acco
     if (key.isEmpty())
         key = QUuid::createUuid().toString(QUuid::WithoutBraces);
 
-    const auto done = [this, account, key, instanceId, entry, then] {
+    const auto done = [account, key, instanceId, entry, then] {
         QJsonObject mine = here();
         mine.insert(key, instanceId);
         setNoteOf("packs:here", mine);
