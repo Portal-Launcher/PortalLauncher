@@ -19,6 +19,7 @@ struct Change {
 struct Hold {
     QString key;
     QString other;  // the name of the mod it does not get along with
+    QString file;   // that mod's file in the folder, empty when it is one of the changes itself
     bool asks = false;  // it asks the other for something; else the other asks it
 };
 

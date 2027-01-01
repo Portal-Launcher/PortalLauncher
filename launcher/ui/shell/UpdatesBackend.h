@@ -14,6 +14,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include "updates/UpdateFacts.h"
 #include "updates/UpdateScan.h"
@@ -204,6 +205,8 @@ class UpdatesBackend : public QObject {
     static QHash<QString, ::Updates::Offer> offersOf(const Watch& watch);
     ::Updates::Tally tallyFor(const QString& instanceId) const;
     QStringList countedKeys(const QString& instanceId) const;
+    // The update waiting for this file, as a step of a run. Nothing when there is none to take.
+    std::optional<::Updates::SwapStep> stepForFile(const QString& instanceId, const QString& fileName) const;
 
     void schedule();
     void tick();

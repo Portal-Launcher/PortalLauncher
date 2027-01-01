@@ -1589,12 +1589,16 @@ FocusScope {
             }
             Button {
                 objectName: "updatesRetry"
-                visible: updates.mode === "failedRun" && updates.job !== null && updates.job.files.some(f => f.state === "failed" && f.problem !== "withdrawn")
+                readonly property var failed: updates.mode === "failedRun" && updates.job !== null ? updates.job.files.filter(f => f.state === "failed") : []
+                // The one that was kept back goes in with the mod it waits for.
+                readonly property bool both: failed.length === 1 && failed[0].both
+                // Trying again what was kept back for a reason only comes to the same; the details have the choice.
+                visible: both || failed.some(f => f.problem !== "withdrawn" && f.problem !== "unfit" && f.problem !== "reach")
                 size: "sm"
                 variant: "primary"
                 iconName: "rotate-ccw"
-                text: qsTr("Try again")
-                onClicked: Updates.retryFailed(updates.job)
+                text: both ? failed[0].fixLabel : qsTr("Try again")
+                onClicked: both ? Updates.retryFile(updates.job, failed[0].key) : Updates.retryFailed(updates.job)
             }
             IconButton {
                 objectName: "updatesDismiss"

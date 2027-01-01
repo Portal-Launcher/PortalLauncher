@@ -40905,6 +40905,18 @@ Are you sure?</source>
         <source>Unlike the old one, this version can run code from outside the mod</source>
         <translation>В отличие от старой, эта версия может выполнять код не из мода</translation>
     </message>
+    <message>
+        <source>%1 has an update too, and the two may work together.</source>
+        <translation>Для %1 тоже есть обновление, и вместе они могут заработать.</translation>
+    </message>
+    <message>
+        <source>Update both</source>
+        <translation>Обновить оба</translation>
+    </message>
+    <message>
+        <source>that version doesn&apos;t work with %1</source>
+        <translation>эта версия не работает с %1</translation>
+    </message>
 </context>
 <context>
     <name>Portal::UpdatesBackend</name>

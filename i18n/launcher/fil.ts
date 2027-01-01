@@ -40626,6 +40626,18 @@ Ituloy?</translation>
         <source>Unlike the old one, this version can run code from outside the mod</source>
         <translation>Hindi tulad ng luma, kaya ng bersyong ito na magpatakbo ng code mula sa labas ng mod</translation>
     </message>
+    <message>
+        <source>%1 has an update too, and the two may work together.</source>
+        <translation>May update din ang %1, at maaaring gumana ang dalawa nang magkasama.</translation>
+    </message>
+    <message>
+        <source>Update both</source>
+        <translation>I-update ang dalawa</translation>
+    </message>
+    <message>
+        <source>that version doesn&apos;t work with %1</source>
+        <translation>hindi gumagana ang bersyong iyon sa %1</translation>
+    </message>
 </context>
 <context>
     <name>Portal::UpdatesBackend</name>

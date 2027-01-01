@@ -40626,6 +40626,18 @@ Voulez-vous continuer&#xa0;?</translation>
         <source>Unlike the old one, this version can run code from outside the mod</source>
         <translation>Contrairement à l’ancienne, cette version peut exécuter du code extérieur au mod</translation>
     </message>
+    <message>
+        <source>%1 has an update too, and the two may work together.</source>
+        <translation>%1 a aussi une mise à jour, et les deux pourraient fonctionner ensemble.</translation>
+    </message>
+    <message>
+        <source>Update both</source>
+        <translation>Mettre à jour les deux</translation>
+    </message>
+    <message>
+        <source>that version doesn&apos;t work with %1</source>
+        <translation>cette version ne fonctionne pas avec %1</translation>
+    </message>
 </context>
 <context>
     <name>Portal::UpdatesBackend</name>

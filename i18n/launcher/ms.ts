@@ -40344,6 +40344,18 @@ Teruskan?</translation>
         <source>Unlike the old one, this version can run code from outside the mod</source>
         <translation>Tidak seperti versi lama, versi ini boleh menjalankan kod dari luar mod</translation>
     </message>
+    <message>
+        <source>%1 has an update too, and the two may work together.</source>
+        <translation>%1 juga ada kemas kini, dan kedua-duanya mungkin berfungsi bersama.</translation>
+    </message>
+    <message>
+        <source>Update both</source>
+        <translation>Kemas kini kedua-duanya</translation>
+    </message>
+    <message>
+        <source>that version doesn&apos;t work with %1</source>
+        <translation>versi itu tidak berfungsi dengan %1</translation>
+    </message>
 </context>
 <context>
     <name>Portal::UpdatesBackend</name>
