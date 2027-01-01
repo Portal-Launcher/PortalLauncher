@@ -266,6 +266,7 @@ class Worlds : public QObject {
     void begin();
     // Gives everybody who is in the list of this world's mods. It is read once for a world.
     void tellMods();
+    void tellVoicePorts();
     void friendsChanged();
     void quitting();
     // Makes a connection for a pass, with the servers the service names for it.
@@ -337,6 +338,9 @@ class Worlds : public QObject {
     void stayAwake();
     // How many friends are in, told to the others a moment after it changed.
     QTimer m_counting;
+    // Looks for the ports of a voice chat mod while a friend plays here.
+    QTimer m_voice;
+    QList<quint16> m_voiceSeen;
     int m_inside = 0;
 
     // Who was in the world when the game went down, in memory only: not a word of it outlives Portal or that hour.
