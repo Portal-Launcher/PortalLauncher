@@ -12,7 +12,7 @@ import "StoreCovers.js" as Covers
 //
 // `place` is { kind: "creator", creator: { key, name, face } }, { kind: "collection", id }, { kind: "section", key } or
 // { kind: "collections" } or { kind: "creators" }. It holds names, and for a collection what its poster knew (`known`),
-// so the back button can bring it up again. `from` says where it was opened, for the words on that button.
+// so the way back can bring it up again. `from` says where it was opened, for the words on its button.
 FocusScope {
     id: view
 
@@ -166,16 +166,32 @@ FocusScope {
         case "favorites": return qsTr("Favorites")
         case "collections": return qsTr("Collections")
         case "creators": return qsTr("Creators you follow")
-        case "search": return qsTr("Back to search")
+        case "search": return qsTr("Search")
         case "person":
         case "page": return qsTr("Back")
         }
-        return qsTr("Front page")
+        return qsTr("For you")
     }
 
+    // Where each page was left, by what it is of.
+    readonly property var leftAt: ({})
+    property string shown: ""
+    property real wanted: -1
+    readonly property real scrolled: grid.contentY - grid.originY
     function load() {
-        only = ""
-        order = "known"
+        const key = JSON.stringify([place.kind, (place.creator || {}).key, place.id, place.key])
+        const fresh = host.placeFresh
+        host.placeFresh = false
+        // A project lay over it: it is still there.
+        if (key === shown && !fresh)
+            return
+        if (shown !== "")
+            leftAt[shown] = { y: scrolled, only: only, order: order }
+        shown = key
+        const was = fresh ? undefined : leftAt[key]
+        only = was ? was.only : ""
+        order = was ? was.order : "known"
+        wanted = was ? was.y : -1
         // Asked of `place` itself: what is worked out from it may still be about the page before.
         if (place.kind === "creator")
             Creators.open(place.creator)
@@ -183,13 +199,33 @@ FocusScope {
             Storefront.load(type)
         grid.currentIndex = -1
         grid.positionViewAtBeginning()
+        Qt.callLater(goWhereItWas)
     }
+    function goWhereItWas() {
+        if (wanted < 0 || state_ !== "ready")
+            return
+        grid.forceLayout()
+        grid.contentY = grid.originY + Math.max(0, Math.min(wanted, grid.contentHeight - grid.height + grid.bottomMargin))
+        settling.restart()
+    }
+    // The top of the page finds its height a moment after the cards are in, which moves where the page begins.
+    Timer {
+        id: settling
+        interval: 250
+        onTriggered: view.wanted = -1
+    }
+    Connections {
+        target: grid
+        function onOriginYChanged() { Qt.callLater(view.goWhereItWas) }
+        function onMovementStarted() { view.wanted = -1 }
+    }
+    onState_Changed: Qt.callLater(goWhereItWas)
     onPlaceChanged: load()
     Component.onCompleted: load()
 
     function focusFirst() {
         if (grid.count === 0) {
-            (grid.headerItem.firstButton || leave).forceActiveFocus(Qt.TabFocusReason)
+            (grid.headerItem.firstButton || back).forceActiveFocus(Qt.TabFocusReason)
             return true
         }
         grid.currentIndex = Math.max(0, grid.currentIndex)
@@ -197,10 +233,51 @@ FocusScope {
         return true
     }
 
+    // The way back stays above the page however far down it is, with what the page is once its name has gone by.
+    Item {
+        id: bar
+        width: parent.width - view.host.gutter
+        height: 48
+        z: 1
+
+        Button {
+            id: back
+            objectName: "storePlaceBack"
+            x: -8
+            anchors.verticalCenter: parent.verticalCenter
+            variant: "ghost"
+            iconName: "arrow-left"
+            text: view.backTo
+            Keys.onDownPressed: if (grid.count > 0) view.focusFirst()
+            onClicked: view.host.leavePlace()
+        }
+        Label {
+            x: back.x + back.width + 12
+            width: parent.width - x
+            anchors.verticalCenter: parent.verticalCenter
+            opacity: view.scrolled > 120 ? 1 : 0
+            text: view.title
+            role: "strong"
+            elide: Text.ElideRight
+
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.fast }
+            }
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: Theme.line
+            opacity: view.scrolled > 4 ? 1 : 0
+        }
+    }
+
     GridView {
         id: grid
         objectName: "storePlace"
         anchors.fill: parent
+        anchors.topMargin: bar.height
         focus: true
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -219,7 +296,7 @@ FocusScope {
         }
         Keys.onUpPressed: event => {
             if (currentIndex < view.columns)
-                (headerItem.firstButton || headerItem.backButton).forceActiveFocus(Qt.BacktabFocusReason)
+                (headerItem.firstButton || back).forceActiveFocus(Qt.BacktabFocusReason)
             else
                 event.accepted = false
         }
@@ -227,11 +304,10 @@ FocusScope {
         header: Item {
             width: grid.width
             height: head.y + head.height + 24
-            readonly property Item backButton: back.visible ? back : home
-            // What the page is for comes first, the way out last.
+            // What the page is for comes first.
             readonly property Item firstButton: beside(null, 1)
             function beside(from, by) {
-                const all = [addAll, make, openIt, starAll, more, home, back].filter(b => b.visible && b.enabled)
+                const all = [addAll, make, openIt, starAll, more].filter(b => b.visible && b.enabled)
                 return all[all.indexOf(from) + by] || null
             }
             function walk(from, by) {
@@ -250,7 +326,7 @@ FocusScope {
 
             Column {
                 id: head
-                y: 24
+                y: 8
                 width: grid.width - view.host.gutter
                 spacing: 18
 
@@ -447,18 +523,9 @@ FocusScope {
                                     Accessible.name: qsTr("More")
                                     onClicked: menu.popup(more, 0, more.height + 4)
                                 }
-                                Button {
-                                    id: home
-                                    objectName: "collectionBack"
-                                    visible: view.ofCollection
-                                    onArt: true
-                                    iconName: "arrow-left"
-                                    text: view.backTo
-                                    onClicked: view.host.leavePlace()
-                                }
                                 // The arrows walk along them, and Down goes to what is in it.
                                 Keys.onPressed: event => {
-                                    const from = [addAll, make, openIt, starAll, more, home].find(b => b.activeFocus)
+                                    const from = [addAll, make, openIt, starAll, more].find(b => b.activeFocus)
                                     if (!from || event.modifiers !== Qt.NoModifier && event.modifiers !== Qt.KeypadModifier)
                                         return
                                     if (event.key === Qt.Key_Down)
@@ -487,16 +554,6 @@ FocusScope {
                                 iconName: "users"
                                 text: qsTr("Everybody you follow")
                                 onClicked: view.host.openPlace({ kind: "creators" })
-                            }
-                            Button {
-                                id: back
-                                objectName: "storePlaceBack"
-                                // A collection has it beside its other buttons; where one is gone it stands below the words that say so.
-                                visible: !view.ofCollection && !(view.kind === "collection" && view.state_ === "gone")
-                                iconName: "arrow-left"
-                                text: view.backTo
-                                Keys.onDownPressed: if (grid.count > 0) view.focusFirst()
-                                onClicked: view.host.leavePlace()
                             }
                         }
                     }
@@ -657,12 +714,6 @@ FocusScope {
             iconName: "refresh-cw"
             text: qsTr("Try again")
             onClicked: view.kind === "collections" ? view.askAgain() : view.kind === "collection" ? Storefront.retryCollection(view.place.id || "") : Creators.retry()
-        }
-        Button {
-            id: leave
-            visible: view.state_ === "gone" || view.state_ === "none"
-            text: view.backTo
-            onClicked: view.host.leavePlace()
         }
     }
 }

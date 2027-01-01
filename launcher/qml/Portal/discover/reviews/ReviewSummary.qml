@@ -129,7 +129,7 @@ Item {
                 id: lately
                 visible: summary.rating.lately !== undefined
                 width: parent.width
-                text: !visible ? "" : summary.rating.lately > summary.rating.percent ? qsTr("Better lately: %1% in the last three months").arg(summary.rating.lately) : qsTr("Worse lately: %1% in the last three months").arg(summary.rating.lately)
+                text: !visible ? "" : summary.rating.lately > summary.rating.percent ? qsTr("Recently better: %1% in the last three months").arg(summary.rating.lately) : qsTr("Recently worse: %1% in the last three months").arg(summary.rating.lately)
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
             }

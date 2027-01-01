@@ -160,7 +160,7 @@ void InstancePerformance::addRuns(Facts& facts, const QList<PortalSocial::Run>& 
             const auto fix = std::find_if(cause.fixes.cbegin(), cause.fixes.cend(), [](const PortalSocial::HelpFix& one) { return one.what == QLatin1String("memory"); });
             if (fix == cause.fixes.cend() || (cause.key != QLatin1String("tidying") && cause.key != QLatin1String("much")))
                 continue;
-            facts.advice = { { QStringLiteral("text"), cause.key == QLatin1String("tidying") ? tr("Most freezes were Java tidying its memory.") : tr("The game may take almost all of this PC's memory, and other programs need some too.") },
+            facts.advice = { { QStringLiteral("text"), cause.key == QLatin1String("tidying") ? tr("Java's memory cleanup caused most freezes.") : tr("The game may take almost all of this PC's memory, and other programs need some too.") },
                              { QStringLiteral("from"), given },
                              { QStringLiteral("to"), fix->to.toInt() } };
             break;

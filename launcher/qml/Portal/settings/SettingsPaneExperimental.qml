@@ -25,7 +25,7 @@ SettingsSection {
     })
 
     SettingsGroup {
-        title: qsTr("Smaller everything")
+        title: qsTr("Save disk space")
         visible: Storage.canBeSmaller
 
         SettingsToggleRow {

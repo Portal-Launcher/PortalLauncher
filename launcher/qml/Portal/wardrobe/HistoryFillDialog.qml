@@ -37,12 +37,12 @@ Dialog {
     }
 
     width: Math.min(560, roomWide - 48)
-    title: qsTr("Skins on this PC that %1 may have worn").arg(who)
+    title: qsTr("Skins found on this PC")
     subtitle: !history ? ""
-              : history.scanning ? qsTr("Reading Portal's skins folder and the launchers on this PC. Nothing is changed and nothing is sent.")
-              : history.candidates.length === 0 ? qsTr("Nothing to add. Portal looked in its own skins folder, the Minecraft Launcher, Prism Launcher and similar launchers, and ATLauncher.")
-              : fresh.length === 0 ? qsTr("Every skin found here is in the history already.")
-              : qsTr("Pick the ones %1 wore. A launcher does not say which account wore a skin or when, so these go in without a date.").arg(who)
+              : history.scanning ? qsTr("Looking on this PC.")
+              : history.candidates.length === 0 ? qsTr("No skins were found.")
+              : fresh.length === 0 ? qsTr("They are all in the history.")
+              : qsTr("Pick the ones %1 wore.").arg(who)
 
     onClosed: {
         if (history)
@@ -163,18 +163,9 @@ Dialog {
                 }
                 Label {
                     width: parent.width
-                    text: row.modelData.inHistory ? qsTr("In the history already") : row.modelData.where
+                    text: row.modelData.inHistory ? qsTr("In the history") : row.modelData.where
                     role: "small"
                     color: Theme.textMuted
-                    elide: Text.ElideRight
-                }
-                Label {
-                    width: parent.width
-                    visible: row.modelData.likely
-                    // Why this one came ticked.
-                    text: qsTr("Saved to Portal's skins folder by an account")
-                    role: "small"
-                    color: Theme.accentText
                     elide: Text.ElideRight
                 }
             }
@@ -204,7 +195,7 @@ Dialog {
     Label {
         width: parent.width
         visible: dialog.history !== null && !dialog.history.scanning && dialog.history.unreadable > 0
-        text: qsTr("%Ln files in the skins folder are not skins Minecraft can use and were left out.", "", dialog.history ? dialog.history.unreadable : 0)
+        text: qsTr("%Ln files were not skins and were left out.", "", dialog.history ? dialog.history.unreadable : 0)
         role: "small"
         color: Theme.textDim
         wrapMode: Text.WordWrap
@@ -236,8 +227,7 @@ Dialog {
                 const added = dialog.history.addCandidates(Object.keys(dialog.picked))
                 dialog.close()
                 if (added > 0)
-                    App.toast("success", qsTr("Added %Ln skins to the history", "", added),
-                              qsTr("They are under Before Portal kept a history."))
+                    App.toast("success", qsTr("Added %Ln skins to the history", "", added), "")
             }
         }
     ]

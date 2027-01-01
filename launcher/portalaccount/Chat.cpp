@@ -743,4 +743,19 @@ void Chat::give(const QJsonObject& asked)
     say(out);
 }
 
+QJsonObject chatReport(const QString& about, const QString& why, const QList<ChatNote>& notes)
+{
+    QJsonArray said;
+    const ChatNote* newest = nullptr;
+    for (const ChatNote& note : notes) {
+        QJsonObject copy{ { QStringLiteral("id"), note.id }, { QStringLiteral("at"), note.at }, { QStringLiteral("text"), note.text }, { QStringLiteral("seal"), note.seal } };
+        if (note.mine)
+            copy.insert(QStringLiteral("mine"), true);
+        else if (!newest || note.at > newest->at)
+            newest = &note;
+        said.append(copy);
+    }
+    return { { QStringLiteral("about"), about }, { QStringLiteral("why"), why }, { QStringLiteral("item"), newest ? newest->id : QString() }, { QStringLiteral("messages"), said } };
+}
+
 }  // namespace PortalAccount

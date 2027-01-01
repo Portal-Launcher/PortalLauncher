@@ -26,7 +26,7 @@ Panel {
 
         Label {
             width: parent.width
-            text: offer.looks ? qsTr("Your settings wait for a look") : offer.taken ? qsTr("Your game settings follow you here") : qsTr("Use your game settings from your other PC?")
+            text: offer.looks ? qsTr("Review your settings") : offer.taken ? qsTr("Your game settings follow you here") : qsTr("Use your game settings from your other PC?")
             role: "strong"
             wrapMode: Text.WordWrap
             elide: Text.ElideNone

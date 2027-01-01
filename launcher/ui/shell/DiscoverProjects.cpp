@@ -18,6 +18,7 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
+#include "DiscoverImageProvider.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "ShellApp.h"
@@ -325,6 +326,21 @@ void Discover::loadAllVersions(const QString& projectId)
     m_openAll = true;
     loadProject(projectId, Discovery::VersionScope(), true);
     publishOpen(PublishVersions);
+}
+
+QString Discover::movingFile(const QString& picture) const
+{
+    const QLatin1String wrapper("image://discover/");
+    if (!picture.startsWith(wrapper))
+        return {};
+    const QString path = DiscoverImageProvider::fileFor(Discovery::remoteImageUrl(picture.mid(wrapper.size())));
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) && Discovery::movingPicture(file.read(32)) ? path : QString();
+}
+
+QVariantList Discover::videosIn(const QString& html) const
+{
+    return Discovery::videosIn(html);
 }
 
 void Discover::mark(const QString& name)

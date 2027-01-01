@@ -107,7 +107,7 @@ Popover {
 
                 readonly property bool failed: jobState === "failed"
                 readonly property bool working: jobState === "running" || jobState === "queued"
-                readonly property string said: jobState === "queued" ? qsTr("Waiting its turn")
+                readonly property string said: jobState === "queued" ? qsTr("Queued")
                                               : jobState === "done" ? (detail.length > 0 ? detail : qsTr("Done"))
                                               : detail.length > 0 ? detail
                                               : qsTr("Working")

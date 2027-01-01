@@ -1314,7 +1314,9 @@ void UiDriver::next()
             QTest::mouseMove(m_window, pos);
         } else if (what == "click") {
             QTest::mouseMove(m_window, pos);
-            QTest::mouseClick(m_window, Qt::LeftButton, {}, pos);
+            // "button": "back" or "forward", the two at the side of a mouse.
+            const QString which = step["button"].toString();
+            QTest::mouseClick(m_window, which == "back" ? Qt::BackButton : which == "forward" ? Qt::ForwardButton : Qt::LeftButton, {}, pos);
         } else if (what == "doubleclick") {
             QTest::mouseMove(m_window, pos);
             QTest::mouseDClick(m_window, Qt::LeftButton, {}, pos);

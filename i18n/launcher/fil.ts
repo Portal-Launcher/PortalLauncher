@@ -464,7 +464,7 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para i-connect ang Mi
         <translation>Baguhin</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
+        <source>Queued</source>
         <translation>Nasa queue</translation>
     </message>
     <message>
@@ -2002,7 +2002,7 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
         <translation>Ipinapadala</translation>
     </message>
     <message>
-        <source>Goes out when you&apos;re back online</source>
+        <source>Sends when you&apos;re back online</source>
         <translation>Ipapadala kapag online ka na ulit</translation>
     </message>
     <message>
@@ -2226,6 +2226,18 @@ Para maayos ito, i-remount ang /tmp bilang “exec” o itakda ang java.io.tmpdi
     <message>
         <source>Report</source>
         <translation>I-report</translation>
+    </message>
+    <message>
+        <source>The report was not sent</source>
+        <translation>Hindi naipadala ang report</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>Hindi naipadala ang report. %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Subukan ulit</translation>
     </message>
 </context>
 <context>
@@ -5232,7 +5244,7 @@ Sigurado ka ba?</numerusform>
         <translation>Para sa %1</translation>
     </message>
     <message>
-        <source>Waiting for its turn</source>
+        <source>Queued</source>
         <translation>Nasa queue</translation>
     </message>
     <message>
@@ -5821,6 +5833,10 @@ Sigurado ka ba?</numerusform>
         <source>Gallery</source>
         <translation>Gallery</translation>
     </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverHeader</name>
@@ -5930,6 +5946,22 @@ Sigurado ka ba?</numerusform>
             <numerusform>I-update ang %Ln</numerusform>
             <numerusform>I-update ang %Ln</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>Para sa iyo</translation>
+    </message>
+    <message>
+        <source>Picked for you</source>
+        <translation>Napili para sa iyo</translation>
+    </message>
+    <message>
+        <source>Browse</source>
+        <translation>Mag-browse</translation>
+    </message>
+    <message>
+        <source>Everything on Modrinth and CurseForge</source>
+        <translation>Lahat ng nasa Modrinth at CurseForge</translation>
     </message>
 </context>
 <context>
@@ -6041,12 +6073,28 @@ Sigurado ka ba?</numerusform>
         <translation>Isara</translation>
     </message>
     <message>
-        <source>Previous picture</source>
-        <translation>Nakaraang larawan</translation>
+        <source>Previous</source>
+        <translation>Nakaraan</translation>
     </message>
     <message>
-        <source>Next picture</source>
-        <translation>Susunod na larawan</translation>
+        <source>Next</source>
+        <translation>Susunod</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>This video can&apos;t be played here.</source>
+        <translation>Hindi mapapanood dito ang video na ito.</translation>
+    </message>
+    <message>
+        <source>Open in browser</source>
+        <translation>Buksan sa browser</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Maglaro</translation>
     </message>
 </context>
 <context>
@@ -6198,6 +6246,10 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>Show today&apos;s page</source>
         <translation>Ipakita ang page ngayong araw</translation>
+    </message>
+    <message>
+        <source>No newer pack version could be found.</source>
+        <translation>Walang nahanap na mas bagong bersyon ng pack.</translation>
     </message>
 </context>
 <context>
@@ -6399,6 +6451,10 @@ Sigurado ka ba?</numerusform>
             <numerusform>%Ln project sa loob</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Sumali kay %1</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -6570,7 +6626,7 @@ Sigurado ka ba?</numerusform>
         <translation>%1 → %2</translation>
     </message>
     <message>
-        <source>Waiting its turn</source>
+        <source>Queued</source>
         <translation>Nasa queue</translation>
     </message>
     <message>
@@ -11854,6 +11910,22 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <source>Find</source>
         <translation>Hanapin</translation>
     </message>
+    <message>
+        <source>%1, your friend</source>
+        <translation>%1, kaibigan mo</translation>
+    </message>
+    <message>
+        <source>Your friend</source>
+        <translation>Kaibigan mo</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>Fina-follow mo siya</translation>
+    </message>
+    <message>
+        <source>Recently played with</source>
+        <translation>Nakalaro kamakailan</translation>
+    </message>
 </context>
 <context>
     <name>FindPlayerDialog</name>
@@ -15669,11 +15741,11 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>Hindi ito nag-freeze kahit kailan</translation>
     </message>
     <message>
-        <source>None of that was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup did not cause this</source>
         <translation>Walang kinalaman doon ang paglilinis ng Java ng memory nito</translation>
     </message>
     <message>
-        <source>That was Java tidying its memory</source>
+        <source>Java&apos;s memory cleanup caused this</source>
         <translation>Dahil iyon sa paglilinis ng Java ng memory nito</translation>
     </message>
     <message>
@@ -15950,7 +16022,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>Piliin ang mga naisuot ni %1. Hindi sinasabi ng launcher kung aling account ang nagsuot ng skin o kung kailan, kaya papasok ang mga ito nang walang petsa.</translation>
     </message>
     <message>
-        <source>In the history already</source>
+        <source>In the history</source>
         <translation>Nasa history na</translation>
     </message>
     <message>
@@ -15996,6 +16068,33 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>
             <numerusform>%Ln skin ang naidagdag sa history</numerusform>
             <numerusform>%Ln skin ang naidagdag sa history</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Skins found on this PC</source>
+        <translation>Mga skin na nakita sa PC na ito</translation>
+    </message>
+    <message>
+        <source>Looking on this PC.</source>
+        <translation>Tinitingnan ang mga launcher sa PC na ito.</translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>Walang nakitang skin.</translation>
+    </message>
+    <message>
+        <source>They are all in the history.</source>
+        <translation>Nasa history na ang lahat.</translation>
+    </message>
+    <message>
+        <source>Pick the ones %1 wore.</source>
+        <translation>Piliin ang mga isinuot ni %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were not skins and were left out.</source>
+        <translation>
+            <numerusform>%Ln file ang hindi skin at hindi isinama.</numerusform>
+            <numerusform>%Ln file ang hindi skin at hindi isinama.</numerusform>
         </translation>
     </message>
 </context>
@@ -16066,7 +16165,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <translation>%1 ang nagagamit ng mga lumang log, crash report at bersyon ng laro na hindi na ginagamit.</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>Hanapin ang mga mod at pack na doble ang pagkaka-save at magbakante ng space.</translation>
     </message>
     <message>
@@ -16099,7 +16198,7 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     </message>
     <message>
         <source>Free up space</source>
-        <translation>Magbakante ng space</translation>
+        <translation>Magbakante ng espasyo</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -16107,6 +16206,22 @@ Sigurado ka bang gusto mong gawin ito?</translation>
             <numerusform>%Ln mod</numerusform>
             <numerusform>%Ln mod</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Update all</source>
+        <translation>I-update lahat</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>I-update</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>I-dismiss</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -25149,7 +25264,7 @@ Bigyan ng access ang folder sa Flatseal para magamit pa rin ito pagkatapos mag-r
         <translation>Mga skin mula sa ibang launcher</translation>
     </message>
     <message>
-        <source>Looking through the launchers on this PC.</source>
+        <source>Looking on this PC.</source>
         <translation>Tinitingnan ang mga launcher sa PC na ito.</translation>
     </message>
     <message>
@@ -25193,6 +25308,18 @@ Bigyan ng access ang folder sa Flatseal para magamit pa rin ito pagkatapos mag-r
             <numerusform>%Ln skin ang nakopya sa Wardrobe mo</numerusform>
             <numerusform>%Ln skin ang nakopya sa Wardrobe mo</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No skins were found.</source>
+        <translation>Walang nakitang skin.</translation>
+    </message>
+    <message>
+        <source>They are all in your wardrobe.</source>
+        <translation>Nasa wardrobe mo na ang lahat.</translation>
+    </message>
+    <message>
+        <source>Pick the ones to copy into your wardrobe.</source>
+        <translation>Piliin ang mga kokopyahin sa wardrobe mo.</translation>
     </message>
 </context>
 <context>
@@ -26438,6 +26565,30 @@ Dahilan:
     <message>
         <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
         <translation>Isara muna ang Portal. Tapos, buksan ang disk image at i-drag ang Portal Launcher sa Applications para palitan ang bersyong ito.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>at %1 pa</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Subukan ulit</translation>
+    </message>
+    <message>
+        <source>%1 is back</source>
+        <translation>Nakabalik na ang %1</translation>
+    </message>
+    <message>
+        <source>It is in your library again.</source>
+        <translation>Nasa Library mo na ulit ito.</translation>
+    </message>
+    <message>
+        <source>Delete &quot;%1&quot;?</source>
+        <translation>I-delete ang “%1”?</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>I-delete</translation>
     </message>
 </context>
 <context>
@@ -27840,6 +27991,14 @@ Sigurado ka ba?</translation>
     <message>
         <source>Report</source>
         <translation>I-report</translation>
+    </message>
+    <message>
+        <source>The report was not sent. %1</source>
+        <translation>Hindi naipadala ang report. %1</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Subukan ulit</translation>
     </message>
 </context>
 <context>
@@ -31045,12 +31204,12 @@ Hindi kailanman binabago ang sarili mong mga file.</translation>
         <translation>%1 GB</translation>
     </message>
     <message>
-        <source>Find mods and packs stored twice and make room.</source>
+        <source>Find mods and packs stored twice to free up space.</source>
         <translation>Hanapin ang mga mod at pack na doble ang pagkaka-save at magbakante ng space.</translation>
     </message>
     <message>
         <source>Free up space</source>
-        <translation>Magbakante ng space</translation>
+        <translation>Magbakante ng espasyo</translation>
     </message>
     <message>
         <source>Show your profile to your friends?</source>
@@ -33976,6 +34135,22 @@ Ituloy?</translation>
         <source>You reported a lot today. Try again tomorrow.</source>
         <translation>Marami ka nang na-report ngayong araw. Subukan ulit bukas.</translation>
     </message>
+    <message>
+        <source>Report sent</source>
+        <translation>Naipadala ang report</translation>
+    </message>
+    <message>
+        <source>Portal couldn&apos;t confirm that they wrote this.</source>
+        <translation>Hindi makumpirma ng Portal na sila ang sumulat nito.</translation>
+    </message>
+    <message>
+        <source>You were signed out of Portal. Wait until you are signed in again, then try again.</source>
+        <translation>Na-sign out ka sa Portal. Hintaying ma-sign in ka ulit, saka subukan muli.</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached. Check your connection and try again.</source>
+        <translation>Hindi makakonekta sa Portal. Tingnan ang koneksyon mo at subukan ulit.</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ChatLines</name>
@@ -35037,6 +35212,18 @@ Ituloy?</translation>
     <message>
         <source>Opening %1</source>
         <translation>Binubuksan ang %1</translation>
+    </message>
+    <message>
+        <source>Games and downloads may stop. Find mods and packs stored twice to free up space.</source>
+        <translation>Maaaring huminto ang mga laro at download. Hanapin ang mga mod at pack na dalawang beses na-save para magkaroon ng espasyo.</translation>
+    </message>
+    <message>
+        <source>Find mods and packs stored twice to free up space.</source>
+        <translation>Hanapin ang mga mod at pack na doble ang pagkaka-save at magbakante ng space.</translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <translation>Magbakante ng espasyo</translation>
     </message>
 </context>
 <context>
@@ -39281,6 +39468,29 @@ Ituloy?</translation>
         <source>Could not stop sharing %1</source>
         <translation>Hindi naitigil ang pag-share ng %1</translation>
     </message>
+    <message>
+        <source>Invited %1 to %2</source>
+        <translation>Inimbitahan si %1 sa %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln invites sent</source>
+        <translation>
+            <numerusform>%Ln imbitasyon ang naipadala</numerusform>
+            <numerusform>%Ln imbitasyon ang naipadala</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They&apos;ll see it in Portal the next time they&apos;re online.</source>
+        <translation>Makikita niya ito sa Portal sa susunod na mag-online siya.</translation>
+    </message>
+    <message>
+        <source>They get a notification on Modrinth.</source>
+        <translation>Makakatanggap siya ng notification sa Modrinth.</translation>
+    </message>
+    <message>
+        <source>The invite to %1 was not cancelled</source>
+        <translation>Hindi nakansela ang imbitasyon kay %1</translation>
+    </message>
 </context>
 <context>
     <name>Portal::ShutdownWait</name>
@@ -39408,6 +39618,22 @@ Ituloy?</translation>
     <message>
         <source>Look for it in the trash.</source>
         <translation>Hanapin ito sa Trash.</translation>
+    </message>
+    <message>
+        <source>Not enough room on the drive</source>
+        <translation>Kulang ang space sa drive</translation>
+    </message>
+    <message>
+        <source>%1 freed</source>
+        <translation>%1 ang nabakante</translation>
+    </message>
+    <message>
+        <source>No space to save</source>
+        <translation>Walang matitipid na espasyo</translation>
+    </message>
+    <message>
+        <source>No more space to save</source>
+        <translation>Wala nang matitipid na espasyo</translation>
     </message>
 </context>
 <context>
@@ -40687,12 +40913,12 @@ Ituloy?</translation>
         <translation>noong %1</translation>
     </message>
     <message>
-        <source>Date not known</source>
+        <source>Unknown date</source>
         <translation>Hindi alam ang petsa</translation>
     </message>
     <message>
-        <source>On your account now</source>
-        <translation>Suot ng account mo ngayon</translation>
+        <source>Wearing now</source>
+        <translation>Suot ngayon</translation>
     </message>
     <message>
         <source>Last seen %1</source>
@@ -40759,12 +40985,20 @@ Ituloy?</translation>
         <translation>Mula sa %1 sa PC na ito. Pinili mo ito bilang isinuot mo dati.</translation>
     </message>
     <message>
-        <source>Before Portal kept a history</source>
-        <translation>Bago nagkaroon ng history ang Portal</translation>
+        <source>Older</source>
+        <translation>Mas luma</translation>
     </message>
     <message>
         <source>Portal&apos;s skins folder</source>
         <translation>Folder ng mga skin ng Portal</translation>
+    </message>
+    <message>
+        <source>Since %1</source>
+        <translation>Mula noong %1</translation>
+    </message>
+    <message>
+        <source>First seen %1</source>
+        <translation>Unang nakita: %1</translation>
     </message>
 </context>
 <context>
@@ -48796,6 +49030,18 @@ Hanapin ang mga kulang na dependency at idagdag sa update na ito?</translation>
         <source>Not enough ratings yet</source>
         <translation>Kulang pa ang mga rating</translation>
     </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Recently better: %1% in the last three months</source>
+        <translation>Mas maganda kamakailan: %1% sa huling tatlong buwan</translation>
+    </message>
+    <message>
+        <source>Recently worse: %1% in the last three months</source>
+        <translation>Mas mababa kamakailan: %1% sa huling tatlong buwan</translation>
+    </message>
 </context>
 <context>
     <name>ReviewWords</name>
@@ -51580,7 +51826,7 @@ Sigurado ka ba?</numerusform>
         <translation>Minecraft</translation>
     </message>
     <message>
-        <source>Defaults for every instance. An instance can set its own value on its page, and that value wins.</source>
+        <source>Defaults for every instance. An instance can set its own value on its page.</source>
         <translation>Mga default para sa lahat ng instance. Puwedeng magtakda ng sariling value ang instance sa page nito, at iyon ang masusunod.</translation>
     </message>
     <message>
@@ -52884,8 +53130,8 @@ Sigurado ka ba?</numerusform>
         <translation>Iisang uri lang ng core ang mayroon sa %1, kaya priority lang ang itinataas ng Portal.</translation>
     </message>
     <message>
-        <source>Does it help?</source>
-        <translation>May naitutulong ba?</translation>
+        <source>Results</source>
+        <translation>Mga resulta</translation>
     </message>
     <message>
         <source>Measure on this PC</source>
@@ -54708,8 +54954,8 @@ Sigurado ka ba?</numerusform>
         <translation>Pinakamalaki muna. Sa pag-archive, ipa-pack ang instance sa isang file at aalisin sa Library mo; sa pag-restore, ibabalik ito.</translation>
     </message>
     <message>
-        <source>Taking the most room</source>
-        <translation>Pinakamalakas kumain ng space</translation>
+        <source>Largest items</source>
+        <translation>Pinakamalalaking item</translation>
     </message>
     <message>
         <source>No instances yet.</source>
@@ -54889,7 +55135,7 @@ Sigurado ka ba?</numerusform>
     </message>
     <message>
         <source>Free up space</source>
-        <translation>Magbakante ng space</translation>
+        <translation>Magbakante ng espasyo</translation>
     </message>
     <message>
         <source>Information about Minecraft and mod loader versions. It&apos;s downloaded again when needed, so you have to be online the next time you start a game.</source>
@@ -55036,7 +55282,7 @@ Sigurado ka ba?</numerusform>
         <translation>Mag-clear ng %1</translation>
     </message>
     <message>
-        <source>All clear</source>
+        <source>Nothing to clear</source>
         <translation>Malinis na</translation>
     </message>
     <message>
@@ -55116,7 +55362,7 @@ Sigurado ka ba?</numerusform>
         <translation>mga lumang download</translation>
     </message>
     <message>
-        <source>Housekeeping</source>
+        <source>Cleanup</source>
         <translation>Paglilinis</translation>
     </message>
     <message>
@@ -55145,6 +55391,30 @@ Sigurado ka ba?</numerusform>
             <numerusform>%Ln backup</numerusform>
             <numerusform>%Ln backup</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>No space left on %1</source>
+        <translation>Wala nang espasyo sa %1</translation>
+    </message>
+    <message>
+        <source>Measuring what takes up space.</source>
+        <translation>Sinusukat kung ano ang kumukuha ng espasyo.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Alisin</translation>
+    </message>
+    <message>
+        <source>Keep %1</source>
+        <translation>Manatili sa %1</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Magpakita ng mas kaunti</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Ipakita ang lahat ng %1</translation>
     </message>
 </context>
 <context>
@@ -55242,15 +55512,15 @@ Sigurado ka ba?</numerusform>
         <translation>Kapag magkakaiba ang mga instance</translation>
     </message>
     <message>
-        <source>Whose settings win</source>
-        <translation>Aling mga setting ang masusunod</translation>
+        <source>Which settings to use</source>
+        <translation>Aling mga setting ang gagamitin</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins. Right now that is %1.</source>
+        <source>The most recent change is used. Right now that is %1.</source>
         <translation>Masusunod ang pinakahuli mong binago. Ngayon, sa %1 iyon.</translation>
     </message>
     <message>
-        <source>Whatever you changed most recently wins.</source>
+        <source>The most recent change is used.</source>
         <translation>Masusunod ang pinakahuli mong binago.</translation>
     </message>
     <message>
@@ -55373,6 +55643,18 @@ Sigurado ka ba?</numerusform>
             <numerusform>%Ln sync</numerusform>
             <numerusform>%Ln sync</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>%1 in %2</source>
+        <translation>%1 sa %2</translation>
+    </message>
+    <message>
+        <source>On your other PCs</source>
+        <translation>Sa iba mong PC</translation>
+    </message>
+    <message>
+        <source>Review changes</source>
+        <translation>Tingnan ang mga pagbabago</translation>
     </message>
 </context>
 <context>
@@ -55592,8 +55874,8 @@ Sigurado ka ba?</numerusform>
         <translation>Mag-archive ng instance na hindi mo ginagamit para makatipid ng space. Puwede mo itong i-restore kahit kailan.</translation>
     </message>
     <message>
-        <source>Nothing has been left alone that long</source>
-        <translation>Walang instance na ganoon katagal nang hindi nagagalaw</translation>
+        <source>No instances match</source>
+        <translation>Walang tumutugmang instance</translation>
     </message>
     <message>
         <source>No archives yet</source>
@@ -59419,6 +59701,10 @@ Sigurado ka ba?</numerusform>
         <source>Skins %1 has worn.</source>
         <translation>Mga skin na isinuot ni %1.</translation>
     </message>
+    <message>
+        <source>No skins yet. Skins you wear show up here.</source>
+        <translation>Wala pang skin. Lalabas dito ang mga skin na isinusuot mo.</translation>
+    </message>
 </context>
 <context>
     <name>SkinHistoryList</name>
@@ -59455,7 +59741,7 @@ Sigurado ka ba?</numerusform>
         <translation>Classic</translation>
     </message>
     <message>
-        <source>Old 64 by 32 layout</source>
+        <source>Old layout</source>
         <translation>Lumang 64 x 32 na layout</translation>
     </message>
     <message>
@@ -59487,7 +59773,7 @@ Sigurado ka ba?</numerusform>
         <translation>Walang history ng skin ang mga offline account</translation>
     </message>
     <message>
-        <source>No skins in the history yet</source>
+        <source>No skins yet</source>
         <translation>Wala pang skin sa history</translation>
     </message>
     <message>
@@ -59509,6 +59795,22 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>Sign in</source>
         <translation>Mag-sign in</translation>
+    </message>
+    <message>
+        <source>The history could not be read, so a new one was started. The old file is kept as %1.</source>
+        <translation>Hindi mabasa ang history, kaya nagsimula ng bago. Nakatago ang lumang file bilang %1.</translation>
+    </message>
+    <message>
+        <source>Sign in to see your skin history</source>
+        <translation>Mag-sign in para makita ang skin history mo</translation>
+    </message>
+    <message>
+        <source>Switch to a Microsoft account to see its skins.</source>
+        <translation>Lumipat sa isang Microsoft account para makita ang mga skin nito.</translation>
+    </message>
+    <message>
+        <source>Skins you wear show up here.</source>
+        <translation>Lalabas dito ang mga skin na isinusuot mo.</translation>
     </message>
 </context>
 <context>
@@ -60941,6 +61243,10 @@ Sigurado ka ba?</translation>
         <source>Instances in your statistics</source>
         <translation>Mga instance sa stats mo</translation>
     </message>
+    <message>
+        <source>Show more</source>
+        <translation>Magpakita pa</translation>
+    </message>
 </context>
 <context>
     <name>StatsPlaceHeader</name>
@@ -62189,8 +62495,8 @@ Mada-download ulit ang mga ito kung kailangan.</translation>
 <context>
     <name>StoreCreator</name>
     <message>
-        <source>All their work</source>
-        <translation>Lahat ng gawa nila</translation>
+        <source>All projects</source>
+        <translation>Lahat ng project</translation>
     </message>
 </context>
 <context>
@@ -62297,7 +62603,7 @@ Mada-download ulit ang mga ito kung kailangan.</translation>
 <context>
     <name>StorePerson</name>
     <message>
-        <source>Nothing new lately</source>
+        <source>No recent releases</source>
         <translation>Walang bago kamakailan</translation>
     </message>
 </context>
@@ -62506,6 +62812,14 @@ Mada-download ulit ang mga ito kung kailangan.</translation>
     <message>
         <source>Try again</source>
         <translation>Subukan ulit</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Maghanap</translation>
+    </message>
+    <message>
+        <source>For you</source>
+        <translation>Para sa iyo</translation>
     </message>
 </context>
 <context>
@@ -64150,6 +64464,38 @@ Sigurado ka ba?</numerusform>
         <source>Repair Portal to fix it. Portal closes while it&apos;s being repaired.</source>
         <translation>Ayusin ang Portal para mawala ang problema. Magsasara ang Portal habang inaayos ito.</translation>
     </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 oras %2 min</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world is closed now. %2</source>
+        <translation>Sarado na ang world ni %1. %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 at %2</translation>
+    </message>
+    <message>
+        <source>No thanks</source>
+        <translation>Huwag na lang</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Tapos na</translation>
+    </message>
+    <message>
+        <source>All friends</source>
+        <translation>Lahat ng kaibigan</translation>
+    </message>
+    <message>
+        <source>Open again</source>
+        <translation>Buksan ulit</translation>
+    </message>
+    <message>
+        <source>Remove %1 from this list</source>
+        <translation>Alisin ang %1 sa listahang ito</translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -65270,7 +65616,7 @@ Sigurado ka ba?</translation>
         <translation>Maghanap sa PC na ito</translation>
     </message>
     <message>
-        <source>Clear the history</source>
+        <source>Clear history</source>
         <translation>I-clear ang history</translation>
     </message>
     <message>
@@ -65461,11 +65807,11 @@ Sigurado ka ba?</translation>
         <translation>Buksan sa editor</translation>
     </message>
     <message>
-        <source>Remove from the history</source>
+        <source>Remove from history</source>
         <translation>Alisin sa history</translation>
     </message>
     <message>
-        <source>Clear the skin history?</source>
+        <source>Clear skin history?</source>
         <translation>I-clear ang history ng skin?</translation>
     </message>
     <message>
@@ -65539,6 +65885,13 @@ Sigurado ka ba?</translation>
         <translation>
             <numerusform>Ide-delete sa PC na ito ang %Ln skin at ang larawan ng mga ito. Hindi magbabago ang mga na-save na skin at ang account mo. Puwede mo itong i-undo agad pagkatapos.</numerusform>
             <numerusform>Ide-delete sa PC na ito ang %Ln skin at ang larawan ng mga ito. Hindi magbabago ang mga na-save na skin at ang account mo. Puwede mo itong i-undo agad pagkatapos.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removes %Ln skins from the history. Your saved skins stay.</source>
+        <translation>
+            <numerusform>Mag-aalis ng %Ln skin sa history. Mananatili ang mga naka-save mong skin.</numerusform>
+            <numerusform>Mag-aalis ng %Ln skin sa history. Mananatili ang mga naka-save mong skin.</numerusform>
         </translation>
     </message>
 </context>
@@ -67728,6 +68081,117 @@ I-set up ang account mo ayon sa %1.</translation>
     <message>
         <source>%1. Add the mod again to get it back.</source>
         <translation>%1. Idagdag ulit ang mod para maibalik ito.</translation>
+    </message>
+</context>
+<context>
+    <name>AccountPacks</name>
+    <message>
+        <source>Open</source>
+        <translation>Buksan</translation>
+    </message>
+    <message>
+        <source>Collapsed</source>
+        <translation>Nakatiklop</translation>
+    </message>
+    <message>
+        <source>On your account</source>
+        <translation>Nasa account mo</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Nasa queue</translation>
+    </message>
+    <message>
+        <source>Show fewer</source>
+        <translation>Magpakita ng mas kaunti</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Ipakita ang lahat ng %1</translation>
+    </message>
+</context>
+<context>
+    <name>OptionsOffer</name>
+    <message>
+        <source>Review your settings</source>
+        <translation>Suriin ang mga setting mo</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Hindi muna</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::FreezeWatch</name>
+    <message>
+        <source>%1 is not responding</source>
+        <translation>Hindi tumutugon ang %1</translation>
+    </message>
+    <message>
+        <source>Wait</source>
+        <translation>Maghintay</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstancePerformance</name>
+    <message>
+        <source>Java</source>
+        <translation>Java</translation>
+    </message>
+    <message>
+        <source>the mod loader</source>
+        <translation>mod loader</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 at %2 pa</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>ngayong araw</translation>
+    </message>
+    <message>
+        <source>yesterday</source>
+        <translation>kahapon</translation>
+    </message>
+    <message>
+        <source>Java&apos;s memory cleanup caused most freezes.</source>
+        <translation>Ang paglilinis ng memory ng Java ang dahilan ng karamihan sa paghinto.</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneExperimental</name>
+    <message>
+        <source>Worlds</source>
+        <translation>Mga world</translation>
+    </message>
+    <message>
+        <source>Save disk space</source>
+        <translation>Magtipid ng espasyo sa disk</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Itigil</translation>
+    </message>
+    <message>
+        <source>Waiting</source>
+        <translation>Naghihintay</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>I-undo</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 </TS>

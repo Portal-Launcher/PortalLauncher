@@ -7,7 +7,7 @@ SettingsSection {
     id: pane
 
     title: qsTr("Minecraft")
-    intro: qsTr("Defaults for every instance. An instance can set its own value on its page, and that value wins.")
+    intro: qsTr("Defaults for every instance. An instance can set its own value on its page.")
 
     readonly property var more: SettingsUi.more
     // Portal Runtime picks the garbage collector itself while its boost is on.

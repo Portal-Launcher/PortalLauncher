@@ -15,6 +15,8 @@ T.Button {
     property string trailingIconName: ""
     property bool busy: false
     property string tip: ""
+    // For choices under each other: icons and words begin on one line.
+    property bool fromLeft: false
     // A press puts the tip away: what it opened (a menu, an editor) belongs where the tip
     // would come back. It is back once the pointer has left the button and come back to it,
     // unless a menu or popover that came up after the press is still open.
@@ -117,7 +119,8 @@ T.Button {
 
         Row {
             id: row
-            anchors.centerIn: parent
+            anchors.centerIn: control.fromLeft ? undefined : parent
+            anchors.verticalCenter: control.fromLeft ? parent.verticalCenter : undefined
             spacing: control.size === "lg" ? 9 : 7
             opacity: control.busy ? 0 : 1
 

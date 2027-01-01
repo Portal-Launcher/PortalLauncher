@@ -655,6 +655,13 @@ Are you sure?</numerusform>
             <numerusform>Added %Ln skins to the history</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln files were not skins and were left out.</source>
+        <translation>
+            <numerusform>%Ln file was not a skin and was left out.</numerusform>
+            <numerusform>%Ln files were not skins and were left out.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>HomeAttentionRow</name>
@@ -2177,6 +2184,13 @@ This may be permanent.</numerusform>
             <numerusform>%Ln config files of %1 weren&apos;t shared</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln invites sent</source>
+        <translation>
+            <numerusform>Invite sent</numerusform>
+            <numerusform>%Ln invites sent</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>Portal::ShutdownWait</name>
@@ -3630,6 +3644,13 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln skin and its picture are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</numerusform>
             <numerusform>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removes %Ln skins from the history. Your saved skins stay.</source>
+        <translation>
+            <numerusform>Removes %Ln skin from the history. Your saved skins stay.</numerusform>
+            <numerusform>Removes %Ln skins from the history. Your saved skins stay.</numerusform>
         </translation>
     </message>
 </context>

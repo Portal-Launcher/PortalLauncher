@@ -39,7 +39,7 @@ Column {
 
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("On your account, %n instance(s)", "", packs.count)
-        Accessible.description: packs.open ? qsTr("Open") : qsTr("Folded")
+        Accessible.description: packs.open ? qsTr("Open") : qsTr("Collapsed")
         Accessible.focusable: true
         Accessible.onPressAction: packs.fold()
 
@@ -204,7 +204,7 @@ Column {
                 iconName: "download"
                 busy: row.modelData.state === "making"
                 enabled: row.modelData.state === ""
-                text: row.modelData.state === "making" ? qsTr("Getting it") : row.modelData.state === "waiting" ? qsTr("Next in line") : qsTr("Get it here")
+                text: row.modelData.state === "making" ? qsTr("Getting it") : row.modelData.state === "waiting" ? qsTr("Queued") : qsTr("Get it here")
                 tip: row.leftOut > 6 ? qsTr("Not carried: %1, and %n more", "", row.leftOut - 6).arg(row.modelData.left.slice(0, 6).join(", "))
                    : row.leftOut > 0 ? qsTr("Not carried: %1").arg(row.modelData.left.join(", ")) : ""
                 Accessible.name: qsTr("Get %1 on this PC").arg(row.modelData.name)

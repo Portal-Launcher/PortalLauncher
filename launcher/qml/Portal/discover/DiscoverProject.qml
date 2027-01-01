@@ -68,7 +68,9 @@ FocusScope {
     // Plain values, so the tabs are only rebuilt when these really change.
     readonly property bool hasContents: contents.state !== "none"
     readonly property int contentsCount: contents.count
-    readonly property int galleryCount: project ? project.gallery.length : -1
+    // The pictures the author added, then the videos in the description.
+    readonly property var gallery: project ? project.gallery.concat(Discover.videosIn(project.description || "")) : []
+    readonly property int galleryCount: project ? gallery.length : -1
     readonly property int versionCount: versionsState === "ready" ? versions.length : -1
 
     // The header's own icon and name stand aside while the ones from the result fly in.
@@ -185,11 +187,12 @@ FocusScope {
     }
 
     // For scripted runs of the lab.
+    function probeLarge() { return lightbox.visible ? lightbox.probe() : null }
     function lab(c) {
         if (c.op === "tab")
             tab = c.name
         else if (c.op === "lightbox" && project)
-            lightbox.show(project.gallery, c.index || 0)
+            lightbox.show(gallery, c.index || 0)
         else if (c.op === "focusBody" && body.item)
             body.item.forceActiveFocus(Qt.TabFocusReason)
     }
@@ -200,7 +203,7 @@ FocusScope {
         contextId: view.host.contextId
     }
 
-    // Close, where this sits, and the results on either side
+    // The way back, where this sits, and the results on either side
     Row {
         id: crumbs
         x: view.gutter - 8
@@ -212,9 +215,8 @@ FocusScope {
             id: back
             objectName: "projectBack"
             variant: "ghost"
-            iconName: "x"
-            text: qsTr("Close")
-            tip: qsTr("Back to the results")
+            iconName: "arrow-left"
+            text: qsTr("Back")
             onClicked: view.host.closeProject()
         }
         Label {
@@ -806,7 +808,7 @@ FocusScope {
         partState: view.descriptionState
         problem: view.mine ? view.parts.descriptionError : ""
         gutter: view.gutter
-        onImageClicked: url => lightbox.show([{ url: url, title: "", description: "" }], 0)
+        onImageClicked: url => lightbox.show([{ url: "image://discover/" + encodeURIComponent(url), title: "", description: "" }], 0)
         onRetryRequested: view.load()
         onShown: Discover.mark("descriptionShown")
     }
@@ -836,6 +838,7 @@ FocusScope {
         id: galleryTab
         DiscoverGallery {
             project: view.project
+            items: view.gallery
             gutter: view.gutter
             onOpened: (items, index) => lightbox.show(items, index)
         }

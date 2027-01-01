@@ -307,7 +307,7 @@ QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
     if (one.played > 0) {
         say("pauses", { Words::tr("In the last games it ran at %1 frames a second, and at %2 in the slow moments").arg(one.fps).arg(one.low),
                         one.pauses == 0 ? Words::tr("It never stood still") : stoodStill(one),
-                        one.pauses == 0 ? QString() : one.collecting == 0 ? Words::tr("None of that was Java tidying its memory") : one.collecting == one.pauses ? Words::tr("That was Java tidying its memory") : Words::tr("%1 of those times it was Java tidying its memory").arg(one.collecting) });
+                        one.pauses == 0 ? QString() : one.collecting == 0 ? Words::tr("Java's memory cleanup did not cause this") : one.collecting == one.pauses ? Words::tr("Java's memory cleanup caused this") : Words::tr("%1 of those times it was Java tidying its memory").arg(one.collecting) });
     }
     return out;
 }

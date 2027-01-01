@@ -1298,7 +1298,7 @@ void Sharing::cancelInvite(QObject* object, const QString& userId)
             if (!guard || !m_packs.contains(guard))
                 return;
             if (!reply.ok) {
-                toast(QStringLiteral("error"), tr("The invite to %1 still stands").arg(row.value(QStringLiteral("name")).toString()), reply.message);
+                toast(QStringLiteral("error"), tr("The invite to %1 was not cancelled").arg(row.value(QStringLiteral("name")).toString()), reply.message);
                 return;
             }
             const QVariant id = row.value(QStringLiteral("inviteId"));

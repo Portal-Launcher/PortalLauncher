@@ -382,8 +382,15 @@ void MessagesDialog::report()
     why->addItem(tr("It pretends to be someone else"), QStringLiteral("pretending"));
     why->addItem(tr("Something else"), QStringLiteral("other"));
     column->addWidget(why);
+    // Why it did not go through. The dialog stays with what was picked, so it can be sent again.
+    auto* problem = new QLabel(&ask);
+    problem->setTextFormat(Qt::PlainText);
+    problem->setWordWrap(true);
+    problem->hide();
+    column->addWidget(problem);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &ask);
-    auto* go = buttons->addButton(tr("Report"), QDialogButtonBox::AcceptRole);
+    auto* go = buttons->addButton(tr("Report"), QDialogButtonBox::ActionRole);
+    go->setDefault(true);
     go->setEnabled(false);
     column->addWidget(buttons);
     const auto chosen = [list] {
@@ -394,12 +401,26 @@ void MessagesDialog::report()
         return ids;
     };
     connect(list, &QListWidget::itemChanged, &ask, [go, chosen] { go->setEnabled(!chosen().isEmpty()); });
-    connect(buttons, &QDialogButtonBox::accepted, &ask, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &ask, &QDialog::reject);
-    ask.resize(460, 360);
-    const QString about = m_peer;
-    if (ask.exec() == QDialog::Accepted)
+    connect(go, &QPushButton::clicked, &ask, [this, go, why, list, problem, chosen, about = m_peer] {
+        go->setEnabled(false);
+        list->setEnabled(false);
+        problem->hide();
         m_chat->report(about, chosen(), why->currentData().toString());
+    });
+    connect(m_chat, &Portal::ChatBackend::reportAnswered, &ask, [&ask, go, list, problem](bool sent, const QString& reason) {
+        if (sent) {
+            ask.accept();
+            return;
+        }
+        problem->setText(tr("The report was not sent. %1").arg(reason));
+        problem->show();
+        go->setText(tr("Try again"));
+        go->setEnabled(true);
+        list->setEnabled(true);
+    });
+    ask.resize(460, 360);
+    ask.exec();
 }
 
 bool MessagesDialog::event(QEvent* event)

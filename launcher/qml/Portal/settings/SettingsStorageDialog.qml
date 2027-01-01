@@ -285,7 +285,7 @@ Dialog {
             quiet: dlg.words.length > 0
             iconName: dlg.words.length > 0 ? "search-x" : dlg.tab === "stale" ? "check" : dlg.tab === "archived" ? "archive" : "package-open"
             title: dlg.words.length > 0 ? qsTr("No results for \"%1\"").arg(dlg.filter.trim())
-                 : dlg.tab === "stale" ? qsTr("Nothing has been left alone that long")
+                 : dlg.tab === "stale" ? qsTr("No instances match")
                  : dlg.tab === "archived" ? qsTr("No archives yet")
                  : qsTr("No instances yet")
             detail: dlg.words.length > 0 ? ""

@@ -100,6 +100,21 @@ class ChatTest : public QObject {
             QSKIP("This Qt has no SQLite, so there are no messages");
     }
 
+    void aReportNamesItsMessage()
+    {
+        const QJsonObject body = PortalAccount::chatReport(kDee, "rude", { { kDee, "old", 100, false, State::Delivered, "a", "s1" },
+                                                                           { kDee, "new", 300, false, State::Delivered, "b", "s2" },
+                                                                           { kDee, "own", 400, true, State::Kept, "c", "s3" } });
+        QCOMPARE(body["about"].toString(), QString(kDee));
+        QCOMPARE(body["why"].toString(), QString("rude"));
+        // The newest of theirs, not the player's own.
+        QCOMPARE(body["item"].toString(), QString("new"));
+        const QJsonArray said = body["messages"].toArray();
+        QCOMPARE(said.size(), 3);
+        QCOMPARE(said.at(0).toObject(), (QJsonObject{ { "id", "old" }, { "at", 100 }, { "text", "a" }, { "seal", "s1" } }));
+        QCOMPARE(said.at(2).toObject()["mine"].toBool(), true);
+    }
+
     void theBookKeepsWhatWasSaid()
     {
         const QString path = file();

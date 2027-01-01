@@ -1544,6 +1544,7 @@ FocusScope {
                         required property var modelData
                         width: parent.width
                         variant: reportDialog.why === modelData.value ? "secondary" : "ghost"
+                        fromLeft: true
                         iconName: reportDialog.why === modelData.value ? "circle-check" : "circle"
                         text: modelData.label
                         onClicked: reportDialog.why = modelData.value

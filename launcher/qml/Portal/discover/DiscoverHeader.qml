@@ -54,9 +54,9 @@ Item {
     DiscoverSearchField {
         id: search
         objectName: "discoverSearch"
-        x: title.x + title.width + 22
+        x: (sideSwitch.visible ? sideSwitch.x + sideSwitch.width + 14 : title.x + title.width + 22)
         y: 22
-        width: (sourceSwitch.visible ? sourceSwitch.x : header.width - host.gutter) - x - 14
+        width: (sourceSwitch.visible ? sourceSwitch.x - 14 : header.width - host.gutter) - x
         placeholders: host.context !== null && !host.favorites ? [header.searchForWords(host.type).arg(host.context.name), header.searchWords(host.type), qsTr("Search")]
                                                                : [header.searchWords(host.type), qsTr("Search")]
         busy: host.busy
@@ -65,11 +65,27 @@ Item {
         Keys.onDownPressed: event => event.accepted = host.focusResults() !== false
     }
 
+    // What was put together for the player, or everything on the sites. Things are added to an instance from everything
+    // there is, and Favorites is a list of its own.
+    Segmented {
+        id: sideSwitch
+        objectName: "discoverSide"
+        visible: !host.favorites && !header.hasContext
+        x: title.x + title.width + 22
+        y: 27
+        value: host.browsing || host.address ? "browse" : "front"
+        options: [
+            { value: "front", label: qsTr("For you"), icon: "sparkles", tip: qsTr("Picked for you") },
+            { value: "browse", label: qsTr("Browse"), icon: "compass", tip: qsTr("Everything on Modrinth and CurseForge") }
+        ]
+        onPicked: v => host.showSide(v === "browse")
+    }
+
     Segmented {
         id: sourceSwitch
         objectName: "discoverSource"
-        // Favorites keeps both sites in one record; there is nothing to choose between.
-        visible: !host.favorites
+        // Favorites keeps both sites in one record, and the page for the player is made from both.
+        visible: !host.favorites && !host.showFront
         anchors.right: parent.right
         anchors.rightMargin: host.gutter
         y: 27

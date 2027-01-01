@@ -303,9 +303,9 @@ SettingsSection {
         SettingsChoiceRow {
             id: ruleRow
             present: pane.on
-            label: qsTr("Whose settings win")
+            label: qsTr("Which settings to use")
             description: SettingsSync.rule === "lastPlayed"
-                ? (SettingsSync.source ? qsTr("Whatever you changed most recently wins. Right now that is %1.").arg(SettingsSync.source.name) : qsTr("Whatever you changed most recently wins."))
+                ? (SettingsSync.source ? qsTr("The most recent change is used. Right now that is %1.").arg(SettingsSync.source.name) : qsTr("The most recent change is used."))
                 : qsTr("Settings always come from one instance. Changes you make in any other instance are replaced at the next sync.")
             keywords: "sync conflict source last played wins master copy from"
             choiceName: "syncRule"

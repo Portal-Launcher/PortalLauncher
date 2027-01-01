@@ -3,7 +3,7 @@ import Portal
 import Portal.Backend
 import Portal.Skin
 
-// The figure on its floor: the largest thing on the page. It poses, turns
+// The figure: the largest thing on the page. It poses, turns
 // under the pointer, and can take the whole page for itself.
 Item {
     id: stage
@@ -128,10 +128,6 @@ Item {
     StagePlace {
         anchors.fill: parent
         anchors.margins: 1
-        feet: figure.standing
-        // Against how large somebody who stands is drawn at first: 39.5 of the figure's units in the room there is.
-        closer: figure.unit * 39.5 / Math.max(1, height - figure.insetTop - figure.insetBottom)
-        pitch: figure.pitch
     }
 
     SkinView {
@@ -169,7 +165,7 @@ Item {
         showElytra: stage.showElytra
         elytraSpread: stage.spreadWings
         wingColor: Theme.mix(Theme.textDim, Theme.inkPale, Theme.dark ? 0.2 : 0.3)
-        // The picture brings its own ground; only the shadow is laid on it.
+        // There is no floor, only a soft shadow under the feet.
         floorColor: "transparent"
         shadowColor: Theme.alpha(Theme.obsidian, 0.78)
         rimColor: Theme.mix(Theme.onArt, Theme.accent, 0.35)

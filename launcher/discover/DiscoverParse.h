@@ -45,6 +45,12 @@ QVariantMap curseforgeProject(const QJsonObject& object, const QString& type);
 // Gallery and links, ready for the project page.
 QVariantList modrinthGallery(const QJsonObject& project);
 QVariantList curseforgeGallery(const QJsonObject& mod);
+// What plays in a project's description, for its gallery: the players the sites allow, links to a video on YouTube, and
+// video files. { url, title, description, kind: "video", play, page, file }: `url` is the picture that stands for it and
+// can be empty, `play` what a player is handed, `page` where a browser shows it. Each once, in the order they come.
+QVariantList videosIn(const QString& html);
+// Whether a picture moves, by the first bytes of its file (32 are enough): a gif, or a webp made of several.
+bool movingPicture(const QByteArray& head);
 QVariantList modrinthLinks(const QJsonObject& project, const QString& typeKey, const QString& siteUrl);
 QVariantList curseforgeLinks(const QJsonObject& mod);
 

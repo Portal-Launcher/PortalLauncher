@@ -24,7 +24,7 @@ Item {
     readonly property bool failed: state_ === "failed"
     readonly property bool under: failed || (mine && newestMine) || state_ === "unsure"
     readonly property color ink: mine ? Theme.buttonInk : Theme.text
-    readonly property string stateWords: state_ === "sending" ? (Chat.up ? qsTr("Sending") : qsTr("Goes out when you're back online")) : state_ === "sent" ? qsTr("Sent") : state_ === "delivered" ? qsTr("Delivered")
+    readonly property string stateWords: state_ === "sending" ? (Chat.up ? qsTr("Sending") : qsTr("Sends when you're back online")) : state_ === "sent" ? qsTr("Sent") : state_ === "delivered" ? qsTr("Delivered")
                                         : state_ === "unsure" ? qsTr("It may not have reached them.") : ""
 
     signal linkRequested(string address)

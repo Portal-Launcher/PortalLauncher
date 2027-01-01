@@ -168,7 +168,7 @@ HomeRow {
             extent: 28
             iconName: "x"
             iconSize: 13
-            tip: qsTr("Put away")
+            tip: qsTr("Dismiss")
             onClicked: row.putAway()
 
             Behavior on opacity {

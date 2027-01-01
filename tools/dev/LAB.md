@@ -126,7 +126,7 @@ object (0 to 1, default the middle).
 | `shot` | `name`, `now`, `ms` | `<name>.png` in the out folder. On a real-looking library it first waits until nothing on screen is loading and the picture stands still (at most `ms`, 20 s), and notes `unsettled` in the results if something still was; `now` takes it at once, for a picture of the loading itself |
 | `call` | `cmd` and whatever it takes | a lab command, see below; the answer lands in `results.json` |
 | `until` | `call`, `key`, `ms` | repeats a lab command until its answer has `key` true |
-| `click`, `doubleclick`, `rightclick`, `move`, `press`, `release` | a target | |
+| `click`, `doubleclick`, `rightclick`, `move`, `press`, `release` | a target | a `click` with `"button": "back"` or `"forward"` is one of the two at the side of a mouse |
 | `drag` | a target, and where to | |
 | `wheel` | a target, `dy` (-120 is one notch down), `repeat`, `every` | |
 | `key` | `keys` | a shortcut as Qt writes it: `Esc`, `Ctrl+K`, `Return` |

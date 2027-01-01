@@ -7,6 +7,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QUrl>
+#include <QUrlQuery>
 
 #include <algorithm>
 
@@ -460,6 +461,66 @@ QVariantList curseforgeGallery(const QJsonObject& mod)
         out.append(QVariantMap{ { "url", imageUrl(url) }, { "title", text(entry, "title") }, { "description", text(entry, "description") } });
     }
     return out;
+}
+
+QVariantList videosIn(const QString& html)
+{
+    static const QRegularExpression tags(QStringLiteral(R"re(<(iframe|video|source|a)\b[^>]*>|https?://[^\s<>"']+)re"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression address(QStringLiteral(R"re(\s(?:src|href)="([^"]*)")re"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression poster(QStringLiteral(R"re(\sposter="([^"]*)")re"), QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression inPath(QStringLiteral("^/(?:embed|shorts|live)/([A-Za-z0-9_-]{11})/?$"));
+    static const QRegularExpression isId(QStringLiteral("^[A-Za-z0-9_-]{11}$"));
+    static const QRegularExpression vimeo(QStringLiteral("^/video/(\\d+)$"));
+    static const QRegularExpression videoFile(QStringLiteral("\\.(?:mp4|webm|m4v|mov|ogv)$"), QRegularExpression::CaseInsensitiveOption);
+    QVariantList out;
+    QSet<QString> had;
+    QString cover;
+    const auto add = [&out, &had](const QString& picture, const QString& play, const QString& page, bool file) {
+        if (had.contains(play))
+            return;
+        had.insert(play);
+        out.append(QVariantMap{ { "url", imageUrl(picture) }, { "title", QString() }, { "description", QString() }, { "kind", "video" },
+                                { "play", play }, { "page", page }, { "file", file } });
+    };
+    for (auto it = tags.globalMatch(html); it.hasNext();) {
+        const QRegularExpressionMatch tag = it.next();
+        const QString name = tag.captured(1).toLower();
+        const auto unescaped = [](QString text) { return text.replace(QLatin1String("&amp;"), QLatin1String("&")); };
+        if (name == QLatin1String("video"))
+            cover = unescaped(poster.match(tag.captured()).captured(1));
+        // Plenty of authors write the address on its own, without making a link of it.
+        const QUrl url(unescaped(name.isEmpty() ? tag.captured() : address.match(tag.captured()).captured(1)));
+        if (url.scheme() != QLatin1String("https") && url.scheme() != QLatin1String("http"))
+            continue;
+        QString host = url.host().toLower();
+        for (const QLatin1String front : { QLatin1String("www."), QLatin1String("m.") }) {
+            if (host.startsWith(front))
+                host = host.mid(front.size());
+        }
+        QString id;
+        if (host == QLatin1String("youtu.be"))
+            id = url.path().mid(1);
+        else if (host == QLatin1String("youtube.com") || host == QLatin1String("youtube-nocookie.com"))
+            id = url.path() == QLatin1String("/watch") ? QUrlQuery(url).queryItemValue(QStringLiteral("v")) : inPath.match(url.path()).captured(1);
+        if (isId.match(id).hasMatch()) {
+            add(QStringLiteral("https://i.ytimg.com/vi/%1/hqdefault.jpg").arg(id), QStringLiteral("https://www.youtube-nocookie.com/embed/%1").arg(id),
+                QStringLiteral("https://www.youtube.com/watch?v=%1").arg(id), false);
+        } else if (const auto clip = vimeo.match(url.path()); host == QLatin1String("player.vimeo.com") && clip.hasMatch()) {
+            add({}, QStringLiteral("https://player.vimeo.com/video/%1").arg(clip.captured(1)), QStringLiteral("https://vimeo.com/%1").arg(clip.captured(1)), false);
+        } else if (name == QLatin1String("video") || name == QLatin1String("source") || (name == QLatin1String("a") && videoFile.match(url.path()).hasMatch())) {
+            const QString file = url.toString(QUrl::FullyEncoded);
+            add(name == QLatin1String("a") ? QString() : cover, file, file, true);
+        }
+    }
+    return out;
+}
+
+bool movingPicture(const QByteArray& head)
+{
+    if (head.startsWith("GIF8"))
+        return true;
+    // An extended webp says in its flags that it is an animation.
+    return head.size() > 20 && head.startsWith("RIFF") && head.mid(8, 8) == "WEBPVP8X" && (head.at(20) & 0x02) != 0;
 }
 
 QVariantList modrinthLinks(const QJsonObject& project, const QString& typeKey, const QString& siteUrl)

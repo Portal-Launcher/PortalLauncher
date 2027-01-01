@@ -51,7 +51,7 @@ Column {
                                            : qsTr("The connection to %1 was lost. %2 Portal brings you back in once their world can be reached. Keep your game running.").arg(host).arg(were)
         return visit.why === "crashed" ? qsTr("%1's game stopped. %2").arg(host).arg(were)
              : visit.why === "lost" ? qsTr("The connection to %1 was lost. %2").arg(host).arg(were)
-             : qsTr("The way into %1's world is closed now. %2").arg(host).arg(were)
+             : qsTr("%1's world is closed now. %2").arg(host).arg(were)
     }
 
     // How long an invite stands, as the service keeps it: a world for half an hour, a pack for a week.

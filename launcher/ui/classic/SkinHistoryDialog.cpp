@@ -112,7 +112,7 @@ void SkinHistoryDialog::fill()
         item->setData(Qt::UserRole, file);
     }
     const QString who = history ? history->accountName() : QString();
-    m_note->setText(m_list->count() == 0 ? tr("Nothing here yet. Portal remembers every skin you wear from now on.")
+    m_note->setText(m_list->count() == 0 ? tr("No skins yet. Skins you wear show up here.")
                     : who.isEmpty()      ? tr("Skins this account has worn.")
                                          : tr("Skins %1 has worn.").arg(who));
 }
