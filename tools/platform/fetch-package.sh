@@ -36,7 +36,13 @@ git archive FETCH_HEAD launcher/qml | tar -x -C "$to/source"
 
 if [ $system = windows ]; then
   case $file in
-    *.zip) mkdir -p "$to/unpacked" && unzip -q "$file" -d "$to/unpacked" && program=$(find "$to/unpacked" -name portallauncher.exe | head -1) ;;
+    *.zip)
+      mkdir -p "$to/unpacked"
+      # Windows' own tar reads a zip; not every runner has unzip
+      "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$file")" -C "$(cygpath -w "$to/unpacked")"
+      program=$(find "$to/unpacked" -name portallauncher.exe | head -1)
+      test -n "$program"
+      ;;
     *) program=$file ;;
   esac
   program=$(cygpath -m "$program") file=$(cygpath -m "$file") to=$(cygpath -m "$to")
