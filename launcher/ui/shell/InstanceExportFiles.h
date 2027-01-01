@@ -27,7 +27,7 @@ class InstanceExportFiles : public QAbstractListModel {
     Q_PROPERTY(QString totalSize READ totalSize NOTIFY choiceChanged)
     Q_PROPERTY(QString chosenSize READ chosenSize NOTIFY choiceChanged)
     Q_PROPERTY(int leftOutCount READ leftOutCount NOTIFY choiceChanged)
-    // { worlds, screenshots, settings, backups }: "none", "some" or "all"; a kind this instance has none of is missing.
+    // { worlds, screenshots, settings, backups, players, looks }: "none", "some" or "all"; a kind this instance has none of is missing.
     Q_PROPERTY(QVariantMap groups READ groups NOTIFY choiceChanged)
 
    public:
@@ -55,6 +55,8 @@ class InstanceExportFiles : public QAbstractListModel {
     // gamePrefix: the game folder below root, empty when root is it.
     void look(const QString& root, const QString& gamePrefix, const std::function<bool(const QString&)>& excluded, const QSet<QString>& locked);
     void forget();
+    // The mods a server has no use for, as they lie in the mods folder: the group "players".
+    void setPlayerMods(const QStringList& files);
     QStringList leftOut() const { return m_tree.leftOut(); }
     // For look() and for tests.
     void setTree(const ExportTree& tree);
@@ -77,6 +79,7 @@ class InstanceExportFiles : public QAbstractListModel {
     QList<int> m_rows;
     QSet<int> m_open;
     QString m_gamePrefix;
+    QStringList m_playerMods;
     QMap<QString, bool> m_waiting;
     bool m_ready = false;
     int m_generation = 0;

@@ -65,6 +65,7 @@ struct Source {
     QString path;
     QByteArray stamp;
     int world = -1;
+    bool mod = false;
     std::optional<QByteArray> kept;  // as it is in the cache
     JarRead read;
 };
@@ -98,7 +99,7 @@ QHash<QString, std::pair<QByteArray, QByteArray>> readCache(const QString& file,
 // Turns what the files say into one book with numbers in place of names.
 class Book::Builder : public Conditions::Known {
    public:
-    Builder(Book* book, bool sure) : m_book(book), m_sure(sure) {}
+    Builder(Book* book, bool sure, bool modsOnly) : m_book(book), m_sure(sure), m_modsOnly(modsOnly) {}
 
     int number(const QByteArray& thing)
     {
@@ -120,6 +121,11 @@ class Book::Builder : public Conditions::Known {
             m_items.insert(item);
         m_names.insert(source.read.names);
         m_book->m_parts += source.read.parts;
+        if (m_modsOnly && source.mod) {
+            m_brought += source.read.items;
+            for (const Found& found : std::as_const(source.read.recipes))
+                m_theirs.insert(found.id);
+        }
         for (const Tagged& tag : std::as_const(source.read.tags)) {
             QList<int>& values = m_book->m_tags[number(tag.tag)];
             if (tag.replace)
@@ -159,6 +165,12 @@ class Book::Builder : public Conditions::Known {
         for (auto it = m_book->m_tags.cbegin(); it != m_book->m_tags.cend(); ++it) {
             for (const int one : it.value())
                 m_book->m_inTags[one].append(it.key());
+        }
+        if (m_modsOnly) {
+            // Models are also made for parts of a block and for what a machine is doing. Only what has a name is an item.
+            m_brought.removeIf([this](const QByteArray& item) { return !m_names.contains(keyOf("item", item)) && !m_names.contains(keyOf("block", item)); });
+            for (const QByteArray& item : std::as_const(m_brought))
+                number(item);
         }
         names();
         list();
@@ -212,6 +224,8 @@ class Book::Builder : public Conditions::Known {
         entry.in = static_cast<int>(recipe.in.size());
         entry.out = static_cast<int>(recipe.out.size());
         const int mine = static_cast<int>(m_book->m_recipes.size());
+        const bool theirs = m_theirs.contains(found.id);
+        m_book->m_ofMods += theirs ? 1 : 0;
         const auto put = [&](const QList<Slot>& places, QHash<int, QList<int>>* to) {
             for (const Slot& slot : places) {
                 m_book->m_words.append(static_cast<int>(slot.size()));
@@ -226,6 +240,12 @@ class Book::Builder : public Conditions::Known {
         };
         put(recipe.in, &m_book->m_used);
         put(recipe.out, &m_book->m_made);
+        if (theirs) {
+            for (const Slot& slot : recipe.out) {
+                for (const Stack& stack : slot)
+                    m_madeByThem.insert(number(stack.thing));
+            }
+        }
         m_book->m_recipes.append(entry);
     }
 
@@ -291,7 +311,16 @@ class Book::Builder : public Conditions::Known {
         };
         take(m_book->m_made);
         take(m_book->m_used);
+        for (const QByteArray& item : std::as_const(m_brought))
+            all.insert(m_book->find(item));
         m_book->m_here = all;
+        if (m_modsOnly) {
+            QSet<int> brought;
+            for (const QByteArray& item : std::as_const(m_brought))
+                brought.insert(m_book->find(item));
+            // A mod or data pack without items of its own may still have new ways to make the game's.
+            all.intersect(brought.isEmpty() ? m_madeByThem : brought);
+        }
         m_book->m_listed = all.values();
         QCollator collator;
         collator.setCaseSensitivity(Qt::CaseInsensitive);
@@ -318,6 +347,10 @@ class Book::Builder : public Conditions::Known {
 
     Book* m_book;
     bool m_sure;
+    bool m_modsOnly;
+    QList<QByteArray> m_brought;
+    QSet<QByteArray> m_theirs;  // recipes
+    QSet<int> m_madeByThem;
     QSet<QByteArray> m_items;
     mutable QHash<QByteArray, Conditions::Truth> m_asked;
     QHash<QByteArray, QString> m_names;
@@ -329,14 +362,14 @@ std::shared_ptr<Book> Book::open(const Places& places, const QString& cacheFile,
 {
     const auto stopped = [stop] { return stop && stop->load(std::memory_order_relaxed); };
     std::vector<Source> sources;
-    const auto want = [&](const QString& path, int world) {
+    const auto want = [&](const QString& path, int world, bool mod = false) {
         if (const QByteArray stamp = path.isEmpty() ? QByteArray() : stampOf(path); !stamp.isEmpty())
-            sources.push_back({ path, stamp, world, {}, {} });
+            sources.push_back({ path, stamp, world, mod, {}, {} });
     };
     want(places.gameJar, -1);
     want(places.loaderJar, -1);
     for (const QString& mod : places.mods)
-        want(mod, -1);
+        want(mod, -1, true);
     for (const QString& pack : places.packs)
         want(pack, -1);
     const auto book = std::make_shared<Book>();
@@ -399,7 +432,9 @@ std::shared_ptr<Book> Book::open(const Places& places, const QString& cacheFile,
     }
 
     const auto missing = [](const QString& jar) { return !QFileInfo(jar).isFile(); };
-    Builder builder(book.get(), !missing(places.gameJar) && (places.loaderJar.isEmpty() || !missing(places.loaderJar)));
+    // Other mods would fill some of the tags, so with one mod alone an empty one says nothing either.
+    const bool sure = !places.modsOnly && !missing(places.gameJar) && (places.loaderJar.isEmpty() || !missing(places.loaderJar));
+    Builder builder(book.get(), sure, places.modsOnly);
     book->m_mods.insert("minecraft", QStringLiteral("Minecraft"));
     if (!places.loader.isEmpty())
         book->m_mods.insert(places.loader.toUtf8(), {});

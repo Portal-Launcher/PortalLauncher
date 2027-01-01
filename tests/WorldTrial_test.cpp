@@ -411,6 +411,24 @@ class WorldTrialTest : public QObject {
         QCOMPARE(known.unread, QStringList{ QStringLiteral("broken.jar") });
     }
 
+    void whatAWorldLosesWithTheModsThatGo()
+    {
+        WorldIds ids;
+        ids.blocks = { { "create:shaft", 12 }, { "minecraft:stone", 400 }, { "quark:trowel", 2 } };
+        ids.carried = { { "create:wrench", 1 } };
+        ids.creatures = { { "naturalist:bear", 3 } };
+        const auto lines = WorldTest::lossesOf(ids, { { "create", "Create" }, { "naturalist", "Naturalist" }, { "sodium", "Sodium" } });
+        QCOMPARE(lines.size(), 2);
+        QStringList names;
+        for (const auto& line : lines) {
+            names.append(line.title);
+            QVERIFY(!line.detail.isEmpty());
+        }
+        names.sort();
+        QCOMPARE(names, QStringList({ "Create", "Naturalist" }));
+        QVERIFY(WorldTest::lossesOf(ids, {}).isEmpty());
+    }
+
     void theCopyIsOnItsOwn()
     {
         const QTemporaryDir dir;

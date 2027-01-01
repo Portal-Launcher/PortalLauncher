@@ -173,6 +173,8 @@ class Fitting {
             const QString name = QStringLiteral("%1 %2").arg(m_parts.at(i).title, shortOf(m_parts.at(i).builds.at(m_choices.at(i).at).number));
             m_choices[i].stops = true;
             const bool asks = stop.byFiles.contains(fileOf(i));
+            m_choices[i].other = asks ? stop.what : stop.by.value(0);
+            m_choices[i].wanted = asks ? stop.wanted : QString();
             if (asks && !stop.wanted.isEmpty())
                 m_choices[i].note = words(QT_TRANSLATE_NOOP("Discover", "%1 needs %2 %3, so the game will not start yet.")).arg(name, stop.what, stop.wanted);
             else

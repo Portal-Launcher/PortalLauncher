@@ -77,6 +77,17 @@ FocusScope {
     readonly property int galleryCount: project ? gallery.length : -1
     readonly property int versionCount: versionsState === "ready" ? versions.length : -1
 
+    // What an install would take, to show its items before there is one. A mod for players only adds none.
+    readonly property bool mayHaveItems: hit !== null && !github && (hit.type === "datapack" || (hit.type === "mod" && hit.serverSide !== "unsupported"))
+    readonly property var insideFile: mayHaveItems && versionsState === "ready" ? Discover.fileToLookInto(projectId, host.contextId) : ({})
+    readonly property bool hasInside: insideFile.url !== undefined
+
+    RecipeLookup {
+        id: inside
+        file: view.insideFile
+        active: view.shownTab === "items"
+    }
+
     // The header's own icon and name stand aside while the ones from the result fly in.
     property bool flying: false
     // Whether an icon is among them; a card with a picture hands over only its name.
@@ -92,6 +103,8 @@ FocusScope {
             out.push({ key: "description", label: qsTr("Description"), icon: "file-text" })
         if (hasContents)
             out.push({ key: "contents", label: qsTr("Contents"), icon: "boxes", count: contentsCount })
+        if (hasInside)
+            out.push({ key: "items", label: qsTr("Items"), icon: "box" })
         if (galleryCount !== 0)
             out.push({ key: "gallery", label: qsTr("Gallery"), icon: "images", count: galleryCount > 0 ? galleryCount : undefined })
         out.push({ key: "versions", label: qsTr("Versions"), icon: "tag", count: versionCount >= 0 ? versionCount : undefined })
@@ -200,6 +213,8 @@ FocusScope {
             tab = c.name
         else if (c.op === "lightbox" && project)
             lightbox.show(gallery, c.index || 0)
+        else if (c.op === "items" && body.item && body.item.lab)
+            body.item.lab(c)
         else if (c.op === "focusBody" && body.item)
             body.item.forceActiveFocus(Qt.TabFocusReason)
     }
@@ -854,7 +869,7 @@ FocusScope {
         asynchronous: true
         visible: !view.failed && view.shownTab !== "description"
         sourceComponent: view.shownTab === "gallery" ? galleryTab : view.shownTab === "versions" ? versionsTab : view.shownTab === "changelog" ? changelogTab
-            : view.shownTab === "reviews" ? reviewsTab : view.shownTab === "contents" ? contentsTab : view.shownTab === "details" ? detailsTab : null
+            : view.shownTab === "reviews" ? reviewsTab : view.shownTab === "contents" ? contentsTab : view.shownTab === "items" ? itemsTab : view.shownTab === "details" ? detailsTab : null
     }
 
     Component {
@@ -864,6 +879,16 @@ FocusScope {
             hit: view.hit
             contents: view.contents
             gutter: view.gutter
+        }
+    }
+    Component {
+        id: itemsTab
+        RecipeBrowser {
+            lookup: inside
+            gutter: view.gutter
+            begin: 4
+            preview: true
+            from: qsTr("From %1 for Minecraft %2").arg(view.insideFile.number || "").arg(view.insideFile.gameVersion || "")
         }
     }
     Component {

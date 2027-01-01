@@ -555,7 +555,7 @@ Item {
                         const loader = tab.inst.loader.length > 0 && tab.inst.loader !== "Vanilla"
                             ? qsTr("With %1.").arg(tab.inst.loader + (tab.host.detail.loaderVersion.length > 0 ? " " + tab.host.detail.loaderVersion : ""))
                             : qsTr("No mod loader.")
-                        return loader + " " + qsTr("Changing either keeps your mods and worlds; the Health panel then lists the mods that no longer fit.")
+                        return loader + " " + qsTr("Before either changes, you see which mods have a version for it and what happens to your worlds.")
                     }
 
                     Button {
@@ -565,6 +565,26 @@ Item {
                         busy: tab.host.detail.game.busy
                         tip: tab.busy ? qsTr("Close the game first") : ""
                         onClicked: tab.host.changeGame("")
+                    }
+                }
+                InstanceSettingRow {
+                    objectName: "waitingRow"
+                    present: waiting.list.length > 0
+                    title: qsTr("%Ln mods wait for a version for Minecraft %1", "", waiting.list.length).arg(tab.inst ? tab.inst.mcVersion : "")
+                    detail: qsTr("They were switched off when the version changed: %1").arg(waiting.list.slice(0, 5).map(m => m.title).join(", ")) + (waiting.list.length > 5 ? qsTr(" and %1 more").arg(waiting.list.length - 5) : "")
+
+                    Button {
+                        objectName: "waitingLook"
+                        text: qsTr("Look again")
+                        enabled: !tab.busy
+                        busy: waiting.lookingAgain || waiting.job.state === "working"
+                        tip: tab.busy ? qsTr("Close the game first") : ""
+                        onClicked: waiting.lookAgain()
+                    }
+                    InstanceMove {
+                        id: waiting
+                        readonly property var list: note.waiting || []
+                        instance: tab.inst
                     }
                 }
                 InstanceSettingRow {

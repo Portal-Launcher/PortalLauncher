@@ -133,7 +133,12 @@ QList<int> InstanceExportFiles::groupNodes(const QString& group) const
         paths = { QStringLiteral("backups") };
     else if (group == QLatin1String("screenshots"))
         paths = { game + QStringLiteral("screenshots") };
-    else if (group == QLatin1String("settings") && !m_tree.isEmpty()) {
+    else if (group == QLatin1String("looks"))
+        paths = { game + QStringLiteral("resourcepacks"), game + QStringLiteral("shaderpacks") };
+    else if (group == QLatin1String("players")) {
+        for (const QString& file : m_playerMods)
+            paths.append(game + QStringLiteral("mods/") + file);
+    } else if (group == QLatin1String("settings") && !m_tree.isEmpty()) {
         if (const int folder = m_gamePrefix.isEmpty() ? 0 : m_tree.find(m_gamePrefix); folder >= 0) {
             for (const int node : m_tree.at(folder).children) {
                 if (!m_tree.at(node).folder && Export::isSettings(m_tree.at(node).name))
@@ -154,7 +159,7 @@ QVariantMap InstanceExportFiles::groups() const
 {
     QVariantMap out;
     for (const QString& group : { QStringLiteral("worlds"), QStringLiteral("screenshots"), QStringLiteral("settings"),
-                                  QStringLiteral("backups") }) {
+                                  QStringLiteral("backups"), QStringLiteral("players"), QStringLiteral("looks") }) {
         int files = 0;
         int chosen = 0;
         for (const int node : groupNodes(group)) {
@@ -165,6 +170,12 @@ QVariantMap InstanceExportFiles::groups() const
             out.insert(group, chosen == 0 ? QStringLiteral("none") : chosen == files ? QStringLiteral("all") : QStringLiteral("some"));
     }
     return out;
+}
+
+void InstanceExportFiles::setPlayerMods(const QStringList& files)
+{
+    m_playerMods = files;
+    emit choiceChanged();
 }
 
 void InstanceExportFiles::forget()

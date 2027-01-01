@@ -468,12 +468,26 @@ Item {
         whenBuilt(gameDialog, item => item.show(instance, info.loaderVersion, focus || ""))
     }
 
+    // For scripted lab runs: picks a version in the open dialog, wherever its row is scrolled to.
+    function labPickVersion(version) {
+        if (gameDialog.item)
+            gameDialog.item.pickVersion(version)
+    }
+
     // The same from the command palette, where nothing says yet whether it can be done now.
     function askChangeGame() {
         if (instance.running || instance.launching)
             App.toast("info", qsTr("Close the game first"), qsTr("The version of %1 can be changed while it is not running.").arg(instance.name))
         else
             changeGame("")
+    }
+
+    // Undoes the last move to another version. The worlds are not part of it: they may have been played since.
+    function askMoveBack(move) {
+        const note = move.note
+        if (note.canBack !== true)
+            return
+        confirmer.ask(qsTr("Go back to Minecraft %1?").arg(note.from.minecraft), qsTr("The mods and settings from before the change come back. Worlds you have opened in %1 can't be opened in %2 any more. Their backups from before the change are in the Worlds tab.").arg(note.to.minecraft).arg(note.from.minecraft), qsTr("Go back"), () => move.goBack(), "primary")
     }
 
     function duplicate() {
@@ -500,6 +514,7 @@ Item {
     function probe() {
         const out = {
             tab: tab,
+            move: gameDialog.item && gameDialog.item.visible ? gameDialog.item.probe() : null,
             name: instance ? instance.name : "",
             mcVersion: instance ? instance.mcVersion : "",
             loader: instance ? instance.loader : "",
@@ -1056,8 +1071,9 @@ Item {
 
     LazyDialog {
         id: gameDialog
-        sourceComponent: InstanceGameDialog {
+        sourceComponent: InstanceMoveDialog {
             game: info.game
+            onOpenInstanceRequested: instanceId => page.navigate("instance", { id: instanceId })
         }
     }
     InstanceConfirm {

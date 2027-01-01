@@ -82,6 +82,36 @@ InstanceGame::Plan InstanceGame::plan(const QList<Component>& now, const QString
     return out;
 }
 
+QList<InstanceGame::Component> InstanceGame::partsOf(PackProfile* profile)
+{
+    QList<Component> out;
+    for (int row = 0; row < profile->rowCount(); row++) {
+        if (const ComponentPtr component = profile->getComponent(static_cast<size_t>(row)))
+            out.append({ component->getID(), component->getVersion() });
+    }
+    return out;
+}
+
+QString InstanceGame::putIn(PackProfile* profile, const Plan& plan)
+{
+    for (const Component& component : plan.set) {
+        const ComponentPtr there = profile->getComponent(component.uid);
+        if (there && there->isCustom())
+            return there->getName();
+    }
+    for (const QString& uid : plan.remove) {
+        if (!profile->remove(uid))
+            qWarning() << "Could not take" << uid << "out of the component list";
+    }
+    for (const Component& component : plan.set) {
+        profile->setComponentVersion(component.uid, component.version, component.uid == kGame);
+        if (const ComponentPtr there = profile->getComponent(component.uid); there && !there->isEnabled())
+            there->setEnabled(true);
+    }
+    profile->saveNow();
+    return {};
+}
+
 QVariantList InstanceGame::loaderBuilds(const QString& loader, const QString& mcVersion) const
 {
     QVariantList out;
@@ -145,26 +175,17 @@ void InstanceGame::change(const QString& mcVersion, const QString& loader, const
         say(QStringLiteral("error"), tr("The instance's mmc-pack.json cannot be read"), tr("Fix or replace the file before changing the version."));
         return;
     }
-    QList<Component> now;
-    for (int row = 0; row < profile->rowCount(); row++) {
-        if (const ComponentPtr component = profile->getComponent(static_cast<size_t>(row)))
-            now.append({ component->getID(), component->getVersion() });
-    }
-    const Plan steps = plan(now, mcVersion, loaderUid, loaderVersion);
+    const Plan steps = plan(partsOf(profile), mcVersion, loaderUid, loaderVersion);
     if (steps.nothing()) {
         emit finished(true);
         return;
     }
 
-    // A component whose description was edited by hand keeps its version whatever is asked of it.
-    for (const Component& component : steps.set) {
-        const ComponentPtr there = profile->getComponent(component.uid);
-        if (there && there->isCustom()) {
-            say(QStringLiteral("warning"), tr("%1 is customized").arg(there->getName()),
-                tr("Its version cannot change while its description is edited by hand. Revert it in the component list under Settings first."));
-            emit finished(false);
-            return;
-        }
+    if (const QString edited = putIn(profile, steps); !edited.isEmpty()) {
+        say(QStringLiteral("warning"), tr("%1 is customized").arg(edited),
+            tr("Its version cannot change while its description is edited by hand. Revert it in the component list under Settings first."));
+        emit finished(false);
+        return;
     }
     if (std::any_of(steps.set.begin(), steps.set.end(), [](const Component& component) { return component.uid == kGame; })) {
         // The same two steps the classic page takes: the Java picked for the old version may
@@ -178,17 +199,6 @@ void InstanceGame::change(const QString& mcVersion, const QString& loader, const
         if (settings->get("UseLatestMinecraftVersion").toBool())
             settings->set("UseLatestMinecraftVersion", false);
     }
-
-    for (const QString& uid : steps.remove) {
-        if (!profile->remove(uid))
-            qWarning() << "Could not take" << uid << "out of" << inst->id();
-    }
-    for (const Component& component : steps.set) {
-        profile->setComponentVersion(component.uid, component.version, component.uid == kGame);
-        if (const ComponentPtr there = profile->getComponent(component.uid); there && !there->isEnabled())
-            there->setEnabled(true);
-    }
-    profile->saveNow();
 
     const QString what = loaderUid.isEmpty() ? tr("Minecraft %1").arg(mcVersion) : tr("Minecraft %1 with %2 %3").arg(mcVersion, loader, loaderVersion);
     m_busy = true;

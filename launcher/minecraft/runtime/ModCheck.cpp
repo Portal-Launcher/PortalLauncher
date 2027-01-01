@@ -25,6 +25,7 @@ namespace Runtime {
 namespace {
 
 const QString kFabric = QStringLiteral("fabric.mod.json");
+const QString kQuilt = QStringLiteral("quilt.mod.json");
 const QString kForge = QStringLiteral("META-INF/mods.toml");
 const QString kNeoForge = QStringLiteral("META-INF/neoforge.mods.toml");
 const QString kJarJar = QStringLiteral("META-INF/jarjar/metadata.json");
@@ -42,14 +43,37 @@ const QSet<QString>& alwaysThere()
     return ids;
 }
 
+Side sideNamed(const QString& environment)
+{
+    if (environment == QLatin1String("client"))
+        return Side::Players;
+    if (environment == QLatin1String("server") || environment == QLatin1String("dedicated_server"))
+        return Side::Server;
+    return environment == QLatin1String("*") ? Side::Both : Side::Unknown;
+}
+
+/** Quilt has it with the game, and as a list of one or more as well. */
+Side quiltSide(const QByteArray& contents)
+{
+    const QJsonValue said = lenientObject(contents).value(QLatin1String("minecraft")).toObject().value(QLatin1String("environment"));
+    if (!said.isArray())
+        return sideNamed(said.toString());
+    QSet<Side> all;
+    for (const QJsonValue& one : said.toArray())
+        all.insert(sideNamed(one.toString()));
+    all.remove(Side::Unknown);
+    return all.isEmpty() ? Side::Unknown : all.size() == 1 ? *all.cbegin() : Side::Both;
+}
+
 /** Nothing when it cannot be read: which mod it is, and what it stands in for, is then not known. */
-std::optional<QList<ModSays>> fabricMods(const QByteArray& contents, QStringList* jars)
+std::optional<QList<ModSays>> fabricMods(const QByteArray& contents, QStringList* jars, Side* side)
 {
     const QJsonObject root = lenientObject(contents);
     if (root.value(QLatin1String("id")).toString().isEmpty())
         return std::nullopt;
     for (const QJsonValue& jar : root.value(QLatin1String("jars")).toArray())
         jars->append(jar.toObject().value(QLatin1String("file")).toString());
+    *side = sideNamed(root.value(QLatin1String("environment")).toString());
     ModSays mod;
     mod.id = root.value(QLatin1String("id")).toString();
     // One for servers only does nothing here, so it neither helps nor stops anything.
@@ -74,7 +98,7 @@ std::optional<QList<ModSays>> fabricMods(const QByteArray& contents, QStringList
     return QList<ModSays>{ mod };
 }
 
-std::optional<QList<ModSays>> tomlMods(const QByteArray& contents)
+std::optional<QList<ModSays>> tomlMods(const QByteArray& contents, Side* side)
 {
     toml::table root;
 #if TOML_EXCEPTIONS
@@ -98,6 +122,7 @@ std::optional<QList<ModSays>> tomlMods(const QByteArray& contents)
     const toml::array* mods = root["mods"].as_array();
     if (!mods)
         return out;  // a library: it is loaded and is nobody's mod
+    QSet<Side> sides;
     for (const auto& item : *mods) {
         const toml::table* table = item.as_table();
         if (!table)
@@ -110,6 +135,9 @@ std::optional<QList<ModSays>> tomlMods(const QByteArray& contents)
             continue;
         const QString shown = text(*table, "displayTest").toUpper();
         mod.clientOnly = (sideOnly && sideOnly->get()) || shown == QLatin1String("IGNORE_ALL_VERSION") || shown == QLatin1String("NONE");
+        // What it says of the game and the loader is where it wants to be at all. BOTH is how the file comes from the template,
+        // and plenty that only draw leave it there, so that one says nothing.
+        QSet<QString> wants;
         const toml::table* all = root["dependencies"].as_table();
         const toml::array* list = all ? (*all)[mod.id.toStdString()].as_array() : nullptr;
         for (qsizetype i = 0; list && i < static_cast<qsizetype>(list->size()); ++i) {
@@ -118,6 +146,8 @@ std::optional<QList<ModSays>> tomlMods(const QByteArray& contents)
                 continue;
             const QString id = text(*dependency, "modId");
             const QString type = text(*dependency, "type").toLower();
+            if (id == QLatin1String("minecraft") || id == QLatin1String("forge") || id == QLatin1String("neoforge"))
+                wants.insert(text(*dependency, "side").toUpper());
             const auto* mandatory = (*dependency)["mandatory"].as_boolean();
             // NeoForge takes one without a word as required; Forge wants it said. Said is what counts as clear.
             const bool required = type == QLatin1String("required") || (type.isEmpty() && mandatory && mandatory->get());
@@ -135,7 +165,13 @@ std::optional<QList<ModSays>> tomlMods(const QByteArray& contents)
                 mod.breaks.append(need);
         }
         out.append(mod);
+        // IGNORE_ALL_VERSION is on things that only draw, and on things that only a server does, so it takes a second word.
+        const bool players = (sideOnly && sideOnly->get()) || wants == QSet<QString>{ QStringLiteral("CLIENT") };
+        const bool server = shown == QLatin1String("IGNORE_SERVER_VERSION") || wants == QSet<QString>{ QStringLiteral("SERVER") };
+        sides.insert(players == server ? Side::Unknown : players ? Side::Players : Side::Server);
     }
+    // Several mods in one jar go in together, so it is for one side only when all of them are.
+    *side = sides.size() == 1 ? *sides.cbegin() : sides.contains(Side::Unknown) || sides.isEmpty() ? Side::Unknown : Side::Both;
     return out;
 }
 
@@ -161,9 +197,13 @@ JarSays readDeep(const RangeReader& read, qint64 size, int depth)
     QStringList jars;
     for (auto it = files->cbegin(); it != files->cend(); ++it) {
         if (it.key() == kFabric || it.key() == kForge || it.key() == kNeoForge) {
-            const auto mods = it.key() == kFabric ? fabricMods(it.value(), &jars) : tomlMods(it.value());
+            Side side = Side::Unknown;
+            const auto mods = it.key() == kFabric ? fabricMods(it.value(), &jars, &side) : tomlMods(it.value(), &side);
+            out.sides.insert(it.key(), side);
             out.complete = out.complete && mods.has_value();
             out.mods.insert(it.key(), mods.value_or(QList<ModSays>()));
+        } else if (it.key() == kQuilt) {
+            out.sides.insert(it.key(), quiltSide(it.value()));
         } else if (it.key() == kJarJar) {
             const QJsonDocument packing = QJsonDocument::fromJson(it.value());
             out.complete = out.complete && packing.isObject();
@@ -224,6 +264,25 @@ bool allows(bool maven, const QStringList& ranges, const QString& version)
             return range.contains(QLatin1Char('-')) || range.contains(QLatin1Char('+')) || mavenRangeAllows(range, plain);
         return fabricRangeAllows(range, plain);
     });
+}
+
+Side sideOf(const JarSays& jar, const QString& loader)
+{
+    QStringList files;
+    if (loader == QLatin1String("quilt"))
+        files = { kQuilt, kFabric };
+    else if (loader == QLatin1String("fabric"))
+        files = { kFabric };
+    else if (loader == QLatin1String("neoforge"))
+        files = { kNeoForge, kForge };
+    else if (loader == QLatin1String("forge"))
+        files = { kForge };
+    for (const QString& file : std::as_const(files)) {
+        if (jar.sides.contains(file))
+            return jar.sides.value(file);
+    }
+    // For another loader, and run through a bridge: the one thing it says still holds.
+    return jar.sides.size() == 1 ? jar.sides.first() : Side::Unknown;
 }
 
 JarSays readJar(const RangeReader& read, qint64 size)

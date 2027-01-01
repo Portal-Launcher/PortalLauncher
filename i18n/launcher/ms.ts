@@ -6489,6 +6489,14 @@ Anda pasti?</numerusform>
         <source>Repository not found</source>
         <translation>Repositori tidak ditemui</translation>
     </message>
+    <message>
+        <source>Items</source>
+        <translation>Item</translation>
+    </message>
+    <message>
+        <source>From %1 for Minecraft %2</source>
+        <translation>Daripada %1 untuk Minecraft %2</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -10648,6 +10656,44 @@ Lancarkan juga? Permainan dan sistem anda mungkin menjadi perlahan.</translation
     <message>
         <source>Choose where to save</source>
         <translation>Pilih tempat untuk menyimpan</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 dan %2 lagi</translation>
+    </message>
+    <message>
+        <source>For a server: leave out what only players need</source>
+        <translation>Untuk pelayan: tinggalkan yang hanya diperlukan pemain</translation>
+    </message>
+    <message>
+        <source>Mods that only players need are marked, so a server that installs this pack skips them.</source>
+        <translation>Mod yang hanya diperlukan pemain ditanda, jadi pelayan yang memasang pek ini melangkaunya.</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>Membaca mod</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods stay out: %1.</source>
+        <translation>
+            <numerusform>%Ln mod ditinggalkan: %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod says that only players need it.</source>
+        <translation>Tiada mod yang menyatakan ia hanya diperlukan pemain.</translation>
+    </message>
+    <message>
+        <source>Resource packs and shaders stay out too.</source>
+        <translation>Pek sumber dan shader juga ditinggalkan.</translation>
+    </message>
+    <message>
+        <source>Not certain, so they stay in: %1. If the server doesn&apos;t start, try it without them.</source>
+        <translation>Tidak pasti, jadi kekal: %1. Jika pelayan tidak bermula, cuba tanpanya.</translation>
+    </message>
+    <message>
+        <source>The other mods and the configs are included. Logs, crash reports and caches aren&apos;t.</source>
+        <translation>Mod lain dan konfigurasi disertakan. Log, laporan ranap dan cache tidak.</translation>
     </message>
 </context>
 <context>
@@ -20755,6 +20801,40 @@ Ada kemas kini pack: %1</translation>
         <source>Show more</source>
         <translation>Tunjukkan lagi</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off since the move to Minecraft %1</source>
+        <translation>
+            <numerusform>%Ln mod dimatikan sejak berpindah ke Minecraft %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Moved from Minecraft %1 to %2</source>
+        <translation>Dipindahkan dari Minecraft %1 ke %2</translation>
+    </message>
+    <message>
+        <source>If something doesn&apos;t work, you can go back. World backups are in the Worlds tab.</source>
+        <translation>Jika ada yang tidak berfungsi, anda boleh kembali. Sandaran dunia ada dalam tab Dunia.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more. They had no version for it yet.</source>
+        <translation>%1 dan %2 lagi. Belum ada versi untuknya.</translation>
+    </message>
+    <message>
+        <source>%1. They had no version for it yet.</source>
+        <translation>%1. Belum ada versi untuknya.</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>Cari semula</translation>
+    </message>
+    <message>
+        <source>Go back to %1</source>
+        <translation>Kembali kepada %1</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Sembunyikan</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20901,6 +20981,18 @@ Ada kemas kini pack: %1</translation>
     <message>
         <source>Recipes</source>
         <translation>Resipi</translation>
+    </message>
+    <message>
+        <source>Go back to Minecraft %1?</source>
+        <translation>Kembali ke Minecraft %1?</translation>
+    </message>
+    <message>
+        <source>The mods and settings from before the change come back. Worlds you have opened in %1 can&apos;t be opened in %2 any more. Their backups from before the change are in the Worlds tab.</source>
+        <translation>Mod dan tetapan sebelum perubahan akan kembali. Dunia yang anda buka dalam %1 tidak boleh dibuka dalam %2 lagi. Sandarannya dari sebelum perubahan ada dalam tab Dunia.</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>Kembali</translation>
     </message>
 </context>
 <context>
@@ -22382,6 +22474,28 @@ Ada kemas kini pack: %1</translation>
     <message>
         <source>Restart the game</source>
         <translation>Mulakan semula permainan</translation>
+    </message>
+    <message>
+        <source>Before either changes, you see which mods have a version for it and what happens to your worlds.</source>
+        <translation>Sebelum mana-mana berubah, anda lihat mod mana yang ada versi dan apa yang berlaku pada dunia anda.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods wait for a version for Minecraft %1</source>
+        <translation>
+            <numerusform>%Ln mod menunggu versi untuk Minecraft %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They were switched off when the version changed: %1</source>
+        <translation>Ia dimatikan apabila versi berubah: %1</translation>
+    </message>
+    <message>
+        <source> and %1 more</source>
+        <translation> dan %1 lagi</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>Cari semula</translation>
     </message>
 </context>
 <context>
@@ -69031,6 +69145,789 @@ Sediakan akaun anda mengikut %1.</translation>
     <message>
         <source>Any of these fits</source>
         <translation>Mana-mana satu boleh</translation>
+    </message>
+    <message>
+        <source>Looking into a mod</source>
+        <translation>Melihat ke dalam mod</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceMoveDialog</name>
+    <message>
+        <source>There is no connection to Modrinth and CurseForge, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>Tiada sambungan ke Modrinth dan CurseForge, jadi Portal tidak tahu mod mana yang ada versi.</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>Laman mod meminta kita berhenti sebentar. Cuba lagi dalam beberapa minit.</translation>
+    </message>
+    <message>
+        <source>The mod sites don&apos;t answer right now, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>Laman mod tidak menjawab sekarang, jadi Portal tidak tahu mod mana yang ada versi.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to download yourself</source>
+        <translation>
+            <numerusform>%Ln perlu dimuat turun sendiri</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The author only allows downloads from the page. Get the file there, then press Check downloads. Without it the mod is switched off.</source>
+        <translation>Pengarang hanya membenarkan muat turun dari halamannya. Dapatkan fail di sana, kemudian tekan Semak muat turun. Tanpanya mod dimatikan.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: they don&apos;t work with the others</source>
+        <translation>
+            <numerusform>%Ln dimatikan: tidak serasi dengan yang lain</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: a mod they need has no version yet</source>
+        <translation>
+            <numerusform>%Ln dimatikan: mod yang diperlukan belum ada versi</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: no version yet</source>
+        <translation>
+            <numerusform>%Ln dimatikan: belum ada versi</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files stay in the instance. Portal can look for them again later.</source>
+        <translation>Fail kekal dalam instance. Portal boleh mencarinya lagi nanti.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln not certain</source>
+        <translation>
+            <numerusform>%Ln tidak pasti</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge knows these files. They stay switched on. If the game doesn&apos;t start, try without them first.</source>
+        <translation>Modrinth dan CurseForge tidak mengenali fail ini. Ia kekal hidup. Jika permainan tidak bermula, cuba tanpanya dahulu.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln come along</source>
+        <translation>
+            <numerusform>%Ln ditambah</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The new versions need them.</source>
+        <translation>Versi baharu memerlukannya.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln get a new version</source>
+        <translation>
+            <numerusform>%Ln mendapat versi baharu</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln were off already and have no version</source>
+        <translation>
+            <numerusform>%Ln sudah dimatikan dan tiada versi</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln already fit</source>
+        <translation>
+            <numerusform>%Ln sudah sesuai</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln packs stay as they are</source>
+        <translation>
+            <numerusform>%Ln pek kekal seperti sedia ada</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>There is no version of them marked for this Minecraft. Many still work. The game warns about the ones it doubts.</source>
+        <translation>Tiada versinya yang ditanda untuk Minecraft ini. Banyak yang masih berfungsi. Permainan memberi amaran tentang yang diragui.</translation>
+    </message>
+    <message>
+        <source>Making the copy for %1</source>
+        <translation>Membuat salinan untuk %1</translation>
+    </message>
+    <message>
+        <source>Changing to %1</source>
+        <translation>Menukar kepada %1</translation>
+    </message>
+    <message>
+        <source>Ready on Minecraft %1</source>
+        <translation>Sedia di Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Dihentikan</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>Tidak berjaya</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1 ke Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1 hingga %2</translation>
+    </message>
+    <message>
+        <source>Minecraft version and loader</source>
+        <translation>Versi Minecraft dan loader</translation>
+    </message>
+    <message>
+        <source>%1 with %2</source>
+        <translation>%1 dengan %2</translation>
+    </message>
+    <message>
+        <source>%1 is on %2. Nothing changes before you have seen what happens to its mods and worlds.</source>
+        <translation>%1 berada di %2. Tiada yang berubah sebelum anda lihat apa yang berlaku pada mod dan dunianya.</translation>
+    </message>
+    <message>
+        <source>%1 is on %2.</source>
+        <translation>%1 berada di %2.</translation>
+    </message>
+    <message>
+        <source>Mod loader</source>
+        <translation>Mod loader</translation>
+    </message>
+    <message>
+        <source>No loader</source>
+        <translation>Tiada pemuat</translation>
+    </message>
+    <message>
+        <source>Without %1 the game loads no mods.</source>
+        <translation>Tanpa %1 permainan tidak memuatkan mod.</translation>
+    </message>
+    <message>
+        <source>Mods made for %1 need a version for %2. Portal looks for one of each.</source>
+        <translation>Mod untuk %1 memerlukan versi untuk %2. Portal mencari satu untuk setiap mod.</translation>
+    </message>
+    <message>
+        <source>Minecraft version</source>
+        <translation>Versi Minecraft</translation>
+    </message>
+    <message>
+        <source>Find a version</source>
+        <translation>Cari versi</translation>
+    </message>
+    <message>
+        <source>%1 (now)</source>
+        <translation>%1 (kini)</translation>
+    </message>
+    <message>
+        <source>%1 (snapshot)</source>
+        <translation>%1 (snapshot)</translation>
+    </message>
+    <message>
+        <source>%1 (old)</source>
+        <translation>%1 (lama)</translation>
+    </message>
+    <message>
+        <source>%1 version</source>
+        <translation>Versi %1</translation>
+    </message>
+    <message>
+        <source>%1 (recommended)</source>
+        <translation>%1 (disyorkan)</translation>
+    </message>
+    <message>
+        <source>Loader version</source>
+        <translation>Versi loader</translation>
+    </message>
+    <message>
+        <source>Snapshots and old versions</source>
+        <translation>Snapshot dan versi lama</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>Membaca mod</translation>
+    </message>
+    <message numerus="yes">
+        <source>How many of its %Ln mods are ready for each version</source>
+        <translation>
+            <numerusform>Berapa daripada %Ln modnya sedia untuk setiap versi</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Loading versions</source>
+        <translation>Memuatkan versi</translation>
+    </message>
+    <message>
+        <source>Could not load versions</source>
+        <translation>Versi tidak dapat dimuatkan</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
+    </message>
+    <message>
+        <source>Minecraft %1, %2 of %3 mods ready</source>
+        <translation>Minecraft %1, %2 daripada %3 mod sedia</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 daripada %2</translation>
+    </message>
+    <message>
+        <source>Most mods</source>
+        <translation>Paling banyak mod</translation>
+    </message>
+    <message>
+        <source>Older</source>
+        <translation>Lebih lama</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are on neither site and are not counted.</source>
+        <translation>
+            <numerusform>%Ln mod tiada di kedua-dua laman dan tidak dikira.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Looking for a version of each mod</source>
+        <translation>Mencari versi untuk setiap mod</translation>
+    </message>
+    <message numerus="yes">
+        <source>All %Ln mods work on it</source>
+        <translation>
+            <numerusform>Semua %Ln mod berfungsi dengannya</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 of %2 mods stay switched on</source>
+        <translation>%1 daripada %2 mod kekal hidup</translation>
+    </message>
+    <message>
+        <source>%1 to download.</source>
+        <translation>%1 untuk dimuat turun.</translation>
+    </message>
+    <message>
+        <source>It runs on %1 %2.</source>
+        <translation>Ia berjalan dengan %1 %2.</translation>
+    </message>
+    <message>
+        <source>This instance follows a pack, and the pack sets its versions. The copy is on its own: it no longer gets updates of the pack.</source>
+        <translation>Instance ini mengikut pek, dan pek menetapkan versinya. Salinan itu berdiri sendiri: ia tidak lagi menerima kemas kini pek.</translation>
+    </message>
+    <message>
+        <source>This instance follows a friend&apos;s shared pack. The copy is on its own and no longer gets their updates.</source>
+        <translation>Instance ini mengikut pek kongsi rakan. Salinan itu berdiri sendiri dan tidak lagi menerima kemas kininya.</translation>
+    </message>
+    <message>
+        <source>Make a copy</source>
+        <translation>Buat salinan</translation>
+    </message>
+    <message>
+        <source>Change this instance</source>
+        <translation>Ubah instance ini</translation>
+    </message>
+    <message>
+        <source>This instance itself changes. Its worlds are backed up, and the old mods are kept so that you can go back.</source>
+        <translation>Instance ini sendiri berubah. Dunianya disandarkan dan mod lama disimpan supaya anda boleh kembali.</translation>
+    </message>
+    <message>
+        <source>This instance stays as it is, and you can keep playing it.</source>
+        <translation>Instance ini kekal, dan anda boleh terus memainkannya.</translation>
+    </message>
+    <message>
+        <source>Name of the copy</source>
+        <translation>Nama salinan</translation>
+    </message>
+    <message>
+        <source>Worlds</source>
+        <translation>Dunia</translation>
+    </message>
+    <message>
+        <source>Each world gets a backup first. Once the newer Minecraft has opened a world, the older one can&apos;t open it any more.</source>
+        <translation>Setiap dunia disandarkan dahulu. Setelah Minecraft yang lebih baharu membuka dunia, yang lama tidak boleh membukanya lagi.</translation>
+    </message>
+    <message>
+        <source>The copy gets worlds of its own. Yours stay in this instance and keep working here.</source>
+        <translation>Salinan mendapat dunianya sendiri. Dunia anda kekal dalam instance ini dan terus berfungsi di sini.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln worlds were played in a newer Minecraft than %1, which can&apos;t open them. They stay here and don&apos;t come along: %2.</source>
+        <translation>
+            <numerusform>%Ln dunia dimainkan dalam Minecraft yang lebih baharu daripada %1, yang tidak boleh membukanya. Ia kekal di sini: %2.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln worlds too</source>
+        <translation>
+            <numerusform>Salin %Ln dunia juga</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reading what the worlds have from the mods that are switched off, %1%</source>
+        <translation>Membaca apa yang ada dalam dunia daripada mod yang dimatikan, %1%</translation>
+    </message>
+    <message>
+        <source>Parts of the worlds could not be read, so Portal can&apos;t say what they have from the mods that are switched off.</source>
+        <translation>Sebahagian dunia tidak dapat dibaca, jadi Portal tidak tahu apa yang ada daripada mod yang dimatikan.</translation>
+    </message>
+    <message>
+        <source>The worlds have nothing in them from the mods that are switched off.</source>
+        <translation>Dunia tiada apa-apa daripada mod yang dimatikan.</translation>
+    </message>
+    <message>
+        <source>%1 loses what these mods put in it:</source>
+        <translation>%1 kehilangan apa yang diletakkan oleh mod ini:</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>%1 (switched off now)</source>
+        <translation>%1 (dimatikan kini)</translation>
+    </message>
+    <message>
+        <source>Open page</source>
+        <translation>Buka halaman</translation>
+    </message>
+    <message>
+        <source>Open the page of %1</source>
+        <translation>Buka halaman %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>Tunjukkan %Ln lagi</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Check downloads</source>
+        <translation>Semak muat turun</translation>
+    </message>
+    <message>
+        <source>Getting ready</source>
+        <translation>Menyediakan permainan</translation>
+    </message>
+    <message>
+        <source>You can close this window. It goes on, and the activity list shows how far it is.</source>
+        <translation>Anda boleh menutup tetingkap ini. Ia diteruskan, dan senarai aktiviti menunjukkan kemajuannya.</translation>
+    </message>
+    <message>
+        <source>No copy was made, and this instance is as it was.</source>
+        <translation>Tiada salinan dibuat, dan instance ini seperti sebelumnya.</translation>
+    </message>
+    <message>
+        <source>This instance is as it was.</source>
+        <translation>Instance ini seperti sebelumnya.</translation>
+    </message>
+    <message>
+        <source>The copy is in your library. Start it once before you throw anything away here.</source>
+        <translation>Salinan ada dalam pustaka anda. Mulakan sekali sebelum membuang apa-apa di sini.</translation>
+    </message>
+    <message>
+        <source>Start it once to see that everything works. You can go back from the Overview tab.</source>
+        <translation>Mulakan sekali untuk memastikan semuanya berfungsi. Anda boleh kembali dari tab Gambaran keseluruhan.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off</source>
+        <translation>
+            <numerusform>%Ln mod dimatikan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The Overview tab of the instance can look for them again later.</source>
+        <translation>Tab Gambaran keseluruhan instance boleh mencarinya lagi nanti.</translation>
+    </message>
+    <message>
+        <source>Checking that the new versions work together</source>
+        <translation>Menyemak sama ada versi baharu berfungsi bersama</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version can&apos;t change while Minecraft is open.</source>
+        <translation>Tutup permainan dahulu. Versi tidak boleh ditukar semasa Minecraft dibuka.</translation>
+    </message>
+    <message>
+        <source>Other version</source>
+        <translation>Versi lain</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Hentikan</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Batal</translation>
+    </message>
+    <message>
+        <source>See what happens</source>
+        <translation>Lihat apa yang berlaku</translation>
+    </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>Tukar kepada %1</translation>
+    </message>
+    <message>
+        <source>Install %1</source>
+        <translation>Pasang %1</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Gunakan</translation>
+    </message>
+    <message>
+        <source>Make the copy</source>
+        <translation>Buat salinan</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Tutup</translation>
+    </message>
+    <message>
+        <source>Open the copy</source>
+        <translation>Buka salinan</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveBack</name>
+    <message>
+        <source>A mod could not be taken out again: another program has it open. Close it, then try again.</source>
+        <translation>Satu mod tidak dapat dikeluarkan semula: program lain membukanya. Tutup program itu, kemudian cuba lagi.</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveCopy</name>
+    <message>
+        <source>Checking that there is room</source>
+        <translation>Menyemak ruang yang ada</translation>
+    </message>
+    <message>
+        <source>The folder %1 is a link to somewhere else, and what is in it could not be copied.</source>
+        <translation>Folder %1 ialah pautan ke tempat lain, dan kandungannya tidak dapat disalin.</translation>
+    </message>
+    <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>Portal tidak dapat menulis ke instance baharu. Pastikan cakera masih ada ruang, kemudian cuba lagi.</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveHere</name>
+    <message>
+        <source>Nothing can be written beside the instance. Check that the drive has room, then try again.</source>
+        <translation>Tiada apa boleh ditulis di sebelah instance. Pastikan pemacu ada ruang, kemudian cuba lagi.</translation>
+    </message>
+    <message>
+        <source>Backing up the worlds</source>
+        <translation>Menyandarkan dunia</translation>
+    </message>
+    <message>
+        <source>%1 could not be backed up, so nothing was changed. %2</source>
+        <translation>%1 tidak dapat disandarkan, jadi tiada yang diubah. %2</translation>
+    </message>
+    <message>
+        <source>Minecraft %1 to %2</source>
+        <translation>Minecraft %1 ke %2</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveLook</name>
+    <message>
+        <source>It does not start beside %1.</source>
+        <translation>Ia tidak bermula bersama %1.</translation>
+    </message>
+    <message>
+        <source>It needs %1 %2.</source>
+        <translation>Ia memerlukan %1 %2.</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::Remake</name>
+    <message>
+        <source>This needs %1, and the drive has %2 left. Free some space, then try again. Nothing was changed.</source>
+        <translation>Ini memerlukan %1, dan pemacu tinggal %2. Kosongkan ruang, kemudian cuba lagi. Tiada yang diubah.</translation>
+    </message>
+    <message>
+        <source>Only you can download it, from its own page.</source>
+        <translation>Hanya anda boleh memuat turunnya, dari halamannya sendiri.</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>Ia memerlukan mod yang belum ada versi untuk ini.</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>Ia memerlukan %1, yang belum ada versi untuk ini.</translation>
+    </message>
+    <message>
+        <source>Setting it to Minecraft %1</source>
+        <translation>Menetapkan kepada Minecraft %1</translation>
+    </message>
+    <message>
+        <source>What the instance is made of (mmc-pack.json) cannot be read.</source>
+        <translation>Butiran komponen instance (mmc-pack.json) tidak dapat dibaca.</translation>
+    </message>
+    <message>
+        <source>%1 is edited by hand in this instance, so its version cannot change. Revert it in the component list under Settings first.</source>
+        <translation>%1 disunting secara manual dalam instance ini, jadi versinya tidak boleh ditukar. Kembalikannya dahulu dalam senarai komponen di Tetapan.</translation>
+    </message>
+    <message>
+        <source>The details of Minecraft %1 could not be fetched. Check your connection, then try again. Nothing was changed.</source>
+        <translation>Butiran Minecraft %1 tidak dapat diambil. Semak sambungan anda, kemudian cuba lagi. Tiada yang diubah.</translation>
+    </message>
+    <message>
+        <source>Downloading the new versions</source>
+        <translation>Memuat turun versi baharu</translation>
+    </message>
+    <message>
+        <source>%1 is needed by another mod and its site does not hand it out. Nothing was changed.</source>
+        <translation>%1 diperlukan oleh mod lain dan lamannya tidak memberikannya. Tiada yang diubah.</translation>
+    </message>
+    <message>
+        <source>%1 could not be switched off: another program has it open. Nothing was changed.</source>
+        <translation>%1 tidak dapat dimatikan: program lain membukanya. Tiada yang diubah.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceMove</name>
+    <message>
+        <source>Nothing new in your downloads</source>
+        <translation>Tiada yang baharu dalam muat turun anda</translation>
+    </message>
+    <message>
+        <source>Get the file from its page first. Portal looks in the downloads folder that is set in Settings.</source>
+        <translation>Dapatkan fail dari halamannya dahulu. Portal mencari dalam folder muat turun yang ditetapkan dalam Tetapan.</translation>
+    </message>
+    <message>
+        <source>There is a version, and its author only lets you download it from the page itself.</source>
+        <translation>Ada versi, tetapi pengarangnya hanya membenarkan muat turun dari halaman itu sendiri.</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>Ia memerlukan mod yang belum ada versi untuk ini.</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>Ia memerlukan %1, yang belum ada versi untuk ini.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Needed by %1 and %Ln more</source>
+        <translation>
+            <numerusform>Diperlukan oleh %1 dan %Ln lagi</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Needed by %1</source>
+        <translation>Diperlukan oleh %1</translation>
+    </message>
+    <message>
+        <source>Nothing was changed</source>
+        <translation>Tiada apa-apa yang diubah</translation>
+    </message>
+    <message>
+        <source>Portal could not look</source>
+        <translation>Portal tidak dapat mencari</translation>
+    </message>
+    <message>
+        <source>There is no connection to the mod sites.</source>
+        <translation>Tiada sambungan ke laman mod.</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>Laman mod meminta kita berhenti sebentar. Cuba lagi dalam beberapa minit.</translation>
+    </message>
+    <message>
+        <source>The mod sites do not answer right now.</source>
+        <translation>Laman mod tidak menjawab buat masa ini.</translation>
+    </message>
+    <message>
+        <source>Nothing new yet</source>
+        <translation>Belum ada yang baharu</translation>
+    </message>
+    <message>
+        <source>None of the mods that are waiting has a version for Minecraft %1.</source>
+        <translation>Tiada mod yang menunggu mempunyai versi untuk Minecraft %1.</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::MoveJobs</name>
+    <message>
+        <source>The instance is no longer there.</source>
+        <translation>Instance itu sudah tiada.</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version cannot change while Minecraft is open.</source>
+        <translation>Tutup permainan dahulu. Versi tidak boleh ditukar semasa Minecraft dibuka.</translation>
+    </message>
+    <message>
+        <source>Making %1</source>
+        <translation>Membuat %1</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1 ke Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 back to Minecraft %2</source>
+        <translation>%1 kembali ke Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 is on Minecraft %2 again</source>
+        <translation>%1 kembali di Minecraft %2</translation>
+    </message>
+    <message>
+        <source>Its mods are the ones from before.</source>
+        <translation>Modnya ialah yang dahulu.</translation>
+    </message>
+    <message>
+        <source>The mods %1 was waiting for</source>
+        <translation>Mod yang ditunggu oleh %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are back on</source>
+        <translation>
+            <numerusform>%Ln mod dihidupkan semula</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln still have no version for this.</source>
+        <translation>
+            <numerusform>%Ln masih belum ada versi untuk ini.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RecipeBrowser</name>
+    <message>
+        <source>Looking inside</source>
+        <translation>Melihat ke dalam</translation>
+    </message>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>Membaca resipi</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%1 daripada %2 fail</translation>
+    </message>
+    <message>
+        <source>Can&apos;t look inside</source>
+        <translation>Tidak dapat melihat ke dalam</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>Tiada resipi untuk dicari</translation>
+    </message>
+    <message>
+        <source>No items</source>
+        <translation>Tiada item</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>Belum ada resipi</translation>
+    </message>
+    <message>
+        <source>The file could not be read from its site. It can still be installed.</source>
+        <translation>Fail tidak dapat dibaca dari lamannya. Ia masih boleh dipasang.</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>Resipi boleh dicari mulai Minecraft 1.13. Versi lama menyimpannya dengan cara lain.</translation>
+    </message>
+    <message>
+        <source>This version adds no items and no recipes.</source>
+        <translation>Versi ini tidak menambah item atau resipi.</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>Fail permainan belum ada di PC ini. Ia dimuat turun apabila anda memainkan instance ini buat kali pertama.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Cuba lagi</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>Cari item</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>Semua item</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>Item</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>Tiada item ditemui</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>Cuba perkataan lain. &quot;@create&quot; menunjukkan apa yang ada dalam satu mod.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln resipi</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>%Ln lagi tidak dapat ditunjukkan</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>Sesetengah mod menulis resipi dengan caranya sendiri yang Portal tidak dapat baca.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own items have no pictures here until you have played once.</source>
+        <translation>Item Minecraft sendiri tiada gambar di sini sehingga anda bermain sekali.</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>Instance ini mempunyai %1. Skripnya boleh mengubah resipi dalam permainan, yang tidak ditunjukkan di sini.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>Resipi Minecraft sendiri tiada sehingga anda memainkan instance ini buat kali pertama.</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>Pilih item</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, before you install anything.</source>
+        <translation>Lihat cara ia dibuat dan kegunaannya sebelum memasang apa-apa.</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>Lihat cara ia dibuat dan kegunaannya, tanpa memulakan permainan.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Kembali</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>Cara dibuat</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>Digunakan dalam</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>Tidak digunakan dalam mana-mana resipi</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>Tiada resipi menghasilkan ini</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>Ia mungkin ditemui di dunia, dijatuhkan oleh makhluk atau ditukar.</translation>
     </message>
 </context>
 </TS>

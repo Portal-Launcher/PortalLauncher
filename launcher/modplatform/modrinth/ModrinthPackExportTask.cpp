@@ -32,6 +32,7 @@
 #include "MMCZip.h"
 #include "archive/ExportToZipTask.h"
 #include "minecraft/InstanceReady.h"
+#include "minecraft/RuntimeLaunch.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "modplatform/ModIndex.h"
@@ -145,6 +146,7 @@ void ModrinthPackExportTask::collectHashes()
     struct Summed {
         QString sha1, sha512;
         qint64 size = -1;
+        Runtime::Side side = Runtime::Side::Unknown;
     };
     QList<Wanted> wanted;
     for (const QFileInfo& file : files) {
@@ -174,14 +176,17 @@ void ModrinthPackExportTask::collectHashes()
             if (const auto at = known.constFind(keyOf(QFileInfo(wanted.at(i).path))); at != known.constEnd()) {
                 // resolved from what the launcher already knows; no need to ask
                 resolvedFiles[relative] = ResolvedFile{ sum.sha1, sum.sha512, at->url, sum.size, at->side };
+                m_sides.insert(relative, sum.side);
                 continue;
             }
+            m_sides.insert(relative, sum.side);
             pendingHashes[relative] = sum.sha512;
         }
         setAbortable(true);
         makeApiRequest();
     });
-    summing->setFuture(QtConcurrent::run([wanted] {
+    const QString loader = Runtime::loaderId(RuntimeLaunch::loaderOf(instance));
+    summing->setFuture(QtConcurrent::run([wanted, loader] {
         QList<Summed> out;
         out.reserve(wanted.size());
         QByteArray piece(1024 * 1024, Qt::Uninitialized);
@@ -392,7 +397,8 @@ QByteArray ModrinthPackExportTask::generateIndex()
 
         // a server side mod does not imply that the mod does not work on the client
         // however, if a mrpack mod is marked as server-only it will not install on the client
-        if (iterator->side == ModPlatform::SideType::ClientSide) {
+        // what the mod says itself goes before what its page says
+        if (ModSides::settle(m_sides.value(iterator.key()), iterator->side) == Runtime::Side::Players) {
             env["server"] = "unsupported";
         }
 

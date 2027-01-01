@@ -43,6 +43,9 @@ struct JarChoice {
     QString note;
     // The note is about a game that will not start.
     bool stops = false;
+    // With that: the mod, the loader or the game it does not get along with, and which one of it would do, where that is known.
+    QString other;
+    QString wanted;
 };
 
 // Nothing when the jar cannot be had. Called for several at once.

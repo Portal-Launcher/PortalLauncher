@@ -1227,7 +1227,7 @@ FocusScope {
             Discover.prefetch(Discover.results.get(command.index || 0).modelData.id, contextId)
         else if (command.op === "dataset")
             schedule()
-        else if (projectView && (command.op === "tab" || command.op === "lightbox" || command.op === "focusBody"))
+        else if (projectView && (command.op === "tab" || command.op === "lightbox" || command.op === "items" || command.op === "focusBody"))
             projectView.lab(command)
         else if (command.op === "scrollEnd" && resultList)
             resultList.positionViewAtEnd()

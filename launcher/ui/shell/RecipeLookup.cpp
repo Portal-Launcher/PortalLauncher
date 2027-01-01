@@ -23,13 +23,22 @@
 #include "Version.h"
 #include "linkcheck/ZipWalk.h"
 #include "minecraft/MinecraftInstance.h"
+#include "net/ApiHeaderProxy.h"
 #include "net/HttpMetaCache.h"
+#include "net/NetJob.h"
+#include "net/Request.h"
+#include "packsource/PackPiecesTask.h"
+#include "recipes/JarPick.h"
 
 namespace Portal {
 
 namespace {
 
 constexpr int UNUSED_DAYS = 60;
+// What was fetched of the mods somebody looked into.
+constexpr int KEPT_MODS = 40;
+// When a site doesn't hand out parts of a file, one up to this size is fetched whole.
+constexpr qint64 WHOLE = 40 * 1024 * 1024;
 
 QMutex s_lock;
 QHash<QString, std::weak_ptr<Recipes::ItemPictures>> s_books;
@@ -197,6 +206,64 @@ void sweep(const QString& folder)
     }
 }
 
+void sweepMods(const QString& folder)
+{
+    const QFileInfoList all = QDir(folder).entryInfoList({ QStringLiteral("*.jar"), QStringLiteral("*.new*") }, QDir::Files, QDir::Time);
+    for (qsizetype i = 0; i < all.size(); i++) {
+        // What was cut off in the middle. Not the one another page is fetching right now.
+        const bool left = all.at(i).suffix() != QLatin1String("jar");
+        if (left ? all.at(i).lastModified().secsTo(QDateTime::currentDateTime()) > 3600 : i >= KEPT_MODS)
+            QFile::remove(all.at(i).filePath());
+    }
+}
+
+// The names in the language of the launcher, as the game writes it: "de_de".
+QString spoken()
+{
+    const QString name = QLocale().name().toLower();
+    return name.contains(QLatin1Char('_')) ? name : QStringLiteral("en_us");
+}
+
+bool numbered(const QString& version)
+{
+    // Names such as 25w14a belong to what came after.
+    return version.contains(QLatin1Char('.'));
+}
+
+bool hasNewLayout(const QString& version)
+{
+    return !numbered(version) || !(Version(version) < Version(QStringLiteral("1.21")));
+}
+
+// The jar of this version of Minecraft, or of the one nearest to it that is on this PC: most items are the same, and it
+// is only for their names and pictures. `name` has %1 for the version.
+QString nearestJar(const QString& folder, const QString& name, const QString& version, const QString& prefix = {})
+{
+    QString best;
+    QString bestVersion;
+    const QStringList all = QDir(folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString& one : all) {
+        const QString jar = QDir(folder).absoluteFilePath(one + QLatin1Char('/') + name.arg(one));
+        if (!one.startsWith(prefix) || !QFileInfo(jar).isFile())
+            continue;
+        if (prefix.isEmpty()) {
+            if (one == version)
+                return jar;
+            if (!numbered(one) || hasNewLayout(one) != hasNewLayout(version) || Version(one) < Version(QStringLiteral("1.13")))
+                continue;
+        }
+        // The first one after it, or else the last one before it.
+        const bool after = prefix.isEmpty() && !(Version(one) < Version(version));
+        const bool bestAfter = prefix.isEmpty() && !best.isEmpty() && !(Version(bestVersion) < Version(version));
+        const bool better = best.isEmpty() || (after != bestAfter ? after : after ? Version(one) < Version(bestVersion) : Version(bestVersion) < Version(one));
+        if (better) {
+            best = jar;
+            bestVersion = one;
+        }
+    }
+    return best;
+}
+
 // "create:sequenced_assembly": "Sequenced assembly"
 QString typeName(const QByteArray& type)
 {
@@ -266,6 +333,7 @@ void RecipeItems::show(const std::shared_ptr<Recipes::Book>& book, const QString
 
 // Shared with the worker, which may still be at it when the page is gone.
 struct RecipeLookup::Job {
+    bool ofFile = false;
     Recipes::Places places;
     QString gameFolder;
     QString modsFolder;
@@ -297,6 +365,10 @@ RecipeLookup::RecipeLookup(QObject* parent) : QObject(parent)
 
 RecipeLookup::~RecipeLookup()
 {
+    if (m_fetch) {
+        m_fetch->disconnect(this);
+        m_fetch->abort();
+    }
     if (m_job)
         m_job->stop = true;
 }
@@ -324,6 +396,31 @@ void RecipeLookup::setInstance(QObject* instance)
         begin();
 }
 
+void RecipeLookup::setFile(const QVariantMap& file)
+{
+    if (file == m_file)
+        return;
+    const bool same = file.value(QStringLiteral("url")) == m_file.value(QStringLiteral("url")) && file.value(QStringLiteral("gameVersion")) == m_file.value(QStringLiteral("gameVersion"));
+    m_file = file;
+    if (!same)
+        drop();
+    emit targetChanged();
+    if (m_active && !same)
+        begin();
+}
+
+void RecipeLookup::retry()
+{
+    if (m_state == QLatin1String("failed"))
+        begin();
+}
+
+void RecipeLookup::setState(const QString& state)
+{
+    m_state = state;
+    emit changed();
+}
+
 void RecipeLookup::setActive(bool active)
 {
     if (m_active == active)
@@ -339,6 +436,11 @@ void RecipeLookup::drop()
     if (m_job)
         m_job->stop = true;
     m_job.reset();
+    if (m_fetch) {
+        m_fetch->disconnect(this);
+        m_fetch->abort();
+        m_fetch.reset();
+    }
     m_tell.stop();
     m_book.reset();
     m_drawn.reset();
@@ -357,7 +459,11 @@ void RecipeLookup::drop()
 // Also when it was read already: a mod may have been added since.
 void RecipeLookup::begin()
 {
-    if (m_job || !m_instance || !m_instance->instance())
+    if (m_job || m_fetch)
+        return;
+    if (!m_file.isEmpty())
+        return beginFile();
+    if (!m_instance || !m_instance->instance())
         return;
     MinecraftInstance* instance = m_instance->instance();
     auto job = std::make_shared<Job>();
@@ -366,15 +472,10 @@ void RecipeLookup::begin()
     job->packsFolder = instance->dataPacksDir();
     job->was = m_stamp;
     const QString version = m_instance->mcVersion();
-    // Names such as 25w14a belong to what came after.
-    const bool numbered = version.contains(QLatin1Char('.'));
-    if (numbered && Version(version) < Version(QStringLiteral("1.13"))) {
-        m_state = QStringLiteral("old");
-        emit changed();
-        return;
-    }
+    if (numbered(version) && Version(version) < Version(QStringLiteral("1.13")))
+        return setState(QStringLiteral("old"));
     Recipes::Places& places = job->places;
-    places.newLayout = !numbered || !(Version(version) < Version(QStringLiteral("1.21")));
+    places.newLayout = hasNewLayout(version);
     const QDir libraries(APPLICATION->metacache()->getBasePath(QStringLiteral("libraries")));
     places.gameJar = libraries.absoluteFilePath(QStringLiteral("com/mojang/minecraft/%1/minecraft-%1-client.jar").arg(version));
     job->aboutGame = QDir(APPLICATION->metacache()->getBasePath(QStringLiteral("meta"))).absoluteFilePath(QStringLiteral("net.minecraft/%1.json").arg(version));
@@ -393,7 +494,112 @@ void RecipeLookup::begin()
     }
     const QString folder = FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("cache/recipes"));
     job->cacheFile = QDir(folder).absoluteFilePath(QString::fromLatin1(QCryptographicHash::hash(job->gameFolder.toUtf8(), QCryptographicHash::Sha1).toHex().first(20)) + QStringLiteral(".book"));
+    run(job);
+}
 
+// What the file says about its items comes first, then it is read like a mod that is there.
+void RecipeLookup::beginFile()
+{
+    if (m_book)
+        return;
+    const QString version = m_file.value(QStringLiteral("gameVersion")).toString();
+    if (numbered(version) && Version(version) < Version(QStringLiteral("1.13")))
+        return setState(QStringLiteral("old"));
+    const QString url = m_file.value(QStringLiteral("url")).toString();
+    const QString folder = QDir(FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("cache/recipes/mods"))).absolutePath();
+    // Another language has its names in another file of it.
+    const QString jar = folder + QLatin1Char('/') + QString::fromLatin1(QCryptographicHash::hash((url + QLatin1Char('|') + spoken()).toUtf8(), QCryptographicHash::Sha1).toHex().first(20)) + QStringLiteral(".jar");
+    if (QFileInfo(jar).isFile())
+        return readFile(jar);
+    if (!QDir().mkpath(folder))
+        return setState(QStringLiteral("failed"));
+    sweepMods(folder);
+    fetch(jar, !PackPiecesTask::canAsk(QUrl(url)));
+}
+
+void RecipeLookup::fetch(const QString& to, bool whole)
+{
+    const QUrl url(m_file.value(QStringLiteral("url")).toString());
+    // Two pages can be after the same one.
+    static int s_count = 0;
+    const QString part = QStringLiteral("%1.new%2").arg(to).arg(++s_count);
+    if (whole) {
+        NetJob::Ptr job(new NetJob(tr("Looking into a mod"), APPLICATION->network()));
+        job->setAskRetry(false);
+        auto request = Net::Request::makeFile(url, part);
+        request->addHeaderProxy(std::make_unique<Net::ApiHeaderProxy>());
+        job->addNetAction(request);
+        m_fetch = job;
+    } else {
+        auto* pieces = new PackPiecesTask(url, {}, part);
+        pieces->only([language = spoken()](const QList<PackPieces::Entry>& all) { return Recipes::aboutItems(all, language); });
+        m_fetch.reset(pieces);
+    }
+    connect(m_fetch.get(), &Task::progress, this, [this](qint64 current, qint64 total) {
+        m_read = static_cast<int>(current / 1024);
+        m_files = static_cast<int>(total / 1024);
+        emit progressed();
+    });
+    connect(m_fetch.get(), &Task::succeeded, this, [this, to, part] {
+        m_fetch.reset();
+        // Somebody else was faster, or this is the one.
+        if (!QFile::rename(part, to))
+            QFile::remove(part);
+        if (!QFileInfo(to).isFile())
+            return setState(QStringLiteral("failed"));
+        readFile(to);
+    });
+    connect(m_fetch.get(), &Task::failed, this, [this, to, part, whole](const QString& reason) {
+        qDebug() << "Could not look into the mod:" << reason;
+        m_fetch.reset();
+        QFile::remove(part);
+        const qint64 size = m_file.value(QStringLiteral("size")).toLongLong();
+        if (!whole && size > 0 && size <= WHOLE)
+            return fetch(to, true);
+        setState(QStringLiteral("failed"));
+    });
+    m_read = m_files = 0;
+    emit progressed();
+    setState(QStringLiteral("fetching"));
+    m_fetch->start();
+}
+
+void RecipeLookup::readFile(const QString& jar)
+{
+    const QString version = m_file.value(QStringLiteral("gameVersion")).toString();
+    auto job = std::make_shared<Job>();
+    job->ofFile = true;
+    Recipes::Places& places = job->places;
+    places.modsOnly = true;
+    places.mods = { jar };
+    places.newLayout = hasNewLayout(version);
+    places.language = spoken();
+    places.loader = m_file.value(QStringLiteral("loader")).toString();
+    if (places.loader == QLatin1String("fabric"))
+        places.loader = QStringLiteral("fabricloader");
+    else if (places.loader == QLatin1String("quilt"))
+        places.loader = QStringLiteral("quilt_loader");
+    else if (places.loader == QLatin1String("datapack"))
+        places.loader.clear();
+    const QDir libraries(APPLICATION->metacache()->getBasePath(QStringLiteral("libraries")));
+    places.gameJar = nearestJar(libraries.absoluteFilePath(QStringLiteral("com/mojang/minecraft")), QStringLiteral("minecraft-%1-client.jar"), version);
+    // What mods call iron or tin is written down in NeoForge, and Fabric's mods use the same names since 1.21.
+    if (numbered(version)) {
+        const QString line = version.startsWith(QLatin1String("1.")) ? version.sliced(2) + (version.count(QLatin1Char('.')) == 1 ? QStringLiteral(".0.") : QStringLiteral(".")) : version + QLatin1Char('.');
+        places.loaderJar = nearestJar(libraries.absoluteFilePath(QStringLiteral("net/neoforged/neoforge")), QStringLiteral("neoforge-%1-universal.jar"), version, line);
+        if (places.loaderJar.isEmpty())
+            places.loaderJar = nearestJar(libraries.absoluteFilePath(QStringLiteral("net/minecraftforge/forge")), QStringLiteral("forge-%1-universal.jar"), version, version + QLatin1Char('-'));
+    }
+    // That of the jar which is there, which may be another version's.
+    job->aboutGame = QDir(APPLICATION->metacache()->getBasePath(QStringLiteral("meta"))).absoluteFilePath(QStringLiteral("net.minecraft/%1.json").arg(QFileInfo(places.gameJar).dir().dirName()));
+    // One for all of them: the game is the large part, and it is the same each time.
+    job->cacheFile = FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("cache/recipes"), QStringLiteral("mods.book"));
+    run(job);
+}
+
+void RecipeLookup::run(const std::shared_ptr<Job>& job)
+{
+    const QString folder = QFileInfo(job->cacheFile).absolutePath();
     m_job = job;
     m_read = m_files = 0;
     if (!m_book)
@@ -408,7 +614,8 @@ void RecipeLookup::begin()
     watcher->setFuture(QtConcurrent::run([job, folder] {
         QElapsedTimer clock;
         clock.start();
-        fill(&job->places, job->gameFolder, job->modsFolder, job->packsFolder);
+        if (!job->ofFile)
+            fill(&job->places, job->gameFolder, job->modsFolder, job->packsFolder);
         // English is in the game's jar. The other languages are among its assets, by a list each version names.
         if (QFile about(job->aboutGame); job->places.language != QLatin1String("en_us") && about.open(QIODevice::ReadOnly)) {
             const QString assets = QJsonDocument::fromJson(about.readAll()).object().value(QLatin1String("assetIndex")).toObject().value(QLatin1String("id")).toString();
@@ -446,7 +653,7 @@ void RecipeLookup::take(const std::shared_ptr<Job>& job)
     m_stamp = job->stamp;
     m_took = job->took;
     m_gameMissing = !QFileInfo(job->places.gameJar).isFile();
-    m_state = m_book->recipes() > 0 ? QStringLiteral("ready") : QStringLiteral("empty");
+    m_state = (job->ofFile ? !m_book->listed().isEmpty() : m_book->recipes() > 0) ? QStringLiteral("ready") : QStringLiteral("empty");
     m_back.clear();
     m_group.clear();
     m_grouped.clear();

@@ -135,6 +135,13 @@ QList<Ask> flameFileAsks(const QStringList& fileIds, int batch = kBatch);
 
 // Modrinth's answers to the asks above: hash -> build.
 QHash<QString, Build> parseModrinthByHash(const QByteArray& body);
+// Modrinth's list of a project's versions.
+QList<Build> parseModrinthVersions(const QByteArray& body);
+// The files whose project is known although Modrinth does not know their hash: a jar that was repacked or damaged. The asks above
+// say nothing about them, which is not the same as there being no build.
+QList<Have> unknownByHash(const QList<Have>& haves, const QHash<QString, Build>& currentByHash);
+// The newest of a project's builds that fits and is accepted, as the site would pick it. Not valid when there is none.
+Build newestThatFits(const QList<Build>& builds, const QString& type, const Discovery::Target& target, const QStringList& channels);
 // CurseForge's /mods answer: project key -> the newest file id that fits and is accepted.
 QHash<QString, QString> flameNewest(const QByteArray& body, const Discovery::Target& target, const QStringList& channels);
 QList<Build> parseFlameFiles(const QByteArray& body);

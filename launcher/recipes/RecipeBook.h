@@ -29,6 +29,9 @@ struct Places {
     QString language;     // "de_de", as the game has it
     QString loader;       // "neoforge", which counts as a mod that is there
     bool newLayout = true;  // data/<mod>/recipe since 1.21, recipes before
+    // Looking at the mods for what they bring: the list has their items only, those without a recipe as well. The rest
+    // is there for the names and pictures of what goes into them.
+    bool modsOnly = false;
 };
 
 // One jar inside a mod, or the mod's own.
@@ -77,6 +80,8 @@ class Book {
 
     int recipes() const { return static_cast<int>(m_recipes.size()); }
     int unreadable() const { return m_unreadable; }
+    // Those of the mods themselves.
+    int ofMods() const { return m_ofMods; }
     // Files read anew, the rest was known from last time.
     int fresh() const { return m_fresh; }
     bool has(const QByteArray& mod) const { return m_mods.contains(mod); }
@@ -118,6 +123,7 @@ class Book {
     QStringList m_folded;  // the names of m_listed for searching
     QList<Part> m_parts;
     int m_unreadable = 0;
+    int m_ofMods = 0;
     int m_fresh = 0;
 };
 

@@ -9,13 +9,14 @@
 #include <QString>
 #include <QStringList>
 
-#include <functional>
-
 #include "TrialVerdict.h"
-#include "discover/DiscoverFetch.h"
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverMatch.h"
 #include "updates/UpdateFacts.h"
+
+namespace Updates {
+class TargetLook;
+}
 
 namespace WorldTest {
 
@@ -57,14 +58,11 @@ class TrialMods : public QObject {
 
    private:
     void ask();
-    void part(const Discovery::Reply& reply, const std::function<void(const QByteArray&)>& read);
     void settle();
-    void needs(int depth);
-    void names();
     void fetch();
     void byHandFirst();
     void end(const QString& problem);
-    void take(const Updates::Build& build, const Updates::Have* instead, const QString& title);
+    void take(const Updates::Build& build, const Updates::Have* instead, const QString& title, const QString& slug);
     void leaveOut(const Discovery::InstallStep& step);
 
     QString m_folder;
@@ -72,19 +70,13 @@ class TrialMods : public QObject {
     QStringList m_channels;
     QSet<QString> m_only;
     QList<Updates::Have> m_haves;
-    QSet<QString> m_here;  // projects that are in the copy or will be
-    QHash<QString, Updates::Build> m_current;
-    QHash<QString, Updates::Build> m_newest;
-    QHash<QString, QString> m_flameNewest;
-    QHash<QString, QString> m_projectNames;
-    QSet<QString> m_wanted;
+    QSet<QString> m_here;  // projects that are in the copy
+    Updates::TargetLook* m_look = nullptr;
     QList<Discovery::InstallStep> m_steps;
     QString m_downloads;
     QString m_keep;
     Outcome m_out;
     Task::Ptr m_files;
-    int m_pending = 0;
-    std::function<void()> m_next;
     bool m_ended = false;
 };
 

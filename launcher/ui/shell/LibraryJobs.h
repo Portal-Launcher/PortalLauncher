@@ -11,6 +11,7 @@
 #include <functional>
 
 #include "ExportSift.h"
+#include "minecraft/ModSides.h"
 #include "tasks/Task.h"
 
 class BaseInstance;
@@ -39,6 +40,10 @@ class LibraryJobs : public QObject {
     // What of it may hold something private (ExportSecrets). Empty until lookForSecrets().
     Q_PROPERTY(QObject* secrets READ secrets CONSTANT)
 
+    // For files that go to a server: { state: "", "reading" or "done", left: [name], unsure: [name] }. `left` is what only
+    // players need, which is the group "players" of `files`.
+    Q_PROPERTY(QVariantMap serverMods READ serverMods NOTIFY serverModsChanged)
+
    public:
     LibraryJobs(Library* library, App* app, QObject* parent = nullptr);
 
@@ -48,6 +53,7 @@ class LibraryJobs : public QObject {
     QObject* files() const;
     QObject* copier() const;
     QObject* secrets() const;
+    QVariantMap serverMods() const;
 
     // What the export dialog starts from: { name, version, summary, author, optionalFiles,
     // formats: [{ key, label, available, why }] }
@@ -66,6 +72,7 @@ class LibraryJobs : public QObject {
     Q_INVOKABLE void lookForSecrets(QObject* instance, const QVariantMap& spec);
     // Forgets the files and what was ticked.
     Q_INVOKABLE void forgetFiles();
+    Q_INVOKABLE void lookAtMods(QObject* instance);
     Q_INVOKABLE void cancelExport();
     // The system's "open file" for a pack to start a new instance from. Empty when the person backed out.
     Q_INVOKABLE QString choosePackFile();
@@ -78,6 +85,7 @@ class LibraryJobs : public QObject {
     void exported(const QString& name, const QString& path);
     void exportFailed(const QString& name, const QString& reason);
     void exportUndecided();
+    void serverModsChanged();
 
    private:
     void run(Task* task, const QString& name, const QString& output, const QString& stayed);
@@ -93,6 +101,9 @@ class LibraryJobs : public QObject {
     InstanceTransfer* m_copier;
     ExportSecrets* m_secrets;
     QString m_filesFor;
+    QString m_modsFor;
+    QString m_modsState;
+    QList<ModSides::Mod> m_mods;
     Library* m_library;
     App* m_app;
     bool m_exporting = false;

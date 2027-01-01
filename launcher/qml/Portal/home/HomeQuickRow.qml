@@ -50,7 +50,7 @@ HomeRow {
 
     Accessible.role: Accessible.Button
     Accessible.name: !entry ? "" : isServer || joins ? qsTr("Join %1").arg(title) : qsTr("Continue in %1").arg(title)
-    Accessible.description: !entry || !instance ? "" : shared ? qsTr("%1, %2").arg(instance.name).arg(sharedLine) : isServer ? qsTr("%1, in %2").arg(entry.address.toLowerCase()).arg(instance.name) : modeLabel.length > 0 ? qsTr("%1, in %2").arg(modeLabel).arg(instance.name) : instance.name
+    Accessible.description: !entry || !instance ? "" : shared ? qsTr("%1, %2").arg(instance.name).arg(sharedLine) : isServer ? qsTr("%1, in %2").arg(String(entry.address || "").toLowerCase()).arg(instance.name) : modeLabel.length > 0 ? qsTr("%1, in %2").arg(modeLabel).arg(instance.name) : instance.name
 
     Loader {
         active: !row.plain

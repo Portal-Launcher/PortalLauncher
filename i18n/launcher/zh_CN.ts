@@ -6486,6 +6486,14 @@ Are you sure?</source>
         <source>Repository not found</source>
         <translation>未找到仓库</translation>
     </message>
+    <message>
+        <source>Items</source>
+        <translation>物品</translation>
+    </message>
+    <message>
+        <source>From %1 for Minecraft %2</source>
+        <translation>来自适用于 Minecraft %2 的 %1</translation>
+    </message>
 </context>
 <context>
     <name>DiscoverProjectSide</name>
@@ -10645,6 +10653,44 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>Choose where to save</source>
         <translation>选择保存位置</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more</source>
+        <translation>%1 及另外 %2 个</translation>
+    </message>
+    <message>
+        <source>For a server: leave out what only players need</source>
+        <translation>用于服务器：排除只有玩家需要的内容</translation>
+    </message>
+    <message>
+        <source>Mods that only players need are marked, so a server that installs this pack skips them.</source>
+        <translation>只有玩家需要的模组会被标记，安装此整合包的服务器会跳过它们。</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>正在读取 Mod</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods stay out: %1.</source>
+        <translation>
+            <numerusform>排除 %Ln 个模组：%1。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No mod says that only players need it.</source>
+        <translation>没有模组表明自己只有玩家需要。</translation>
+    </message>
+    <message>
+        <source>Resource packs and shaders stay out too.</source>
+        <translation>资源包和光影也会排除。</translation>
+    </message>
+    <message>
+        <source>Not certain, so they stay in: %1. If the server doesn&apos;t start, try it without them.</source>
+        <translation>不确定，因此保留：%1。如果服务器无法启动，请去掉它们再试。</translation>
+    </message>
+    <message>
+        <source>The other mods and the configs are included. Logs, crash reports and caches aren&apos;t.</source>
+        <translation>包含其他模组和配置，不包含日志、崩溃报告和缓存。</translation>
     </message>
 </context>
 <context>
@@ -20752,6 +20798,40 @@ Pack update available: %1</source>
         <source>Show more</source>
         <translation>显示更多</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off since the move to Minecraft %1</source>
+        <translation>
+            <numerusform>自迁移到 Minecraft %1 后，%Ln 个模组处于关闭状态</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Moved from Minecraft %1 to %2</source>
+        <translation>已从 Minecraft %1 迁移到 %2</translation>
+    </message>
+    <message>
+        <source>If something doesn&apos;t work, you can go back. World backups are in the Worlds tab.</source>
+        <translation>如果有问题，可以返回。世界备份在“世界”标签页中。</translation>
+    </message>
+    <message>
+        <source>%1 and %2 more. They had no version for it yet.</source>
+        <translation>%1 以及另外 %2 个。它们当时还没有对应版本。</translation>
+    </message>
+    <message>
+        <source>%1. They had no version for it yet.</source>
+        <translation>%1。它们当时还没有对应版本。</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>重新查找</translation>
+    </message>
+    <message>
+        <source>Go back to %1</source>
+        <translation>退回到 %1</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>隐藏</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -20898,6 +20978,18 @@ Pack update available: %1</source>
     <message>
         <source>Recipes</source>
         <translation>配方</translation>
+    </message>
+    <message>
+        <source>Go back to Minecraft %1?</source>
+        <translation>返回 Minecraft %1？</translation>
+    </message>
+    <message>
+        <source>The mods and settings from before the change come back. Worlds you have opened in %1 can&apos;t be opened in %2 any more. Their backups from before the change are in the Worlds tab.</source>
+        <translation>更改前的模组和设置会恢复。你在 %1 中打开过的世界无法再用 %2 打开，更改前的备份在“世界”标签页中。</translation>
+    </message>
+    <message>
+        <source>Go back</source>
+        <translation>返回</translation>
     </message>
 </context>
 <context>
@@ -22379,6 +22471,28 @@ Pack update available: %1</source>
     <message>
         <source>Restart the game</source>
         <translation>重启游戏</translation>
+    </message>
+    <message>
+        <source>Before either changes, you see which mods have a version for it and what happens to your worlds.</source>
+        <translation>在更改之前，你会看到哪些模组有对应版本以及世界会怎样。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods wait for a version for Minecraft %1</source>
+        <translation>
+            <numerusform>%Ln 个模组在等待 Minecraft %1 的版本</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They were switched off when the version changed: %1</source>
+        <translation>版本更改时已关闭：%1</translation>
+    </message>
+    <message>
+        <source> and %1 more</source>
+        <translation> 以及另外 %1 项</translation>
+    </message>
+    <message>
+        <source>Look again</source>
+        <translation>重新查找</translation>
     </message>
 </context>
 <context>
@@ -69027,6 +69141,789 @@ Please set up your account according to %1.</source>
     <message>
         <source>Any of these fits</source>
         <translation>以下任意一种均可</translation>
+    </message>
+    <message>
+        <source>Looking into a mod</source>
+        <translation>正在查看模组内容</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceMoveDialog</name>
+    <message>
+        <source>There is no connection to Modrinth and CurseForge, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>无法连接 Modrinth 和 CurseForge，Portal 无法判断哪些模组有对应版本。</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>Mod 网站要求暂时不要访问。过几分钟再试。</translation>
+    </message>
+    <message>
+        <source>The mod sites don&apos;t answer right now, so Portal can&apos;t tell which mods have a version.</source>
+        <translation>模组网站目前没有响应，Portal 无法判断哪些模组有对应版本。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln to download yourself</source>
+        <translation>
+            <numerusform>%Ln 个需要自行下载</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The author only allows downloads from the page. Get the file there, then press Check downloads. Without it the mod is switched off.</source>
+        <translation>作者只允许从页面下载。请在那里获取文件，然后点击“检查下载”。没有该文件，模组会被关闭。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: they don&apos;t work with the others</source>
+        <translation>
+            <numerusform>关闭 %Ln 个：与其他模组不兼容</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: a mod they need has no version yet</source>
+        <translation>
+            <numerusform>关闭 %Ln 个：所需的模组还没有对应版本</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: no version yet</source>
+        <translation>
+            <numerusform>关闭 %Ln 个：还没有对应版本</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The files stay in the instance. Portal can look for them again later.</source>
+        <translation>文件会留在实例中，Portal 以后可以再次查找。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln not certain</source>
+        <translation>
+            <numerusform>%Ln 个不确定</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge knows these files. They stay switched on. If the game doesn&apos;t start, try without them first.</source>
+        <translation>Modrinth 和 CurseForge 都不认识这些文件。它们保持开启。如果游戏无法启动，请先去掉它们再试。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln come along</source>
+        <translation>
+            <numerusform>附带 %Ln 个</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The new versions need them.</source>
+        <translation>新版本需要它们。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln get a new version</source>
+        <translation>
+            <numerusform>%Ln 个将换成新版本</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln were off already and have no version</source>
+        <translation>
+            <numerusform>%Ln 个原本就已关闭且没有对应版本</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln already fit</source>
+        <translation>
+            <numerusform>%Ln 个已经适用</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln packs stay as they are</source>
+        <translation>
+            <numerusform>%Ln 个包保持不变</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>There is no version of them marked for this Minecraft. Many still work. The game warns about the ones it doubts.</source>
+        <translation>它们没有标明适用于此 Minecraft 的版本。许多仍可使用，游戏会对有疑问的发出警告。</translation>
+    </message>
+    <message>
+        <source>Making the copy for %1</source>
+        <translation>正在为 %1 创建副本</translation>
+    </message>
+    <message>
+        <source>Changing to %1</source>
+        <translation>正在切换到 %1</translation>
+    </message>
+    <message>
+        <source>Ready on Minecraft %1</source>
+        <translation>已在 Minecraft %1 上就绪</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>已停止</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work</source>
+        <translation>出了点问题</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1 升至 Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 to %2</source>
+        <translation>%1 至 %2</translation>
+    </message>
+    <message>
+        <source>Minecraft version and loader</source>
+        <translation>Minecraft 版本和加载器</translation>
+    </message>
+    <message>
+        <source>%1 with %2</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>%1 is on %2. Nothing changes before you have seen what happens to its mods and worlds.</source>
+        <translation>%1 目前为 %2。在你看到模组和世界会发生什么之前，不会有任何更改。</translation>
+    </message>
+    <message>
+        <source>%1 is on %2.</source>
+        <translation>%1 目前为 %2。</translation>
+    </message>
+    <message>
+        <source>Mod loader</source>
+        <translation>Mod 加载器</translation>
+    </message>
+    <message>
+        <source>No loader</source>
+        <translation>无加载器</translation>
+    </message>
+    <message>
+        <source>Without %1 the game loads no mods.</source>
+        <translation>没有 %1，游戏不会加载模组。</translation>
+    </message>
+    <message>
+        <source>Mods made for %1 need a version for %2. Portal looks for one of each.</source>
+        <translation>为 %1 制作的模组需要 %2 版本，Portal 会逐个查找。</translation>
+    </message>
+    <message>
+        <source>Minecraft version</source>
+        <translation>Minecraft 版本</translation>
+    </message>
+    <message>
+        <source>Find a version</source>
+        <translation>查找版本</translation>
+    </message>
+    <message>
+        <source>%1 (now)</source>
+        <translation>%1（当前）</translation>
+    </message>
+    <message>
+        <source>%1 (snapshot)</source>
+        <translation>%1（快照版）</translation>
+    </message>
+    <message>
+        <source>%1 (old)</source>
+        <translation>%1（旧版）</translation>
+    </message>
+    <message>
+        <source>%1 version</source>
+        <translation>%1 版本</translation>
+    </message>
+    <message>
+        <source>%1 (recommended)</source>
+        <translation>%1（推荐）</translation>
+    </message>
+    <message>
+        <source>Loader version</source>
+        <translation>加载器版本</translation>
+    </message>
+    <message>
+        <source>Snapshots and old versions</source>
+        <translation>快照版和旧版本</translation>
+    </message>
+    <message>
+        <source>Reading the mods</source>
+        <translation>正在读取 Mod</translation>
+    </message>
+    <message numerus="yes">
+        <source>How many of its %Ln mods are ready for each version</source>
+        <translation>
+            <numerusform>其 %Ln 个模组中有多少已支持各版本</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Loading versions</source>
+        <translation>正在加载版本</translation>
+    </message>
+    <message>
+        <source>Could not load versions</source>
+        <translation>无法加载版本列表</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <source>Minecraft %1, %2 of %3 mods ready</source>
+        <translation>Minecraft %1，%3 个模组中有 %2 个就绪</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1/%2</translation>
+    </message>
+    <message>
+        <source>Most mods</source>
+        <translation>模组最多</translation>
+    </message>
+    <message>
+        <source>Older</source>
+        <translation>更早</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are on neither site and are not counted.</source>
+        <translation>
+            <numerusform>%Ln 个模组不在这两个网站上，未计入。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Looking for a version of each mod</source>
+        <translation>正在为每个模组查找版本</translation>
+    </message>
+    <message numerus="yes">
+        <source>All %Ln mods work on it</source>
+        <translation>
+            <numerusform>全部 %Ln 个模组都可用</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 of %2 mods stay switched on</source>
+        <translation>%2 个模组中有 %1 个保持开启</translation>
+    </message>
+    <message>
+        <source>%1 to download.</source>
+        <translation>需下载 %1。</translation>
+    </message>
+    <message>
+        <source>It runs on %1 %2.</source>
+        <translation>使用 %1 %2 运行。</translation>
+    </message>
+    <message>
+        <source>This instance follows a pack, and the pack sets its versions. The copy is on its own: it no longer gets updates of the pack.</source>
+        <translation>此实例跟随整合包，版本由整合包决定。副本独立存在，不再接收整合包更新。</translation>
+    </message>
+    <message>
+        <source>This instance follows a friend&apos;s shared pack. The copy is on its own and no longer gets their updates.</source>
+        <translation>此实例跟随好友共享的整合包。副本独立存在，不再接收对方的更新。</translation>
+    </message>
+    <message>
+        <source>Make a copy</source>
+        <translation>创建副本</translation>
+    </message>
+    <message>
+        <source>Change this instance</source>
+        <translation>更改此实例</translation>
+    </message>
+    <message>
+        <source>This instance itself changes. Its worlds are backed up, and the old mods are kept so that you can go back.</source>
+        <translation>此实例本身会更改。世界会备份，旧模组也会保留，以便你返回。</translation>
+    </message>
+    <message>
+        <source>This instance stays as it is, and you can keep playing it.</source>
+        <translation>此实例保持不变，你可以继续游玩。</translation>
+    </message>
+    <message>
+        <source>Name of the copy</source>
+        <translation>副本名称</translation>
+    </message>
+    <message>
+        <source>Worlds</source>
+        <translation>世界</translation>
+    </message>
+    <message>
+        <source>Each world gets a backup first. Once the newer Minecraft has opened a world, the older one can&apos;t open it any more.</source>
+        <translation>每个世界都会先备份。较新的 Minecraft 打开世界后，旧版本就无法再打开它。</translation>
+    </message>
+    <message>
+        <source>The copy gets worlds of its own. Yours stay in this instance and keep working here.</source>
+        <translation>副本拥有自己的世界。你的世界留在此实例中，仍可在这里使用。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln worlds were played in a newer Minecraft than %1, which can&apos;t open them. They stay here and don&apos;t come along: %2.</source>
+        <translation>
+            <numerusform>%Ln 个世界曾在比 %1 更新的 Minecraft 中游玩，%1 无法打开。它们留在这里，不会一起转移：%2。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln worlds too</source>
+        <translation>
+            <numerusform>同时复制 %Ln 个世界</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reading what the worlds have from the mods that are switched off, %1%</source>
+        <translation>正在读取世界中来自已关闭模组的内容，%1%</translation>
+    </message>
+    <message>
+        <source>Parts of the worlds could not be read, so Portal can&apos;t say what they have from the mods that are switched off.</source>
+        <translation>部分世界无法读取，Portal 无法判断其中有哪些来自已关闭模组的内容。</translation>
+    </message>
+    <message>
+        <source>The worlds have nothing in them from the mods that are switched off.</source>
+        <translation>世界中没有来自已关闭模组的内容。</translation>
+    </message>
+    <message>
+        <source>%1 loses what these mods put in it:</source>
+        <translation>%1 将失去这些模组放入的内容：</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1：%2</translation>
+    </message>
+    <message>
+        <source>%1 (switched off now)</source>
+        <translation>%1（当前已关闭）</translation>
+    </message>
+    <message>
+        <source>Open page</source>
+        <translation>打开页面</translation>
+    </message>
+    <message>
+        <source>Open the page of %1</source>
+        <translation>打开 %1 的页面</translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>再显示 %Ln 个</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Check downloads</source>
+        <translation>检查下载</translation>
+    </message>
+    <message>
+        <source>Getting ready</source>
+        <translation>正在准备</translation>
+    </message>
+    <message>
+        <source>You can close this window. It goes on, and the activity list shows how far it is.</source>
+        <translation>你可以关闭此窗口。操作会继续，活动列表会显示进度。</translation>
+    </message>
+    <message>
+        <source>No copy was made, and this instance is as it was.</source>
+        <translation>没有创建副本，此实例保持原样。</translation>
+    </message>
+    <message>
+        <source>This instance is as it was.</source>
+        <translation>此实例保持原样。</translation>
+    </message>
+    <message>
+        <source>The copy is in your library. Start it once before you throw anything away here.</source>
+        <translation>副本已在你的库中。在这里删除任何东西之前，请先启动它一次。</translation>
+    </message>
+    <message>
+        <source>Start it once to see that everything works. You can go back from the Overview tab.</source>
+        <translation>启动一次以确认一切正常。你可以在“概览”标签页返回。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off</source>
+        <translation>
+            <numerusform>%Ln 个模组已关闭</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The Overview tab of the instance can look for them again later.</source>
+        <translation>以后可以在实例的“概览”标签页再次查找。</translation>
+    </message>
+    <message>
+        <source>Checking that the new versions work together</source>
+        <translation>正在检查新版本能否一起工作</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version can&apos;t change while Minecraft is open.</source>
+        <translation>请先关闭游戏。Minecraft 打开时无法更改版本。</translation>
+    </message>
+    <message>
+        <source>Other version</source>
+        <translation>其他版本</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>See what happens</source>
+        <translation>查看会发生什么</translation>
+    </message>
+    <message>
+        <source>Change to %1</source>
+        <translation>更改为 %1</translation>
+    </message>
+    <message>
+        <source>Install %1</source>
+        <translation>安装 %1</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>应用</translation>
+    </message>
+    <message>
+        <source>Make the copy</source>
+        <translation>创建副本</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Open the copy</source>
+        <translation>打开副本</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveBack</name>
+    <message>
+        <source>A mod could not be taken out again: another program has it open. Close it, then try again.</source>
+        <translation>无法移除某个模组：其他程序正在使用它。请关闭该程序后重试。</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveCopy</name>
+    <message>
+        <source>Checking that there is room</source>
+        <translation>正在检查可用空间</translation>
+    </message>
+    <message>
+        <source>The folder %1 is a link to somewhere else, and what is in it could not be copied.</source>
+        <translation>文件夹 %1 是指向其他位置的链接，其中的内容无法复制。</translation>
+    </message>
+    <message>
+        <source>Portal could not write to the new instance. Check that the drive has room, then try again.</source>
+        <translation>Portal 无法写入新实例。检查磁盘是否有足够空间，然后重试。</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveHere</name>
+    <message>
+        <source>Nothing can be written beside the instance. Check that the drive has room, then try again.</source>
+        <translation>无法在实例旁写入。请检查磁盘空间后重试。</translation>
+    </message>
+    <message>
+        <source>Backing up the worlds</source>
+        <translation>正在备份世界</translation>
+    </message>
+    <message>
+        <source>%1 could not be backed up, so nothing was changed. %2</source>
+        <translation>无法备份 %1，因此没有做任何更改。%2</translation>
+    </message>
+    <message>
+        <source>Minecraft %1 to %2</source>
+        <translation>Minecraft %1 至 %2</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::MoveLook</name>
+    <message>
+        <source>It does not start beside %1.</source>
+        <translation>无法与 %1 一起启动。</translation>
+    </message>
+    <message>
+        <source>It needs %1 %2.</source>
+        <translation>需要 %1 %2。</translation>
+    </message>
+</context>
+<context>
+    <name>MoveVersion::Remake</name>
+    <message>
+        <source>This needs %1, and the drive has %2 left. Free some space, then try again. Nothing was changed.</source>
+        <translation>需要 %1，而磁盘仅剩 %2。请腾出空间后重试。没有做任何更改。</translation>
+    </message>
+    <message>
+        <source>Only you can download it, from its own page.</source>
+        <translation>只能由你自己从它的页面下载。</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>它需要一个还没有对应版本的模组。</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>它需要 %1，而后者还没有对应版本。</translation>
+    </message>
+    <message>
+        <source>Setting it to Minecraft %1</source>
+        <translation>正在设为 Minecraft %1</translation>
+    </message>
+    <message>
+        <source>What the instance is made of (mmc-pack.json) cannot be read.</source>
+        <translation>无法读取实例的组成信息（mmc-pack.json）。</translation>
+    </message>
+    <message>
+        <source>%1 is edited by hand in this instance, so its version cannot change. Revert it in the component list under Settings first.</source>
+        <translation>%1 在此实例中被手动编辑过，因此无法更改版本。请先在设置的组件列表中还原。</translation>
+    </message>
+    <message>
+        <source>The details of Minecraft %1 could not be fetched. Check your connection, then try again. Nothing was changed.</source>
+        <translation>无法获取 Minecraft %1 的详细信息。请检查网络后重试。没有做任何更改。</translation>
+    </message>
+    <message>
+        <source>Downloading the new versions</source>
+        <translation>正在下载新版本</translation>
+    </message>
+    <message>
+        <source>%1 is needed by another mod and its site does not hand it out. Nothing was changed.</source>
+        <translation>另一个模组需要 %1，但其网站不提供下载。没有做任何更改。</translation>
+    </message>
+    <message>
+        <source>%1 could not be switched off: another program has it open. Nothing was changed.</source>
+        <translation>无法关闭 %1：其他程序正在使用它。没有做任何更改。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceMove</name>
+    <message>
+        <source>Nothing new in your downloads</source>
+        <translation>下载文件夹中没有新内容</translation>
+    </message>
+    <message>
+        <source>Get the file from its page first. Portal looks in the downloads folder that is set in Settings.</source>
+        <translation>请先从页面获取文件。Portal 会在设置中指定的下载文件夹里查找。</translation>
+    </message>
+    <message>
+        <source>There is a version, and its author only lets you download it from the page itself.</source>
+        <translation>有对应版本，但作者只允许从页面下载。</translation>
+    </message>
+    <message>
+        <source>It needs a mod that has no version for this yet.</source>
+        <translation>它需要一个还没有对应版本的模组。</translation>
+    </message>
+    <message>
+        <source>It needs %1, which has no version for this yet.</source>
+        <translation>它需要 %1，而后者还没有对应版本。</translation>
+    </message>
+    <message numerus="yes">
+        <source>Needed by %1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 及另外 %Ln 个需要</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Needed by %1</source>
+        <translation>%1 需要</translation>
+    </message>
+    <message>
+        <source>Nothing was changed</source>
+        <translation>没有做任何更改</translation>
+    </message>
+    <message>
+        <source>Portal could not look</source>
+        <translation>Portal 无法查找</translation>
+    </message>
+    <message>
+        <source>There is no connection to the mod sites.</source>
+        <translation>无法连接到 Mod 网站。</translation>
+    </message>
+    <message>
+        <source>The mod sites ask to be left alone for a while. Try again in a few minutes.</source>
+        <translation>Mod 网站要求暂时不要访问。过几分钟再试。</translation>
+    </message>
+    <message>
+        <source>The mod sites do not answer right now.</source>
+        <translation>Mod 网站目前没有响应。</translation>
+    </message>
+    <message>
+        <source>Nothing new yet</source>
+        <translation>暂无更新</translation>
+    </message>
+    <message>
+        <source>None of the mods that are waiting has a version for Minecraft %1.</source>
+        <translation>等待中的模组都没有适用于 Minecraft %1 的版本。</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::MoveJobs</name>
+    <message>
+        <source>The instance is no longer there.</source>
+        <translation>该实例已不存在。</translation>
+    </message>
+    <message>
+        <source>Close the game first. The version cannot change while Minecraft is open.</source>
+        <translation>请先关闭游戏。Minecraft 打开时无法更改版本。</translation>
+    </message>
+    <message>
+        <source>Making %1</source>
+        <translation>正在创建 %1</translation>
+    </message>
+    <message>
+        <source>%1 to Minecraft %2</source>
+        <translation>%1 升至 Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 back to Minecraft %2</source>
+        <translation>%1 返回 Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 is on Minecraft %2 again</source>
+        <translation>%1 已回到 Minecraft %2</translation>
+    </message>
+    <message>
+        <source>Its mods are the ones from before.</source>
+        <translation>模组已恢复为之前的。</translation>
+    </message>
+    <message>
+        <source>The mods %1 was waiting for</source>
+        <translation>%1 等待的模组</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are back on</source>
+        <translation>
+            <numerusform>%Ln 个模组已重新开启</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln still have no version for this.</source>
+        <translation>
+            <numerusform>%Ln 个仍没有对应版本。</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RecipeBrowser</name>
+    <message>
+        <source>Looking inside</source>
+        <translation>正在查看内容</translation>
+    </message>
+    <message>
+        <source>Reading the recipes</source>
+        <translation>正在读取配方</translation>
+    </message>
+    <message>
+        <source>%1 of %2 files</source>
+        <translation>%1 / %2 个文件</translation>
+    </message>
+    <message>
+        <source>Can&apos;t look inside</source>
+        <translation>无法查看内容</translation>
+    </message>
+    <message>
+        <source>No recipes to look up</source>
+        <translation>没有可查询的配方</translation>
+    </message>
+    <message>
+        <source>No items</source>
+        <translation>没有物品</translation>
+    </message>
+    <message>
+        <source>No recipes yet</source>
+        <translation>还没有配方</translation>
+    </message>
+    <message>
+        <source>The file could not be read from its site. It can still be installed.</source>
+        <translation>无法从网站读取文件，但仍可安装。</translation>
+    </message>
+    <message>
+        <source>Recipes can be looked up from Minecraft 1.13 on. Older versions keep them in another way.</source>
+        <translation>Minecraft 1.13 及以上可查询配方。旧版本以其他方式保存。</translation>
+    </message>
+    <message>
+        <source>This version adds no items and no recipes.</source>
+        <translation>此版本不添加任何物品或配方。</translation>
+    </message>
+    <message>
+        <source>The game&apos;s files aren&apos;t on this PC yet. They are downloaded when you play this instance for the first time.</source>
+        <translation>游戏文件尚未下载到此电脑。首次游玩此实例时会下载。</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
+    </message>
+    <message>
+        <source>Search items</source>
+        <translation>搜索物品</translation>
+    </message>
+    <message>
+        <source>All items</source>
+        <translation>所有物品</translation>
+    </message>
+    <message>
+        <source>Items</source>
+        <translation>物品</translation>
+    </message>
+    <message>
+        <source>No items found</source>
+        <translation>未找到物品</translation>
+    </message>
+    <message>
+        <source>Try another word. &quot;@create&quot; shows what one mod has.</source>
+        <translation>换个词试试。“@create”会显示某个模组的物品。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln 个配方</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>另有 %Ln 个无法显示</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Some mods write recipes in a way of their own that Portal can&apos;t read.</source>
+        <translation>有些模组以自己的方式编写配方，Portal 无法读取。</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own items have no pictures here until you have played once.</source>
+        <translation>在你玩过一次之前，Minecraft 自带物品在这里没有图片。</translation>
+    </message>
+    <message>
+        <source>This instance has %1. Its scripts can change recipes in the game, which isn&apos;t shown here.</source>
+        <translation>此实例装有 %1。其脚本可能会在游戏中修改配方，这里不会显示。</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s own recipes are missing until you play this instance for the first time.</source>
+        <translation>首次游玩此实例之前，这里没有 Minecraft 自带的配方。</translation>
+    </message>
+    <message>
+        <source>Choose an item</source>
+        <translation>选择一个物品</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, before you install anything.</source>
+        <translation>无需安装即可查看制作方法和用途。</translation>
+    </message>
+    <message>
+        <source>See how it&apos;s made and what it&apos;s used in, without starting the game.</source>
+        <translation>无需启动游戏，即可查看它的制作方法和用途。</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>返回</translation>
+    </message>
+    <message>
+        <source>How it&apos;s made</source>
+        <translation>制作方法</translation>
+    </message>
+    <message>
+        <source>Used in</source>
+        <translation>用途</translation>
+    </message>
+    <message>
+        <source>Not used in any recipe</source>
+        <translation>没有配方使用它</translation>
+    </message>
+    <message>
+        <source>No recipe makes this</source>
+        <translation>没有配方能制作它</translation>
+    </message>
+    <message>
+        <source>It may be found in the world, dropped by a creature or traded for.</source>
+        <translation>它可能在世界中找到、由生物掉落或通过交易获得。</translation>
     </message>
 </context>
 </TS>

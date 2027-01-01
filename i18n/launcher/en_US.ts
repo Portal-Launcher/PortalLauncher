@@ -1123,6 +1123,13 @@ Are you sure?</numerusform>
             <numerusform>Update all skips the %Ln pinned mods.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off since the move to Minecraft %1</source>
+        <translation>
+            <numerusform>%Ln mod is switched off since the move to Minecraft %1</numerusform>
+            <numerusform>%Ln mods are switched off since the move to Minecraft %1</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -4021,6 +4028,192 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>and %Ln more</numerusform>
             <numerusform>and %Ln more</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ExportDialog</name>
+    <message numerus="yes">
+        <source>%Ln mods stay out: %1.</source>
+        <translation>
+            <numerusform>%Ln mod stays out: %1.</numerusform>
+            <numerusform>%Ln mods stay out: %1.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceMoveDialog</name>
+    <message numerus="yes">
+        <source>%Ln to download yourself</source>
+        <translation>
+            <numerusform>%Ln to download yourself</numerusform>
+            <numerusform>%Ln to download yourself</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: they don&apos;t work with the others</source>
+        <translation>
+            <numerusform>%Ln switched off: it doesn&apos;t work with the others</numerusform>
+            <numerusform>%Ln switched off: they don&apos;t work with the others</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: a mod they need has no version yet</source>
+        <translation>
+            <numerusform>%Ln switched off: a mod it needs has no version yet</numerusform>
+            <numerusform>%Ln switched off: a mod they need has no version yet</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln switched off: no version yet</source>
+        <translation>
+            <numerusform>%Ln switched off: no version yet</numerusform>
+            <numerusform>%Ln switched off: no version yet</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln not certain</source>
+        <translation>
+            <numerusform>%Ln not certain</numerusform>
+            <numerusform>%Ln not certain</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln come along</source>
+        <translation>
+            <numerusform>%Ln comes along</numerusform>
+            <numerusform>%Ln come along</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln get a new version</source>
+        <translation>
+            <numerusform>%Ln gets a new version</numerusform>
+            <numerusform>%Ln get a new version</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln were off already and have no version</source>
+        <translation>
+            <numerusform>%Ln was off already and has no version</numerusform>
+            <numerusform>%Ln were off already and have no version</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln already fit</source>
+        <translation>
+            <numerusform>%Ln already fits</numerusform>
+            <numerusform>%Ln already fit</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln packs stay as they are</source>
+        <translation>
+            <numerusform>%Ln pack stays as it is</numerusform>
+            <numerusform>%Ln packs stay as they are</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>How many of its %Ln mods are ready for each version</source>
+        <translation>
+            <numerusform>Whether its %Ln mod is ready for each version</numerusform>
+            <numerusform>How many of its %Ln mods are ready for each version</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are on neither site and are not counted.</source>
+        <translation>
+            <numerusform>%Ln mod is on neither site and is not counted.</numerusform>
+            <numerusform>%Ln mods are on neither site and are not counted.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>All %Ln mods work on it</source>
+        <translation>
+            <numerusform>Its %Ln mod works on it</numerusform>
+            <numerusform>All %Ln mods work on it</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln worlds were played in a newer Minecraft than %1, which can&apos;t open them. They stay here and don&apos;t come along: %2.</source>
+        <translation>
+            <numerusform>%Ln world was played in a newer Minecraft than %1, which can&apos;t open it. It stays here and doesn&apos;t come along: %2.</numerusform>
+            <numerusform>%Ln worlds were played in a newer Minecraft than %1, which can&apos;t open them. They stay here and don&apos;t come along: %2.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln worlds too</source>
+        <translation>
+            <numerusform>Copy %Ln world too</numerusform>
+            <numerusform>Copy %Ln worlds too</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>Show %Ln more</numerusform>
+            <numerusform>Show %Ln more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are switched off</source>
+        <translation>
+            <numerusform>%Ln mod is switched off</numerusform>
+            <numerusform>%Ln mods are switched off</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSettingsTab</name>
+    <message numerus="yes">
+        <source>%Ln mods wait for a version for Minecraft %1</source>
+        <translation>
+            <numerusform>%Ln mod waits for a version for Minecraft %1</numerusform>
+            <numerusform>%Ln mods wait for a version for Minecraft %1</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceMove</name>
+    <message numerus="yes">
+        <source>Needed by %1 and %Ln more</source>
+        <translation>
+            <numerusform>Needed by %1 and %Ln more</numerusform>
+            <numerusform>Needed by %1 and %Ln more</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::MoveJobs</name>
+    <message numerus="yes">
+        <source>%Ln mods are back on</source>
+        <translation>
+            <numerusform>%Ln mod is back on</numerusform>
+            <numerusform>%Ln mods are back on</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln still have no version for this.</source>
+        <translation>
+            <numerusform>%Ln still has no version for this.</numerusform>
+            <numerusform>%Ln still have no version for this.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RecipeBrowser</name>
+    <message numerus="yes">
+        <source>%Ln recipes</source>
+        <translation>
+            <numerusform>%Ln recipe</numerusform>
+            <numerusform>%Ln recipes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more can&apos;t be shown</source>
+        <translation>
+            <numerusform>%Ln more can&apos;t be shown</numerusform>
+            <numerusform>%Ln more can&apos;t be shown</numerusform>
         </translation>
     </message>
 </context>
