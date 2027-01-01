@@ -68,6 +68,16 @@ def fail(why):
     raise Failed(why)
 
 
+def there(url):
+    try:
+        urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "portal-stats-agent-e2e"}), timeout=60).close()
+        return True
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return False
+        raise
+
+
 def fetch(url, path=None, sha1=None):
     if path and os.path.isfile(path) and (sha1 is None or hashlib.sha1(open(path, "rb").read()).hexdigest() == sha1):
         return open(path, "rb").read()
@@ -161,6 +171,9 @@ def prepare(args):
             loader = max(released, key=vkey)
             if (1, 17) <= vkey(args.version) < (1, 18, 2):  # the newest cannot join any server: "BlockListSupplier ... not a subtype"
                 loader = QUILT_OLDER[int(os.environ.get("E2E_TRY", "1")) - 1]
+            elif not there(meta_url + "/" + loader + "/profile/json"):
+                # Quilt's list can name a loader whose file its service does not have (0.30.2 on 26.4): the one before it then
+                loader = next((v for v in sorted(released, key=vkey, reverse=True)[1:4] if there(meta_url + "/" + v + "/profile/json")), loader)
         profile = json.loads(fetch(meta_url + "/" + loader + "/profile/json"))
         args.build = loader
         say(args.loader, "loader", loader)
