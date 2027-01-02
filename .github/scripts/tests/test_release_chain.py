@@ -315,10 +315,19 @@ class Workflows(unittest.TestCase):
         build = jobs("build.yml")
         self.assertIn("artifact-name: Linux", build["test"])
         self.assertIn("artifact-name: Windows-MSVC", build["test"])
-        # GitHub seldom has a Mac free: only a release, or who asks for one, waits for it, and no tests do
+        # GitHub seldom has a Mac free: only who asks for one waits for it, and no tests and no release do
         self.assertEqual({name for name, job in build.items() if "macos-26" in job}, {"macos"})
-        self.assertIn("github.ref_type == 'tag'", build["macos"])
-        self.assertIn("inputs.for-release != '' || inputs.with-mac", build["macos"])
+        self.assertNotIn("github.ref_type", build["macos"])
+        self.assertIn("inputs.for-release != '' || inputs.with-mac || inputs.only-mac", build["macos"])
+        for name in ("linux", "windows", "scripts", "take", "test"):
+            self.assertIn("!inputs.only-mac", build[name], name)
+        release = self.text("workflows/release.yml")
+        self.assertNotIn("only-mac", release)
+        self.assertNotIn("with-mac", release)
+        # The same tag starts the run that adds the Mac download
+        adds = self.text("workflows/add-to-release.yml")
+        self.assertRegex(adds, r"(?m)^  push:\n    tags:$")
+        self.assertIn("only-mac: ${{ github.event_name == 'push' }}", adds)
         # What publishes waits for the whole build, with the Windows and Linux tests, and none of them may fail
         for name, build_job, publish in (("release.yml", "build_release", "create_release"), ("add-to-release.yml", "build", "publish")):
             given = jobs(name)

@@ -10,9 +10,15 @@ name: Add Linux and macOS to a release
 #
 # A Linux file the release already has stays the one people downloaded: then only macOS is added.
 #
-# Run it from a commit whose CMakeLists.txt has that version. A new release needs none of this: release.yml
-# builds and publishes every platform.
+# Run it from a commit whose CMakeLists.txt has that version.
+#
+# For a new release it runs by itself: release.yml does not wait for a Mac, so the tag that starts it starts this too.
+# The Mac download is built beside the release, waits until that is published, and is added to it. Whatever goes wrong
+# here leaves the release as it is; "Re-run failed jobs" tries again.
 on:
+  push:
+    tags:
+      - "[0-9]*.[0-9]*.[0-9]*"
   workflow_dispatch:
     inputs:
       tag:
@@ -23,12 +29,13 @@ on:
 permissions: {}
 
 concurrency:
-  group: add-to-release-${{ inputs.tag }}
-  cancel-in-progress: false
+  group: add-to-release-${{ inputs.tag || github.ref_name }}
+  # A tag that was put on another commit starts over
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   check:
-    name: The release is out, and this commit is its version
+    name: This commit is the version of the release
     runs-on: ubuntu-slim
     permissions:
       contents: read
@@ -38,13 +45,19 @@ jobs:
       - name: Check
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          NEW: ${{ github.event_name == 'push' }}
         run: |
           want=$(sed -nE 's/^set\(Launcher_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)$/\2/p' CMakeLists.txt | paste -sd. -)
-          if [ "$TAG" != "$want" ]; then
+          have=$TAG
+          # an early version, 2.5.0-beta.1, is named after the one it becomes
+          if [ "$NEW" = true ]; then have=${TAG%%-*}; fi
+          if [ "$have" != "$want" ]; then
             echo "::error::$TAG is not the version in CMakeLists.txt here, $want"
             exit 1
           fi
+          # a new one is being built beside this
+          if [ "$NEW" = true ]; then exit 0; fi
           draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .draft)
           if [ "$draft" != false ]; then
             echo "::error::$TAG is not a published release"
@@ -62,11 +75,13 @@ jobs:
       packages: write
     with:
       build-type: Release
-      for-release: ${{ inputs.tag }}
+      # a tag that is there already names the version by itself
+      for-release: ${{ inputs.tag || '' }}
+      only-mac: ${{ github.event_name == 'push' }}
     secrets: inherit
 
   publish:
-    name: Attach them to ${{ inputs.tag }}
+    name: Attach them to ${{ inputs.tag || github.ref_name }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -78,8 +93,27 @@ jobs:
       attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag }}
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
+      # Up to five hours: somebody reads the draft and publishes it
+      - name: Wait for the release
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          for _ in $(seq 300); do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .draft 2> /dev/null)" = false ]; then
+              at=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+              if [ "$at" != "$GITHUB_SHA" ]; then
+                echo "::error::$TAG is at $at now, and this was built from $GITHUB_SHA"
+                exit 1
+              fi
+              echo "$TAG is out"
+              exit 0
+            fi
+            sleep 60
+          done
+          echo "::error::$TAG is not published yet. Re-run the failed job once it is."
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
@@ -94,6 +128,9 @@ jobs:
           names=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name')
           if grep -qx "PortalLauncher-Linux-x86_64.AppImage" <<<"$names"; then
             echo "$TAG has its Linux file, which stays"
+            echo "ADDED=macOS file was" >> "$GITHUB_ENV"
+          elif [ -z "$LINUX" ]; then
+            echo "$TAG went out without Linux"
             echo "ADDED=macOS file was" >> "$GITHUB_ENV"
           else
             python3 source/.github/scripts/release-files.py "$LINUX" appimage=built/appimage zsync=built/zsync
@@ -161,6 +198,12 @@ jobs:
           (cd out && for f in *.dmg *.AppImage; do if [ -e "$f" ]; then sha256sum "$f"; fi; done) >> checksums.txt
           cat checksums.txt
           python3 source/.github/scripts/write-release-body.py "$TAG" "$REPO" checksums.txt > generated.md
+          # With a new release it is only minutes later, and nothing to read about
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            cat human.md generated.md > new-body.md
+            gh release edit "$TAG" --repo "$REPO" --notes-file new-body.md
+            exit 0
+          fi
           added=$(date -u '+%B %-d, %Y')
           python3 - generated.md "$added" "$ADDED" "$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" << 'EOF'
           import sys
@@ -208,4 +251,4 @@ jobs:
       contents: read
     uses: ./.github/workflows/check-updates.yml
     with:
-      tag: ${{ inputs.tag }}
+      tag: ${{ inputs.tag || github.ref_name }}

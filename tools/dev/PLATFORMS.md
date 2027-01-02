@@ -57,6 +57,11 @@ Developer ID and notarize, and the warning goes away.
 
 ## Adding Linux and macOS to a release that went out without them
 
+A new release does not wait for its Mac download. The release tag also starts
+`add-to-release.yml`, which builds only that, waits until the release is published and adds
+it. If that run fails, the release stays as it is and the failed job can be run again.
+
+By hand, for an older release:
 `add-to-release.yml` (workflow_dispatch, input `tag`) builds both for that version
 (`build.yml`'s `for-release`), attaches them with build provenance, writes the release
 notes' download sections and checksums again, and checks that nothing Windows updates
