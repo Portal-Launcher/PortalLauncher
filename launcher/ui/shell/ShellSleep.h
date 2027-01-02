@@ -55,10 +55,10 @@ class Sleeper : public QObject {
     Depth m_depth = Depth::Awake;
     bool m_away = false;
     // The window can be seen as far as Qt was told by Windows, and was told otherwise by us.
-    bool m_veiled = false;
+    [[maybe_unused]] bool m_veiled = false;
     bool m_waking = false;
     std::unique_ptr<SleepCover> m_cover;
-    void* m_hook = nullptr;
+    [[maybe_unused]] void* m_hook = nullptr;
 };
 
 }  // namespace Portal

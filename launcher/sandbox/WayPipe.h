@@ -35,15 +35,15 @@ class WayPipe {
 
     std::function<void(const QByteArray&)> m_heard;
     QString m_name;
-    void* m_in = nullptr;
-    void* m_out = nullptr;
+    [[maybe_unused]] void* m_in = nullptr;
+    [[maybe_unused]] void* m_out = nullptr;
     std::thread m_reader;
     std::thread m_writer;
     std::mutex m_lock;
     std::condition_variable m_wake;
     std::deque<QByteArray> m_waiting;
-    bool m_over = false;
-    int m_threads = 0;
+    [[maybe_unused]] bool m_over = false;
+    [[maybe_unused]] int m_threads = 0;
 };
 
 }  // namespace Sandbox

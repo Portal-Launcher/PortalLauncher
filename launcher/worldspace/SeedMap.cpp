@@ -5,6 +5,13 @@
 #include <QMutex>
 #include <QVersionNumber>
 
+// The C headers the seed library asks for, before it is read inside a namespace further down.
+#include <inttypes.h>
+#include <math.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
