@@ -212,6 +212,13 @@ void Library::press(QObject* object)
         stop(object);
 }
 
+void Library::launchWithoutSandbox(InstanceItem* item)
+{
+    QVariantMap target = m_playedWith.value(item->instanceId());
+    target.insert(QStringLiteral("noSandbox"), true);
+    launch(item, target);
+}
+
 void Library::launch(QObject* object, const QVariantMap& target)
 {
     InstanceItem* item = cast(object);
@@ -224,6 +231,9 @@ void Library::launch(QObject* object, const QVariantMap& target)
         return;
     item->noteAsked();
     const QString instanceId = item->instanceId();
+    // Said anew for every start, so one that was called off leaves nothing for the next.
+    if (auto* minecraft = dynamic_cast<MinecraftInstance*>(item->instance()))
+        minecraft->requestOpenLaunch(target.value(QStringLiteral("noSandbox")).toBool());
     // Files still coming in the background (a new instance): the launch fetches what is missing itself.
     if (item->fetching())
         stopFetching(item);
@@ -505,6 +515,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         with.remove(QStringLiteral("world"));
         with.remove(QStringLiteral("server"));
         with.remove(QStringLiteral("packChecked"));
+        with.remove(QStringLiteral("noSandbox"));
         if (!run->chosenAccount().isEmpty())
             with.insert(QStringLiteral("accountId"), run->chosenAccount());
         m_playedWith.insert(instanceId, with);
@@ -514,7 +525,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         if (guard && guard->instance() && !test && guard->instance()->settings()->get("ShowConsole").toBool())
             showLog(guard->instanceId());
     });
-    connect(run, &PlayRun::ended, this, [this, guard, instanceId, run, dry, started, test](const QString& how, const QString& detail, const QString& fix, const QString& fixLabel) {
+    connect(run, &PlayRun::ended, this, [this, guard, instanceId, run, dry, started, test, target](const QString& how, const QString& detail, const QString& fix, const QString& fixLabel) {
         m_runs.remove(instanceId);
         run->deleteLater();
         if (!guard)
@@ -529,6 +540,9 @@ void Library::launch(QObject* object, const QVariantMap& target)
             guard->markLaunchOver();
             return;
         }
+        // Going without it goes to the same world or server.
+        if (fix == QLatin1String("sandbox"))
+            m_playedWith.insert(instanceId, target);
         guard->playEnded(how, detail, fix, fixLabel);
         if (how == QLatin1String("failed") && *started && !fix.isEmpty() && App::current()) {
             const MinecraftAccountPtr account = accountFor(guard->instance(), QString());

@@ -22561,6 +22561,38 @@ Pack update available: %1</source>
         <source>Look again</source>
         <translation>다시 찾기</translation>
     </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>샌드박스</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>샌드박스에서 플레이</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone.</source>
+        <translation>모드는 게임 폴더, 인터넷, 마이크만 사용할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Stopped last time</source>
+        <translation>지난번에 막은 항목</translation>
+    </message>
+    <message>
+        <source>Folders it may use</source>
+        <translation>사용할 수 있는 폴더</translation>
+    </message>
+    <message>
+        <source>For music, schematics and the like. Counts from the next start.</source>
+        <translation>음악, 설계도 등에 쓰세요. 다음 실행부터 적용됩니다.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>모드가 프로그램을 실행할 수 있음</translation>
+    </message>
+    <message>
+        <source>They run in the sandbox too.</source>
+        <translation>그 프로그램도 샌드박스에서 실행됩니다.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -34137,6 +34169,10 @@ Are you sure?</source>
         <source>Repair files</source>
         <translation>파일 복구</translation>
     </message>
+    <message>
+        <source>Play without it once</source>
+        <translation>이번만 없이 플레이</translation>
+    </message>
 </context>
 <context>
     <name>Portal::Accounts</name>
@@ -42708,6 +42744,10 @@ Are you sure?</source>
     <message>
         <source>Minecraft could not be started.</source>
         <translation>Minecraft를 시작하지 못했어요.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>%1 님의 세계</translation>
     </message>
 </context>
 <context>
@@ -55065,6 +55105,34 @@ Are you sure?</source>
     <message>
         <source>Details</source>
         <translation>자세히</translation>
+    </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>샌드박스</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>샌드박스에서 플레이</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone. Your files, browsers and other instances stay closed to them.</source>
+        <translation>모드는 게임 폴더, 인터넷, 마이크만 사용할 수 있습니다. 내 파일, 브라우저, 다른 인스턴스는 열 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>The first start of each instance takes a little longer. An instance can have its own choice.</source>
+        <translation>각 인스턴스의 첫 실행은 조금 더 걸립니다. 인스턴스마다 따로 정할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>The game itself still gets your Minecraft sign-in. It can&apos;t play online without it.</source>
+        <translation>게임 자체는 여전히 Minecraft 로그인 정보를 받습니다. 없으면 온라인으로 플레이할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>모드가 프로그램을 실행할 수 있음</translation>
+    </message>
+    <message>
+        <source>For mods that bring a program along. It runs in the sandbox too.</source>
+        <translation>프로그램이 함께 들어 있는 모드를 위한 설정입니다. 그 프로그램도 샌드박스에서 실행됩니다.</translation>
     </message>
 </context>
 <context>
@@ -70059,6 +70127,201 @@ Please set up your account according to %1.</source>
     <message>
         <source>It may be found in the world, dropped by a creature or traded for.</source>
         <translation>세계에서 찾거나 생물이 떨어뜨리거나 거래로 얻을 수 있어요.</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxFolders</name>
+    <message>
+        <source>Close it again</source>
+        <translation>다시 닫기</translation>
+    </message>
+    <message>
+        <source>Add folder</source>
+        <translation>폴더 추가</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxStopped</name>
+    <message>
+        <source>Allow folder</source>
+        <translation>폴더 허용</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>%1개 모두 보기</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::GameSandbox</name>
+    <message>
+        <source>Something in the game</source>
+        <translation>게임 안의 무언가</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 외 %Ln개</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 tried to read a sign-in</source>
+        <translation>%1: 로그인 정보를 읽으려 했습니다</translation>
+    </message>
+    <message>
+        <source>%1 tried to read a browser&apos;s files</source>
+        <translation>%1: 브라우저 파일을 읽으려 했습니다</translation>
+    </message>
+    <message>
+        <source>%1 tried to reach what starts with Windows</source>
+        <translation>%1: Windows와 함께 시작되는 항목에 접근하려 했습니다</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Discord&apos;s files</source>
+        <translation>%1: Discord 파일을 읽으려 했습니다</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Steam&apos;s files</source>
+        <translation>%1: Steam 파일을 읽으려 했습니다</translation>
+    </message>
+    <message>
+        <source>%1 tried to read another instance</source>
+        <translation>%1: 다른 인스턴스를 읽으려 했습니다</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Portal&apos;s files</source>
+        <translation>%1: Portal 파일을 읽으려 했습니다</translation>
+    </message>
+    <message>
+        <source>%1 couldn&apos;t open %2</source>
+        <translation>%1: %2 항목을 열 수 없었습니다</translation>
+    </message>
+    <message>
+        <source>%1 tried to start %2</source>
+        <translation>%1: %2 프로그램을 실행하려 했습니다</translation>
+    </message>
+    <message>
+        <source>Programs stay closed unless you allow them.</source>
+        <translation>허용하지 않으면 프로그램은 실행되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Something in the game wanted to talk to a program on this PC</source>
+        <translation>게임 안의 무언가가 이 PC의 프로그램과 통신하려 했습니다</translation>
+    </message>
+    <message>
+        <source>Port %1</source>
+        <translation>포트 %1</translation>
+    </message>
+    <message>
+        <source>This folder is not there any more.</source>
+        <translation>이 폴더는 더 이상 없습니다.</translation>
+    </message>
+    <message>
+        <source>Choose a folder the game may use</source>
+        <translation>게임이 사용할 수 있는 폴더 선택</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a folder</source>
+        <translation>%1: 폴더를 열려고 합니다</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a web page</source>
+        <translation>%1: 웹페이지를 열려고 합니다</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1. If you don&apos;t know why it would, remove the mod.</source>
+        <translation>%1에서 샌드박스가 막았습니다. 그럴 이유를 모르겠다면 모드를 제거하세요.</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1.</source>
+        <translation>%1에서 샌드박스가 막았습니다.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more things were stopped.</source>
+        <translation>
+            <numerusform>그 밖에 %Ln개를 막았습니다.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Allow folder</source>
+        <translation>폴더 허용</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>표시</translation>
+    </message>
+    <message>
+        <source>The game may use %1</source>
+        <translation>게임이 %1 폴더를 사용할 수 있습니다</translation>
+    </message>
+    <message>
+        <source>From the next start on.</source>
+        <translation>다음 실행부터 적용됩니다.</translation>
+    </message>
+    <message>
+        <source>The folder stays closed</source>
+        <translation>폴더는 계속 닫혀 있습니다</translation>
+    </message>
+    <message>
+        <source>Keep mods out of your files</source>
+        <translation>모드가 내 파일을 보지 못하게 하세요</translation>
+    </message>
+    <message>
+        <source>A mod can read everything on this PC. In the sandbox it only gets the game&apos;s folder.</source>
+        <translation>모드는 이 PC의 모든 것을 읽을 수 있습니다. 샌드박스에서는 게임 폴더만 볼 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>살펴보기</translation>
+    </message>
+</context>
+<context>
+    <name>Sandbox</name>
+    <message>
+        <source>Only a folder on this PC can be allowed.</source>
+        <translation>이 PC에 있는 폴더만 허용할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>This folder stays closed to games.</source>
+        <translation>이 폴더는 게임에 열 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>That is too much. Pick a folder further in.</source>
+        <translation>범위가 너무 넓습니다. 더 안쪽 폴더를 고르세요.</translation>
+    </message>
+    <message>
+        <source>The sandbox can&apos;t work on this drive, because its format doesn&apos;t keep files apart: %1</source>
+        <translation>이 드라이브의 형식은 파일을 분리해 보호하지 못해 샌드박스를 쓸 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox couldn&apos;t open this for the game: %1 (%2)</source>
+        <translation>샌드박스가 게임을 위해 이 항목을 열지 못했습니다: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The sandbox isn&apos;t tight on this PC: games can read %1. Another program may have opened that folder to everyone.</source>
+        <translation>이 PC에서는 샌드박스에 빈틈이 있습니다. 게임이 %1 항목을 읽을 수 있습니다. 다른 프로그램이 그 폴더를 모두에게 열었을 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>The sandbox keeps the game from something it needs: %1</source>
+        <translation>샌드박스가 게임에 필요한 항목을 막고 있습니다: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox needs a part of Portal that is missing. Installing Portal again brings it back.</source>
+        <translation>샌드박스에 필요한 Portal의 일부가 없습니다. Portal을 다시 설치하면 돌아옵니다.</translation>
+    </message>
+    <message>
+        <source>Windows couldn&apos;t make the sandbox. (%1)</source>
+        <translation>Windows가 샌드박스를 만들지 못했습니다. (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxPrepare</name>
+    <message>
+        <source>Preparing the sandbox</source>
+        <translation>샌드박스 준비 중</translation>
     </message>
 </context>
 </TS>

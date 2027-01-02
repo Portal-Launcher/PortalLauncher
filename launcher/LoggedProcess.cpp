@@ -159,6 +159,15 @@ void LoggedProcess::setKillsChildren()
 }
 
 #ifdef Q_OS_WIN
+bool LoggedProcess::setBox(const Sandbox::Ticket& ticket, QString* why)
+{
+    // One that may start others is ended with them.
+    if (!Sandbox::putInBox(this, ticket, ticket.helpers, why))
+        return false;
+    m_kills_children = ticket.helpers;
+    return true;
+}
+
 void LoggedProcess::letRunInJob()
 {
     const auto pid = static_cast<DWORD>(processId());

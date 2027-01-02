@@ -21,6 +21,7 @@
 #include "Service.h"
 #include "SharedWorld.h"
 #include "VoiceWay.h"
+#include "sandbox/BoxSession.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/AgentWorld.h"
 #include "minecraft/MinecraftInstance.h"
@@ -1146,7 +1147,9 @@ void Worlds::tellVoicePorts()
     QList<quint16> stays;
     std::copy_if(open.begin(), open.end(), std::back_inserter(stays), [this](quint16 port) { return m_voiceSeen.contains(port); });
     m_voiceSeen = open;
-    const QList<quint16> ports = voicePorts(stays, world ? world->port() : quint16(0));
+    const QList<quint16> ports = voicePorts(stays, world ? world->portInGame() : quint16(0));
+    if (const auto box = minecraft->boxSession())
+        box->way()->openVoice(ports);
     for (const Guest& one : std::as_const(m_guests)) {
         if (one.playing && one.link)
             QMetaObject::invokeMethod(one.link, [link = one.link.data(), ports] { link->voiceAt(ports); }, Qt::QueuedConnection);
@@ -1674,6 +1677,7 @@ void Worlds::enter(const QString& pass)
                 return;
             m_portHost = m_visit.host;
             m_port = port;
+            Sandbox::BoxWay::lendWorld(port);
             m_visit.address = QStringLiteral("127.0.0.1:%1").arg(port);
             match(link);
         });

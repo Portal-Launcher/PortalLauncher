@@ -47,7 +47,7 @@ mkdir "%OUT%\shaded\META-INF" 2>nul
 copy /y "%LIB%\ASM-LICENSE.txt" "%OUT%\shaded\META-INF\ASM-LICENSE.txt" >nul || goto :failed
 > "%OUT%\manifest.txt" echo Premain-Class: io.github.portal_launcher.agent.PortalAgent
 >> "%OUT%\manifest.txt" echo Can-Redefine-Classes: false
->> "%OUT%\manifest.txt" echo Can-Retransform-Classes: false
+>> "%OUT%\manifest.txt" echo Can-Retransform-Classes: true
 >> "%OUT%\manifest.txt" echo Can-Set-Native-Method-Prefix: false
 >> "%OUT%\manifest.txt" echo Implementation-Title: Portal Launcher agent
 >> "%OUT%\manifest.txt" echo Implementation-Version: 1.0.0

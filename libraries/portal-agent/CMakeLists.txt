@@ -26,6 +26,8 @@ endforeach()
 
 set(PORTAL_AGENT_PKG src/main/java/io/github/portal_launcher/agent)
 set(PORTAL_AGENT_SRC
+    ${PORTAL_AGENT_PKG}/Box.java
+    ${PORTAL_AGENT_PKG}/BoxTransformer.java
     ${PORTAL_AGENT_PKG}/BridgeInstaller.java
     ${PORTAL_AGENT_PKG}/Console.java
     ${PORTAL_AGENT_PKG}/FrameMeter.java
@@ -36,6 +38,7 @@ set(PORTAL_AGENT_SRC
     ${PORTAL_AGENT_PKG}/SessionCover.java
     ${PORTAL_AGENT_PKG}/Timeline.java
     ${PORTAL_AGENT_PKG}/Transformer.java
+    ${PORTAL_AGENT_PKG}/Way.java
     ${PORTAL_AGENT_PKG}/World.java
     ${PORTAL_AGENT_PKG}/bridge/Bridge.java
 )
@@ -74,7 +77,7 @@ set(PORTAL_AGENT_MANIFEST "${PORTAL_AGENT_WORK}/manifest.txt")
 file(WRITE "${PORTAL_AGENT_MANIFEST}"
     "Premain-Class: io.github.portal_launcher.agent.PortalAgent\n"
     "Can-Redefine-Classes: false\n"
-    "Can-Retransform-Classes: false\n"
+    "Can-Retransform-Classes: true\n"
     "Can-Set-Native-Method-Prefix: false\n"
     "Implementation-Title: Portal Launcher agent\n"
     "Implementation-Version: 1.0.0\n")

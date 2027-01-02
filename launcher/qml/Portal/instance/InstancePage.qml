@@ -275,6 +275,15 @@ Item {
 
     // A world whose trial is to be shown. The worlds tab takes it once it has its list. Pages are told
     // their arguments again each time they come up, so the same ones count once.
+    // Opens the settings with one of them in view.
+    function showSetting(key) {
+        if (instance === null)
+            return
+        SettingsUi.landInstance = instance.instanceId
+        SettingsUi.landKey = key
+        openTab("settings")
+    }
+
     property string trialWanted: ""
     property var trialFrom: null
     function takeTrial(folder, from) {

@@ -238,6 +238,15 @@ public final class World implements Runnable {
     }
 
     /** The launcher is about to connect from this port on 127.0.0.1. Only then does the door open, and once. */
+    /** The same for a friend who comes through the sandbox's way: the agent itself connects, from this port in here. */
+    boolean expect(int from, int to) {
+        if (from <= 0 || port <= 0 || port != to || server == null || allowed.size() >= MOST_ALLOWED) {
+            return false;
+        }
+        allowed.add(Integer.valueOf(from));
+        return true;
+    }
+
     private void allow(String text) {
         int from;
         try {

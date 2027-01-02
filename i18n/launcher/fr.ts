@@ -22720,6 +22720,38 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <source>Look again</source>
         <translation>Chercher à nouveau</translation>
     </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>Bac à sable</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>Jouer dans un bac à sable</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone.</source>
+        <translation>Les mods n&apos;ont accès qu&apos;au dossier du jeu, à Internet et à ton micro.</translation>
+    </message>
+    <message>
+        <source>Stopped last time</source>
+        <translation>Bloqué la dernière fois</translation>
+    </message>
+    <message>
+        <source>Folders it may use</source>
+        <translation>Dossiers qu&apos;il peut utiliser</translation>
+    </message>
+    <message>
+        <source>For music, schematics and the like. Counts from the next start.</source>
+        <translation>Pour la musique, les schematics et autres. Compte à partir du prochain lancement.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>Les mods peuvent lancer des programmes</translation>
+    </message>
+    <message>
+        <source>They run in the sandbox too.</source>
+        <translation>Ils tournent aussi dans le bac à sable.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -34382,6 +34414,10 @@ Voulez-vous continuer&#xa0;?</translation>
         <source>Repair files</source>
         <translation>Réparer les fichiers</translation>
     </message>
+    <message>
+        <source>Play without it once</source>
+        <translation>Jouer une fois sans</translation>
+    </message>
 </context>
 <context>
     <name>Portal::Accounts</name>
@@ -43020,6 +43056,10 @@ Voulez-vous continuer&#xa0;?</translation>
     <message>
         <source>Minecraft could not be started.</source>
         <translation>Impossible de lancer Minecraft.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>Monde de %1</translation>
     </message>
 </context>
 <context>
@@ -55426,6 +55466,34 @@ Ils disparaîtront définitivement de votre liste.
     <message>
         <source>Details</source>
         <translation>Détails</translation>
+    </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>Bac à sable</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>Jouer dans un bac à sable</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone. Your files, browsers and other instances stay closed to them.</source>
+        <translation>Les mods n&apos;ont accès qu&apos;au dossier du jeu, à Internet et à ton micro. Tes fichiers, navigateurs et autres instances leur restent fermés.</translation>
+    </message>
+    <message>
+        <source>The first start of each instance takes a little longer. An instance can have its own choice.</source>
+        <translation>Le premier lancement de chaque instance est un peu plus long. Une instance peut avoir son propre réglage.</translation>
+    </message>
+    <message>
+        <source>The game itself still gets your Minecraft sign-in. It can&apos;t play online without it.</source>
+        <translation>Le jeu lui-même reçoit toujours ta connexion Minecraft. Sans elle, il ne peut pas jouer en ligne.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>Les mods peuvent lancer des programmes</translation>
+    </message>
+    <message>
+        <source>For mods that bring a program along. It runs in the sandbox too.</source>
+        <translation>Pour les mods qui apportent un programme. Il tourne aussi dans le bac à sable.</translation>
     </message>
 </context>
 <context>
@@ -70592,6 +70660,203 @@ Configurez votre compte comme expliqué ici&#xa0;: %1.</translation>
     <message>
         <source>It may be found in the world, dropped by a creature or traded for.</source>
         <translation>Il se trouve peut-être dans le monde, sur une créature ou par échange.</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxFolders</name>
+    <message>
+        <source>Close it again</source>
+        <translation>Le refermer</translation>
+    </message>
+    <message>
+        <source>Add folder</source>
+        <translation>Ajouter un dossier</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxStopped</name>
+    <message>
+        <source>Allow folder</source>
+        <translation>Autoriser le dossier</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Tout afficher (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::GameSandbox</name>
+    <message>
+        <source>Something in the game</source>
+        <translation>Quelque chose dans le jeu</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 et %Ln autre</numerusform>
+            <numerusform>%1 et %Ln autres</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 tried to read a sign-in</source>
+        <translation>%1 a essayé de lire une connexion</translation>
+    </message>
+    <message>
+        <source>%1 tried to read a browser&apos;s files</source>
+        <translation>%1 a essayé de lire les fichiers d&apos;un navigateur</translation>
+    </message>
+    <message>
+        <source>%1 tried to reach what starts with Windows</source>
+        <translation>%1 a essayé d&apos;accéder à ce qui démarre avec Windows</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Discord&apos;s files</source>
+        <translation>%1 a essayé de lire les fichiers de Discord</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Steam&apos;s files</source>
+        <translation>%1 a essayé de lire les fichiers de Steam</translation>
+    </message>
+    <message>
+        <source>%1 tried to read another instance</source>
+        <translation>%1 a essayé de lire une autre instance</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Portal&apos;s files</source>
+        <translation>%1 a essayé de lire les fichiers de Portal</translation>
+    </message>
+    <message>
+        <source>%1 couldn&apos;t open %2</source>
+        <translation>%1 n&apos;a pas pu ouvrir %2</translation>
+    </message>
+    <message>
+        <source>%1 tried to start %2</source>
+        <translation>%1 a essayé de lancer %2</translation>
+    </message>
+    <message>
+        <source>Programs stay closed unless you allow them.</source>
+        <translation>Les programmes restent bloqués tant que tu ne les autorises pas.</translation>
+    </message>
+    <message>
+        <source>Something in the game wanted to talk to a program on this PC</source>
+        <translation>Quelque chose dans le jeu a voulu parler à un programme de ce PC</translation>
+    </message>
+    <message>
+        <source>Port %1</source>
+        <translation>Port %1</translation>
+    </message>
+    <message>
+        <source>This folder is not there any more.</source>
+        <translation>Ce dossier n&apos;existe plus.</translation>
+    </message>
+    <message>
+        <source>Choose a folder the game may use</source>
+        <translation>Choisis un dossier que le jeu peut utiliser</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a folder</source>
+        <translation>%1 veut ouvrir un dossier</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a web page</source>
+        <translation>%1 veut ouvrir une page web</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1. If you don&apos;t know why it would, remove the mod.</source>
+        <translation>Le bac à sable l&apos;en a empêché dans %1. Si tu ne sais pas pourquoi il ferait ça, retire le mod.</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1.</source>
+        <translation>Le bac à sable l&apos;en a empêché dans %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more things were stopped.</source>
+        <translation>
+            <numerusform>%Ln autre chose a été bloquée.</numerusform>
+            <numerusform>%Ln autres choses ont été bloquées.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Allow folder</source>
+        <translation>Autoriser le dossier</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>The game may use %1</source>
+        <translation>Le jeu peut utiliser %1</translation>
+    </message>
+    <message>
+        <source>From the next start on.</source>
+        <translation>À partir du prochain lancement.</translation>
+    </message>
+    <message>
+        <source>The folder stays closed</source>
+        <translation>Le dossier reste fermé</translation>
+    </message>
+    <message>
+        <source>Keep mods out of your files</source>
+        <translation>Garde les mods hors de tes fichiers</translation>
+    </message>
+    <message>
+        <source>A mod can read everything on this PC. In the sandbox it only gets the game&apos;s folder.</source>
+        <translation>Un mod peut lire tout ce qui est sur ce PC. Dans le bac à sable, il n&apos;a que le dossier du jeu.</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Voir</translation>
+    </message>
+</context>
+<context>
+    <name>Sandbox</name>
+    <message>
+        <source>Only a folder on this PC can be allowed.</source>
+        <translation>Seul un dossier de ce PC peut être autorisé.</translation>
+    </message>
+    <message>
+        <source>This folder stays closed to games.</source>
+        <translation>Ce dossier reste fermé aux jeux.</translation>
+    </message>
+    <message>
+        <source>That is too much. Pick a folder further in.</source>
+        <translation>C&apos;est trop. Choisis un dossier plus en profondeur.</translation>
+    </message>
+    <message>
+        <source>The sandbox can&apos;t work on this drive, because its format doesn&apos;t keep files apart: %1</source>
+        <translation>Le bac à sable ne peut pas fonctionner sur ce disque, car son format ne sépare pas les fichiers : %1</translation>
+    </message>
+    <message>
+        <source>The sandbox couldn&apos;t open this for the game: %1 (%2)</source>
+        <translation>Le bac à sable n&apos;a pas pu ouvrir ceci pour le jeu : %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The sandbox isn&apos;t tight on this PC: games can read %1. Another program may have opened that folder to everyone.</source>
+        <translation>Le bac à sable n&apos;est pas étanche sur ce PC : les jeux peuvent lire %1. Un autre programme a peut-être ouvert ce dossier à tous.</translation>
+    </message>
+    <message>
+        <source>The sandbox keeps the game from something it needs: %1</source>
+        <translation>Le bac à sable prive le jeu de quelque chose dont il a besoin : %1</translation>
+    </message>
+    <message>
+        <source>The sandbox needs a part of Portal that is missing. Installing Portal again brings it back.</source>
+        <translation>Il manque au bac à sable une partie de Portal. Réinstaller Portal la rétablit.</translation>
+    </message>
+    <message>
+        <source>Windows couldn&apos;t make the sandbox. (%1)</source>
+        <translation>Windows n&apos;a pas pu créer le bac à sable. (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxPrepare</name>
+    <message>
+        <source>Preparing the sandbox</source>
+        <translation>Préparation du bac à sable</translation>
     </message>
 </context>
 </TS>

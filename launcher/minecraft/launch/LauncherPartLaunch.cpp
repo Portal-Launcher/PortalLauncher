@@ -40,11 +40,13 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "Json.h"
 #include "crashfix/ModHold.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/runtime/JvmFlags.h"
+#include "sandbox/BoxSession.h"
 
 #if defined(Q_OS_LINUX) && defined(ENABLE_GAMEMODE)
 #include "gamemode_client.h"
@@ -123,17 +125,27 @@ void LauncherPartLaunch::executeTask()
                          QLatin1Char('\n'),
                      MessageLevel::Warning);
     }
+    const auto box = instance->boxSession();
+    if (box)
+        args = box->arguments() + args;
     QString allArgs = args.join(" ");
     emit logLine("Java arguments:\n  " + m_parent->censorPrivateInfo(allArgs) + "\n", MessageLevel::Launcher);
 
     auto javaPath = FS::ResolveExecutable(instance->settings()->get("JavaPath").toString());
 
-    m_process.setProcessEnvironment(instance->createLaunchEnvironment());
+    QProcessEnvironment environment = instance->createLaunchEnvironment();
+    if (box) {
+        QStringList own = instance->getVariables().keys();
+        for (const QVariantMap given = Json::toMap(instance->settings()->get("Env").toString()); const QString& name : given.keys())
+            own.append(name);
+        environment = Sandbox::environmentFor(environment, own, box->box().home(), box->box().temp());
+    }
+    m_process.setProcessEnvironment(environment);
 
     // make detachable - this will keep the process running even if the object is destroyed
     m_process.setDetachable(true);
 
-    auto classPath = instance->getClassPath();
+    auto classPath = box ? box->classPath(instance->getClassPath()) : instance->getClassPath();
     classPath.prepend(jarPath);
 
     if (!legacyJarPath.isEmpty()) {
@@ -173,10 +185,24 @@ void LauncherPartLaunch::executeTask()
         }
         emit logLine("Wrapper command is:\n" + wrapperCommandStr + "\n\n", MessageLevel::Launcher);
         args.prepend(javaPath);
+#ifdef Q_OS_WIN
+        if (box)
+            args = Sandbox::wordsForWrapper(box->ticket(), args.takeFirst(), args);
+#endif
         // A script that starts the game and waits for it: Stop is about the game, not the script alone.
         m_process.setKillsChildren();
         m_process.start(wrapperCommand, wrapperArgs + args);
     } else {
+#ifdef Q_OS_WIN
+        if (QString why; box && !m_process.setBox(box->ticket(), &why)) {
+            // Never without it: that is for the player to say.
+            const QString words = Sandbox::Outcome{ .trouble = Sandbox::Trouble::System, .where = {}, .detail = why }.words();
+            emit logLine(words, MessageLevel::Fatal);
+            m_failFix = QStringLiteral("sandbox");
+            emitFailed(words);
+            return;
+        }
+#endif
         m_process.start(javaPath, args);
     }
 
@@ -239,6 +265,8 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
         case LoggedProcess::Running:
             emit logLine(QString("Minecraft process ID: %1\n\n").arg(m_process.processId()), MessageLevel::Launcher);
             m_parent->setPid(m_process.processId());
+            if (const auto box = m_parent->instance()->boxSession())
+                box->running(m_process.processId());
             m_sinceStart.start();
             // send the launch script to the launcher part
             m_process.write(m_launchScript.toUtf8());

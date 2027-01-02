@@ -126,6 +126,19 @@ void ThreadDump::start(const Game& game)
     m_pid = game.pid;
     m_deadline.start();
     const int number = ++m_run;
+    if (game.inside) {
+        m_found = true;
+        const auto answered = [this, number](const QStringList& lines) {
+            if (number != m_run || !m_busy)
+                return;
+            m_deadline.stop();
+            m_busy = false;
+            emit finished(lines);
+        };
+        if (!game.inside(this, answered))
+            askGameItself();
+        return;
+    }
     QPointer<ThreadDump> self(this);
     (void)QtConcurrent::run([self, game, number] {
         QList<Way> found = ways(game.java, game.otherJavas);

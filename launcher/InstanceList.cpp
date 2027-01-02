@@ -76,6 +76,7 @@
 #include "ExponentialSeries.h"
 #include "FileSystem.h"
 #include "care/Housekeeper.h"
+#include "sandbox/BoxKeeper.h"
 #include "SafeNames.h"
 
 #include "InstanceTask.h"
@@ -564,6 +565,7 @@ bool InstanceList::trashInstance(const InstanceId& id)
     }
 
     Care::Housekeeper::forget(inst->instanceRoot());
+    Sandbox::Keeper::lookIn(5000);
     qDebug() << "Instance" << id << "has been trashed by the launcher.";
     m_deleted.insert(id);
     if (auto* sync = Sync::Service::instance())
@@ -666,6 +668,7 @@ void InstanceList::deleteInstance(const InstanceId& id)
         return;
     }
     Care::Housekeeper::forget(inst->instanceRoot());
+    Sandbox::Keeper::lookIn(5000);
 
     qDebug() << "Instance" << id << "has been deleted by the launcher.";
     m_deleted.insert(id);

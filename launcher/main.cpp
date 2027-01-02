@@ -53,6 +53,8 @@
 
 #if defined Q_OS_WIN32
 #include "console/WindowsConsole.h"
+#include "sandbox/BoxKeeper.h"
+#include "sandbox/BoxStart.h"
 #endif
 
 int main(int argc, char* argv[])
@@ -61,6 +63,13 @@ int main(int argc, char* argv[])
     CrashGuard::install();
     // Started by a Portal that is closing: nothing below looks for another one before that one is gone.
     Restart::waitForTheOneBefore(argc, argv);
+#ifdef Q_OS_WIN
+    // Not the launcher at all: a wrapper command puts its game in the sandbox with it, and the uninstaller takes sandboxes back.
+    if (const int code = Sandbox::runForWrapper(argc, argv); code >= 0)
+        return code;
+    if (const int code = Sandbox::Keeper::runForUninstaller(argc, argv); code >= 0)
+        return code;
+#endif
     // Then the start-up guard, which hands every crash on to the report above: Portal says so when it cannot open, and offers safe mode.
     StartupGuard::begin(argc, argv);
 #ifdef PORTAL_SIGN_IN

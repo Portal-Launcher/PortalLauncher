@@ -23,6 +23,11 @@ SettingsSection {
         }
     }
 
+    // The row a notice leads to, by name.
+    function rowOf(name) {
+        return name === "sandbox" ? sandboxRow : null
+    }
+
     // The example of the Discord card, and how the connection stands.
     readonly property var discord: Settings.discord
     // The switches of the card: one plain value each.
@@ -291,6 +296,41 @@ SettingsSection {
             settingKey: "optimizeResourcePacks"
             // The program that does it comes with Portal for Windows only.
             present: Settings.has.shrinkPacks !== false // only on windows
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Sandbox")
+        visible: GameSandbox.offered
+
+        SettingsToggleRow {
+            id: sandboxRow
+            present: GameSandbox.offered
+            label: qsTr("Play in a sandbox")
+            description: qsTr("Mods only get the game's folder, the internet and your microphone. Your files, browsers and other instances stay closed to them.")
+            keywords: "sandbox security safe virus malware mods protect isolate steal token files"
+            store: pane.more
+            settingKey: "sandbox"
+            switchName: "sandboxSwitch"
+
+            notes: [
+                SettingsNote {
+                    text: qsTr("The first start of each instance takes a little longer. An instance can have its own choice.")
+                },
+                SettingsNote {
+                    text: qsTr("The game itself still gets your Minecraft sign-in. It can't play online without it.")
+                }
+            ]
+        }
+
+        SettingsToggleRow {
+            present: GameSandbox.offered
+            label: qsTr("Mods may start programs")
+            description: qsTr("For mods that bring a program along. It runs in the sandbox too.")
+            keywords: "sandbox helper program ffmpeg process"
+            store: pane.more
+            settingKey: "sandboxHelpers"
+            dim: pane.more === null || pane.more.sandbox !== true
         }
     }
 

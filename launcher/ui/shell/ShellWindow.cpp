@@ -74,6 +74,7 @@
 #include "SettingsJavaGet.h"
 #include "PortalUpdate.h"
 #include "SettingsSourceUpdate.h"
+#include "ShellSandbox.h"
 #include "JoinMods.h"
 #include "HelpDesk.h"
 #include "PackCrew.h"
@@ -197,6 +198,7 @@ void registerBackend()
         return lend(java);
     });
     qmlRegisterSingletonType<Activity>(uri, 1, 0, "Activity", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->activity() : nullptr); });
+    qmlRegisterSingletonType<GameSandbox>(uri, 1, 0, "GameSandbox", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(GameSandbox::get()); });
     qmlRegisterSingletonType<SourceUpdate>(uri, 1, 0, "SourceUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SourceUpdate::of(Window::active())); });
     qmlRegisterSingletonType<PortalUpdate>(uri, 1, 0, "PortalUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PortalUpdate::of(Window::active())); });
     qmlRegisterSingletonType<SyncedFolders>(uri, 1, 0, "SyncedFolders", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SyncedFolders::of(Window::active())); });

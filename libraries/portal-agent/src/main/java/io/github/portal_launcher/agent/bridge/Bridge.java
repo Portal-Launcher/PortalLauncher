@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.portal_launcher.agent.bridge;
 
+import java.io.IOException;
 import java.net.InetAddress;
+import java.net.SocketAddress;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
@@ -26,6 +28,57 @@ public final class Bridge {
     private static boolean frameDone;
 
     private Bridge() {
+    }
+
+    /** What the game asks of this PC while it is in the launcher's sandbox. */
+    public interface Box {
+        /** Something could not be opened. */
+        void denied(String path);
+
+        /** The full name of a file, null when it has to be looked for the usual way. */
+        String realPath(String path);
+
+        /** Where to connect to instead. */
+        SocketAddress connect(SocketAddress address) throws IOException;
+
+        /** A program is about to be started. Null when it may try. */
+        Process start(ProcessBuilder builder);
+
+        /** True when the launcher was asked to open it. */
+        boolean open(String what);
+    }
+
+    private static volatile Box box;
+
+    public static void installBox(Box inside) {
+        box = inside;
+    }
+
+    public static void denied(String path) {
+        Box to = box;
+        if (to != null && path != null) {
+            to.denied(path);
+        }
+    }
+
+    public static String realPath(String path) {
+        Box to = box;
+        return to != null ? to.realPath(path) : null;
+    }
+
+    public static SocketAddress connect(SocketAddress address) throws IOException {
+        Box to = box;
+        return to != null ? to.connect(address) : address;
+    }
+
+    public static Process start(ProcessBuilder builder) {
+        Box to = box;
+        return to != null ? to.start(builder) : null;
+    }
+
+    public static boolean open(Object what) {
+        Box to = box;
+        return to != null && what != null && to.open(what.toString());
     }
 
     public static void install(Runnable windowCreate, Runnable frame) {

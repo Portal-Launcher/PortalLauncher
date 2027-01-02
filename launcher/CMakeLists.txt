@@ -2142,6 +2142,23 @@ set(LAUNCHER_SOURCES
     moveversion/MovePlan.h
     moveversion/MoveWork.cpp
     moveversion/MoveWork.h
+    sandbox/BoxKeeper.cpp
+    sandbox/BoxKeeper.h
+    sandbox/BoxPlan.cpp
+    sandbox/BoxPlan.h
+    sandbox/BoxSession.cpp
+    sandbox/BoxSession.h
+    sandbox/BoxStart.h
+    sandbox/BoxWay.cpp
+    sandbox/BoxWay.h
+    sandbox/GameBox.cpp
+    sandbox/GameBox.h
+    sandbox/WayPipe.cpp
+    sandbox/WayPipe.h
+    ui/shell/ShellSandbox.cpp
+    ui/shell/ShellSandbox.h
+    minecraft/launch/SandboxPrepare.cpp
+    minecraft/launch/SandboxPrepare.h
     minecraft/ModSides.cpp
     minecraft/ModSides.h
     updates/UpdateSwap.cpp
@@ -2389,6 +2406,9 @@ set(LAUNCHER_SOURCES
 
 if(WIN32)
     set(LAUNCHER_SOURCES
+        sandbox/BoxRights.cpp
+        sandbox/BoxRights.h
+        sandbox/BoxStart.cpp
         console/WindowsConsole.h
         console/WindowsConsole.cpp
         ${LAUNCHER_SOURCES}
@@ -2683,7 +2703,7 @@ if(TARGET Qt6::WebEngineQuick)
 endif()
 if(WIN32)
     # window frame of the main window, and the adapter list and registry of the runtime
-    target_link_libraries(Launcher_logic dwmapi dxgi pdh advapi32 crypt32)
+    target_link_libraries(Launcher_logic dwmapi dxgi pdh advapi32 crypt32 userenv)
 endif()
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.

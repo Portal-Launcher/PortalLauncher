@@ -38,6 +38,7 @@
 
 #include "BuildConfig.h"
 #include "portalsocial/RunNotes.h"
+#include "sandbox/BoxSession.h"
 
 namespace {
 
@@ -228,7 +229,7 @@ void RuntimePrepare::executeTask()
 void RuntimePrepare::agentChecked()
 {
     // The agent tells Portal and friends who is playing; a trial is nobody's game.
-    if (!m_parent->instance()->isTrial())
+    if (!m_parent->instance()->isTrial() || m_parent->instance()->boxSession())
         prepareAgent();
     if (m_runtime->switches().managedMods) {
         prepareMods();
@@ -314,7 +315,10 @@ void RuntimePrepare::prepareAgent()
     const bool shipped = state == Runtime::AgentJar::State::Shipped;
     const int java = m_parent->instance()->getJavaVersion().major();
     const bool fits = RuntimeLaunch::javaTakesAgent(java);
-    const bool worlds = PortalAccount::Worlds::wanted();
+    const auto box = m_parent->instance()->boxSession();
+    if (box && (!shipped || !fits))
+        box->noAgent();
+    const bool worlds = PortalAccount::Worlds::wanted() && !m_parent->instance()->isTrial();
     if (worlds)
         PortalAccount::Worlds::get()->setCanOpen(shipped && fits);
     if (!shipped) {
@@ -335,7 +339,9 @@ void RuntimePrepare::prepareAgent()
             MessageLevel::Warning);
         return;
     }
-    const QString bridgeDir = RuntimeLaunch::dataDir(QStringLiteral("agent"));
+    // In the sandbox the agent's files are the game's own: one mod could change them for every other instance.
+    const QString bridgeDir = box && box->opened().ok() ? box->box().talk() : RuntimeLaunch::dataDir(QStringLiteral("agent"));
+    m_runtime->setBox(box);
     if (!FS::ensureFolderPathExists(bridgeDir)) {
         say(QStringLiteral("Portal Runtime: could not create %1, the agent is not attached.").arg(bridgeDir), MessageLevel::Warning);
         return;
@@ -354,6 +360,8 @@ void RuntimePrepare::prepareAgent()
     if (!sw.framesFile.isEmpty())
         PortalSocial::RunNotes(m_parent->instance()->instanceRoot()).gather(false);
     m_runtime->setAgent(m_agentJar, bridgeDir);
+    if (box && m_runtime->agentSpec().isEmpty())
+        box->noAgent();
     say(QStringLiteral("Portal Runtime agent attached%1%2.")
             .arg(sw.launchTiming ? QStringLiteral(", launch timeline on") : QString(),
                  sw.framesFile.isEmpty() ? QString() : QStringLiteral(", frame meter writing to ") + sw.framesFile));

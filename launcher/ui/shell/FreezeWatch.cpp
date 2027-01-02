@@ -24,6 +24,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/runtime/ModCheck.h"
 #include "portalsocial/RunNotes.h"
+#include "sandbox/BoxSession.h"
 #include "settings/SettingsObject.h"
 
 #ifdef Q_OS_WIN
@@ -115,6 +116,13 @@ ThreadDump::Game FreezeWatch::gameOf(BaseInstance* instance)
             if (const auto java = std::dynamic_pointer_cast<JavaInstall>(known->at(i)))
                 game.otherJavas.append(java->path);
         }
+    }
+    if (Sandbox::BoxSession::of(instance->id())) {
+        game.direct = false;
+        game.inside = [id = instance->id()](QObject* context, std::function<void(const QStringList&)> done) {
+            auto* session = Sandbox::BoxSession::of(id);
+            return session && session->askThreads(context, std::move(done));
+        };
     }
     game.findOthers = [] { return QStringList(JavaUtils().FindJavaPaths()); };
     return game;

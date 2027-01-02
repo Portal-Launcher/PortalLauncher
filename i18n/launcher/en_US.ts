@@ -4217,4 +4217,21 @@ Are you sure?</numerusform>
         </translation>
     </message>
 </context>
+<context>
+    <name>Portal::GameSandbox</name>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 and %Ln more</numerusform>
+            <numerusform>%1 and %Ln more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more things were stopped.</source>
+        <translation>
+            <numerusform>%Ln more thing was stopped.</numerusform>
+            <numerusform>%Ln more things were stopped.</numerusform>
+        </translation>
+    </message>
+</context>
 </TS>

@@ -22876,6 +22876,38 @@ Pack update available: %1</source>
         <source>Look again</source>
         <translation>Проверить снова</translation>
     </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>Песочница</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>Играть в песочнице</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone.</source>
+        <translation>Модам доступны только папка игры, интернет и ваш микрофон.</translation>
+    </message>
+    <message>
+        <source>Stopped last time</source>
+        <translation>Остановлено в прошлый раз</translation>
+    </message>
+    <message>
+        <source>Folders it may use</source>
+        <translation>Папки, которые ей доступны</translation>
+    </message>
+    <message>
+        <source>For music, schematics and the like. Counts from the next start.</source>
+        <translation>Для музыки, схем и тому подобного. Действует со следующего запуска.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>Модам можно запускать программы</translation>
+    </message>
+    <message>
+        <source>They run in the sandbox too.</source>
+        <translation>Они тоже работают в песочнице.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -34624,6 +34656,10 @@ Are you sure?</source>
         <source>Repair files</source>
         <translation>Восстановить файлы</translation>
     </message>
+    <message>
+        <source>Play without it once</source>
+        <translation>Один раз сыграть без неё</translation>
+    </message>
 </context>
 <context>
     <name>Portal::Accounts</name>
@@ -43329,6 +43365,10 @@ Are you sure?</source>
     <message>
         <source>Minecraft could not be started.</source>
         <translation>Не удалось запустить Minecraft.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>Мир %1</translation>
     </message>
 </context>
 <context>
@@ -55774,6 +55814,34 @@ Are you sure?</source>
     <message>
         <source>Details</source>
         <translation>Подробности</translation>
+    </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>Песочница</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>Играть в песочнице</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone. Your files, browsers and other instances stay closed to them.</source>
+        <translation>Модам доступны только папка игры, интернет и ваш микрофон. Ваши файлы, браузеры и другие сборки для них закрыты.</translation>
+    </message>
+    <message>
+        <source>The first start of each instance takes a little longer. An instance can have its own choice.</source>
+        <translation>Первый запуск каждой сборки занимает чуть больше времени. У сборки может быть своя настройка.</translation>
+    </message>
+    <message>
+        <source>The game itself still gets your Minecraft sign-in. It can&apos;t play online without it.</source>
+        <translation>Сама игра по-прежнему получает ваш вход в Minecraft. Без него она не сможет играть по сети.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>Модам можно запускать программы</translation>
+    </message>
+    <message>
+        <source>For mods that bring a program along. It runs in the sandbox too.</source>
+        <translation>Для модов, с которыми идёт программа. Она тоже работает в песочнице.</translation>
     </message>
 </context>
 <context>
@@ -71112,6 +71180,205 @@ Please set up your account according to %1.</source>
     <message>
         <source>It may be found in the world, dropped by a creature or traded for.</source>
         <translation>Возможно, его находят в мире, выбивают из существ или выменивают.</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxFolders</name>
+    <message>
+        <source>Close it again</source>
+        <translation>Снова закрыть</translation>
+    </message>
+    <message>
+        <source>Add folder</source>
+        <translation>Добавить папку</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxStopped</name>
+    <message>
+        <source>Allow folder</source>
+        <translation>Разрешить папку</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Показать все (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::GameSandbox</name>
+    <message>
+        <source>Something in the game</source>
+        <translation>Что-то в игре</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 и ещё %Ln</numerusform>
+            <numerusform>%1 и ещё %Ln</numerusform>
+            <numerusform>%1 и ещё %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 tried to read a sign-in</source>
+        <translation>%1: попытка прочитать данные входа</translation>
+    </message>
+    <message>
+        <source>%1 tried to read a browser&apos;s files</source>
+        <translation>%1: попытка прочитать файлы браузера</translation>
+    </message>
+    <message>
+        <source>%1 tried to reach what starts with Windows</source>
+        <translation>%1: попытка добраться до автозагрузки Windows</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Discord&apos;s files</source>
+        <translation>%1: попытка прочитать файлы Discord</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Steam&apos;s files</source>
+        <translation>%1: попытка прочитать файлы Steam</translation>
+    </message>
+    <message>
+        <source>%1 tried to read another instance</source>
+        <translation>%1: попытка прочитать другую сборку</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Portal&apos;s files</source>
+        <translation>%1: попытка прочитать файлы Portal</translation>
+    </message>
+    <message>
+        <source>%1 couldn&apos;t open %2</source>
+        <translation>%1: не удалось открыть %2</translation>
+    </message>
+    <message>
+        <source>%1 tried to start %2</source>
+        <translation>%1: попытка запустить %2</translation>
+    </message>
+    <message>
+        <source>Programs stay closed unless you allow them.</source>
+        <translation>Программы закрыты, пока вы их не разрешите.</translation>
+    </message>
+    <message>
+        <source>Something in the game wanted to talk to a program on this PC</source>
+        <translation>Что-то в игре хотело связаться с программой на этом ПК</translation>
+    </message>
+    <message>
+        <source>Port %1</source>
+        <translation>Порт %1</translation>
+    </message>
+    <message>
+        <source>This folder is not there any more.</source>
+        <translation>Этой папки больше нет.</translation>
+    </message>
+    <message>
+        <source>Choose a folder the game may use</source>
+        <translation>Выберите папку, доступную игре</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a folder</source>
+        <translation>%1: запрос на открытие папки</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a web page</source>
+        <translation>%1: запрос на открытие веб-страницы</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1. If you don&apos;t know why it would, remove the mod.</source>
+        <translation>Песочница остановила это в %1. Если вы не знаете, зачем это моду, удалите его.</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1.</source>
+        <translation>Песочница остановила это в %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more things were stopped.</source>
+        <translation>
+            <numerusform>Остановлено ещё %Ln действие.</numerusform>
+            <numerusform>Остановлено ещё %Ln действия.</numerusform>
+            <numerusform>Остановлено ещё %Ln действий.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Allow folder</source>
+        <translation>Разрешить папку</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Показать</translation>
+    </message>
+    <message>
+        <source>The game may use %1</source>
+        <translation>Игре доступна папка %1</translation>
+    </message>
+    <message>
+        <source>From the next start on.</source>
+        <translation>Со следующего запуска.</translation>
+    </message>
+    <message>
+        <source>The folder stays closed</source>
+        <translation>Папка остаётся закрытой</translation>
+    </message>
+    <message>
+        <source>Keep mods out of your files</source>
+        <translation>Не пускайте моды к своим файлам</translation>
+    </message>
+    <message>
+        <source>A mod can read everything on this PC. In the sandbox it only gets the game&apos;s folder.</source>
+        <translation>Мод может прочитать всё на этом ПК. В песочнице ему доступна только папка игры.</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Посмотреть</translation>
+    </message>
+</context>
+<context>
+    <name>Sandbox</name>
+    <message>
+        <source>Only a folder on this PC can be allowed.</source>
+        <translation>Разрешить можно только папку на этом ПК.</translation>
+    </message>
+    <message>
+        <source>This folder stays closed to games.</source>
+        <translation>Эта папка остаётся закрытой для игр.</translation>
+    </message>
+    <message>
+        <source>That is too much. Pick a folder further in.</source>
+        <translation>Это слишком много. Выберите папку глубже.</translation>
+    </message>
+    <message>
+        <source>The sandbox can&apos;t work on this drive, because its format doesn&apos;t keep files apart: %1</source>
+        <translation>Песочница не работает на этом диске: его формат не разграничивает доступ к файлам: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox couldn&apos;t open this for the game: %1 (%2)</source>
+        <translation>Песочница не смогла открыть это для игры: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The sandbox isn&apos;t tight on this PC: games can read %1. Another program may have opened that folder to everyone.</source>
+        <translation>Песочница на этом ПК негерметична: игры могут читать %1. Возможно, другая программа открыла эту папку для всех.</translation>
+    </message>
+    <message>
+        <source>The sandbox keeps the game from something it needs: %1</source>
+        <translation>Песочница не даёт игре то, что ей нужно: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox needs a part of Portal that is missing. Installing Portal again brings it back.</source>
+        <translation>Песочнице не хватает части Portal. Переустановка Portal вернёт её.</translation>
+    </message>
+    <message>
+        <source>Windows couldn&apos;t make the sandbox. (%1)</source>
+        <translation>Windows не удалось создать песочницу. (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxPrepare</name>
+    <message>
+        <source>Preparing the sandbox</source>
+        <translation>Подготовка песочницы</translation>
     </message>
 </context>
 </TS>

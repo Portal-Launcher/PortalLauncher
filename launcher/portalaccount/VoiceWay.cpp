@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <utility>
 
+#include "sandbox/BoxWay.h"
+
 #if defined(Q_OS_WIN)
 // Before the others: they need it.
 #include <winsock2.h>
@@ -212,11 +214,15 @@ QList<quint16> VoiceWay::setPorts(const QList<quint16>& ports)
         if (m_ears.contains(port))
             continue;
         auto* ear = new QUdpSocket(this);
-        if (!ear->bind(QHostAddress(QHostAddress::LocalHost), port, QAbstractSocket::DontShareAddress)) {
+        // A game in the sandbox cannot get here: it has an ear of its own at that port, which passes on what it hears.
+        const bool boxed = Sandbox::BoxWay::visiting();
+        if (!ear->bind(QHostAddress(QHostAddress::LocalHost), boxed ? quint16(0) : port, QAbstractSocket::DontShareAddress)) {
             delete ear;
             taken.append(port);
             continue;
         }
+        if (boxed)
+            Sandbox::BoxWay::hearFor(port, ear->localPort());
         m_ears.insert(port, ear);
         connect(ear, &QUdpSocket::readyRead, this, [this, port] { fromGame(port); });
     }
@@ -279,7 +285,7 @@ void VoiceWay::fromWorld(quint32 key)
         if (size < 0)
             return;
         // Anybody on this PC can write to it; only the mod is listened to.
-        if (size == 0 || at != port)
+        if (size == 0 || (at != port && at != Sandbox::BoxWay::voiceDoor(port)))
             continue;
         m_packet.resize(kHead + size);
         qToBigEndian(key, m_packet.data());
@@ -297,8 +303,9 @@ void VoiceWay::take(const QByteArray& packet)
         return;
     const QHostAddress here(QHostAddress::LocalHost);
     if (m_end == End::Host) {
+        const quint16 door = Sandbox::BoxWay::voiceDoor(port);
         if (QUdpSocket* socket = talker(port, who))
-            socket->writeDatagram(packet.constData() + kHead, packet.size() - kHead, here, port);
+            socket->writeDatagram(packet.constData() + kHead, packet.size() - kHead, here, door != 0 ? door : port);
         return;
     }
     // Only to a program that spoke first.
