@@ -42,7 +42,7 @@ void JVisualVM::beginProfilingImpl(LaunchTask* process)
 {
     auto* profiler = new QProcess(this);
     QStringList profilerArgs = { "--openpid", QString::number(process->pid()) };
-    auto programPath = globalSettings->get("JVisualVMPath").toString();
+    auto programPath = JVisualVMFactory::path(globalSettings);
 
     profiler->setArguments(profilerArgs);
     profiler->setProgram(programPath);
@@ -54,13 +54,18 @@ void JVisualVM::beginProfilingImpl(LaunchTask* process)
     m_profilerProcess->start();
 }
 
+QString JVisualVMFactory::path(SettingsObject* settings)
+{
+    const QString chosen = settings->get("JVisualVMPath").toString();
+    if (!chosen.isEmpty())
+        return chosen;
+    const QString found = QStandardPaths::findExecutable("jvisualvm");
+    return found.isEmpty() ? QStandardPaths::findExecutable("visualvm") : found;
+}
+
 void JVisualVMFactory::registerSettings(SettingsObject* settings)
 {
-    QString defaultValue = QStandardPaths::findExecutable("jvisualvm");
-    if (defaultValue.isNull()) {
-        defaultValue = QStandardPaths::findExecutable("visualvm");
-    }
-    settings->registerSetting("JVisualVMPath", defaultValue);
+    settings->registerSetting("JVisualVMPath");
     globalSettings = settings;
 }
 
@@ -71,7 +76,7 @@ BaseExternalTool* JVisualVMFactory::createTool(BaseInstance* instance, QObject* 
 
 bool JVisualVMFactory::check(QString* error)
 {
-    return check(globalSettings->get("JVisualVMPath").toString(), error);
+    return check(JVisualVMFactory::path(globalSettings), error);
 }
 
 bool JVisualVMFactory::check(const QString& path, QString* error)

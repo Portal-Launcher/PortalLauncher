@@ -6,6 +6,8 @@
 #include <QJsonObject>
 #include <QMutex>
 #include <QObject>
+#include <QWindow>
+#include <memory>
 #include <QString>
 #include <QStringList>
 
@@ -125,6 +127,8 @@ class UiDriver : public QObject {
     qint64 m_firstFrameAt = -1;
     // The window's thread, for its share of the processor (a HANDLE on Windows).
     void* m_guiThread = nullptr;
+    bool m_reallyHidden = false;
+    std::unique_ptr<QWindow> m_over;
 };
 
 }  // namespace Portal

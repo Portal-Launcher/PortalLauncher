@@ -46,7 +46,9 @@ class ParsingValidator : public Net::Validator {
     Result<> validate() override
     {
         auto fname = m_entity->localFilename();
-        return Json::requireObject(m_data, fname).and_then([this](const auto& v) { return m_entity->parse(v); });
+        // The download stays around with its list, so what was read does not stay with it.
+        const QByteArray data = std::exchange(m_data, {});
+        return Json::requireObject(data, fname).and_then([this](const auto& v) { return m_entity->parse(v); });
     }
 
    private: /* data */

@@ -18,6 +18,9 @@
 #include <QDateTime>
 
 #include "JsonFormat.h"
+#include "VersionList.h"
+
+const Meta::RequireSet Meta::Version::s_nothing;
 
 Meta::Version::Version(const QString& uid, const QString& version) : BaseVersion(), m_uid(uid), m_version(version) {}
 
@@ -60,12 +63,8 @@ void Meta::Version::mergeFromList(const Meta::Version::Ptr& other)
     if (m_time != other->m_time) {
         setTime(other->m_time);
     }
-    if (m_requires != other->m_requires) {
-        m_requires = other->m_requires;
-    }
-    if (m_conflicts != other->m_conflicts) {
-        m_conflicts = other->m_conflicts;
-    }
+    m_requires = other->m_requires;
+    m_conflicts = other->m_conflicts;
     if (m_volatile != other->m_volatile) {
         setVolatile(other->m_volatile);
     }
@@ -95,20 +94,29 @@ QString Meta::Version::localFilename() const
 void Meta::Version::setType(const QString& type)
 {
     m_type = type;
-    emit typeChanged();
+    if (m_list)
+        m_list->versionChanged(this, { VersionList::TypeRole });
 }
 
 void Meta::Version::setTime(const qint64 time)
 {
     m_time = time;
-    emit timeChanged();
+    if (m_list)
+        m_list->versionChanged(this, { VersionList::TimeRole, VersionList::SortRole });
 }
 
 void Meta::Version::setRequires(const Meta::RequireSet& reqs, const Meta::RequireSet& conflicts)
 {
+    auto kept = [](const RequireSet& set) { return set.empty() ? nullptr : std::make_shared<const RequireSet>(set); };
+    shareRequires(kept(reqs), kept(conflicts));
+}
+
+void Meta::Version::shareRequires(const std::shared_ptr<const RequireSet>& reqs, const std::shared_ptr<const RequireSet>& conflicts)
+{
     m_requires = reqs;
     m_conflicts = conflicts;
-    emit requiresChanged();
+    if (m_list)
+        m_list->versionChanged(this, { VersionList::RequiresRole });
 }
 
 void Meta::Version::setVolatile(bool volatile_)

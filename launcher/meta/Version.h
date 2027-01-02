@@ -32,6 +32,8 @@
 
 namespace Meta {
 
+class VersionList;
+
 class Version : public QObject, public BaseVersion, public BaseEntity {
     Q_OBJECT
 
@@ -50,8 +52,8 @@ class Version : public QObject, public BaseVersion, public BaseEntity {
     QString type() const { return m_type; }
     QDateTime time() const;
     qint64 rawTime() const { return m_time; }
-    const Meta::RequireSet& requiredSet() const { return m_requires; }
-    const Meta::RequireSet& conflictsSet() const { return m_conflicts; }
+    const Meta::RequireSet& requiredSet() const { return m_requires ? *m_requires : s_nothing; }
+    const Meta::RequireSet& conflictsSet() const { return m_conflicts ? *m_conflicts : s_nothing; }
     VersionFilePtr data() const { return m_data; }
     bool isRecommended() const { return m_recommended; }
     bool isLoaded() const override { return m_data != nullptr && BaseEntity::isLoaded(); }
@@ -68,15 +70,17 @@ class Version : public QObject, public BaseVersion, public BaseEntity {
     void setType(const QString& type);
     void setTime(qint64 time);
     void setRequires(const Meta::RequireSet& reqs, const Meta::RequireSet& conflicts);
+    // The same for versions that ask for the same: a loader has a few hundred for each Minecraft.
+    void shareRequires(const std::shared_ptr<const RequireSet>& reqs, const std::shared_ptr<const RequireSet>& conflicts);
     void setVolatile(bool volatile_);
     void setRecommended(bool recommended);
     void setProvidesRecommendations();
     void setData(const VersionFilePtr& data);
 
-   signals:
-    void typeChanged();
-    void timeChanged();
-    void requiresChanged();
+    // The list this is in, which passes on what changes here. One pointer, and not three connections for
+    // each of the thousands of versions there are.
+    void setList(VersionList* list) { m_list = list; }
+    VersionList* list() const { return m_list; }
 
    private:
     bool m_providesRecommendations = false;
@@ -86,8 +90,10 @@ class Version : public QObject, public BaseVersion, public BaseEntity {
     QString m_version;
     QString m_type;
     qint64 m_time = 0;
-    Meta::RequireSet m_requires;
-    Meta::RequireSet m_conflicts;
+    std::shared_ptr<const RequireSet> m_requires;
+    std::shared_ptr<const RequireSet> m_conflicts;
+    static const RequireSet s_nothing;
+    VersionList* m_list = nullptr;
     bool m_volatile = false;
     VersionFilePtr m_data;
 };

@@ -596,6 +596,53 @@ FocusScope {
         hideInstalled = Library.pref("discover.hideInstalled." + type, false) === true
     }
 
+    // Where the page is, for when it is put away while nobody can see the window. A project that is open, an instance
+    // that is being filled and a queue at work are more than that, and the page stays.
+    function keep() {
+        if (projectId !== "" || contextId !== "" || favorites || place !== null || address || pendingOpen !== null || Discover.queue.length > 0)
+            return null
+        return { browse: browseNow(), left: browseLeft, written: browseKept, applied: appliedQuery, asked: lastKey, packView: packView, otherView: otherView, view: view,
+                 folded: foldedGroups, before: searchBefore, current: resultList ? resultList.currentIndex : -1,
+                 frontAt: frontBack.place(), listAt: listBack.place() }
+    }
+    function takeBack(kept) {
+        packView = kept.packView
+        otherView = kept.otherView
+        type = kept.browse.type
+        browseKept = ""
+        bringBack(kept.browse)
+        view = kept.view
+        browseKept = kept.written
+        browseLeft = kept.left
+        appliedQuery = kept.applied
+        // What was found is still there, as far down as it was read, so it is not asked for again.
+        lastKey = kept.asked
+        foldedGroups = kept.folded
+        searchBefore = kept.before
+        returning = kept
+        comeBack()
+    }
+    // The lists are made after the page is.
+    property var returning: null
+    function comeBack() {
+        if (returning === null || !frontView || !resultList)
+            return
+        const kept = returning
+        returning = null
+        header.search.text = searchText
+        resultList.currentIndex = kept.current
+        listBack.go(kept.listAt)
+        frontBack.go(kept.frontAt)
+    }
+    ScrollBack {
+        id: frontBack
+        view: page.frontView
+    }
+    ScrollBack {
+        id: listBack
+        view: page.resultList
+    }
+
     function clearFilters() {
         versions = []
         loaders = []
@@ -774,6 +821,8 @@ FocusScope {
         pendingFavorites = false
         favoritesView.addInOneGo()
     }
+    onFrontViewChanged: comeBack()
+    onResultListChanged: comeBack()
     onFavoritesViewChanged: Qt.callLater(openPendingFavorites)
     onPendingFavoritesChanged: Qt.callLater(openPendingFavorites)
 

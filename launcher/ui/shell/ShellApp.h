@@ -75,7 +75,16 @@ class App : public QObject {
     // An assignment in QML ends it.
     Q_INVOKABLE void put(QObject* object, const QString& property, const QVariant& value) const;
     // Hands memory the window no longer uses back to the system (see ShellRest.cpp).
-    Q_INVOKABLE void rest();
+    Q_INVOKABLE void rest(bool page = true);
+    // A game is running and the window is not in front (Main.qml says so): see Sleeper.
+    Q_INVOKABLE void stepAside(bool aside)
+    {
+        if (m_aside == aside)
+            return;
+        m_aside = aside;
+        emit asideChanged();
+    }
+    bool aside() const { return m_aside; }
     // A page that could not be loaded is read anew the next time it is asked for (see PageLoader.qml).
     Q_INVOKABLE void forgetFailedPages();
 
@@ -83,6 +92,7 @@ class App : public QObject {
     bool eventFilter(QObject* watched, QEvent* event) override;
 
    signals:
+    void asideChanged();
     void toastRequested(const QString& kind, const QString& title, const QString& detail);
     void toastActionRequested(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel,
                               const QString& actionKey);
@@ -99,6 +109,7 @@ class App : public QObject {
     void frameTinted(const QColor& edge, bool dark);
 
    private:
+    bool m_aside = false;
     void runOnMainWindow(const char* slot, const QString& instanceId = QString());
     void adopt(QWidget* dialog);
 

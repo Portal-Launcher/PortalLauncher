@@ -1,14 +1,13 @@
 #include "LogModel.h"
 
+#include <algorithm>
+
 namespace {
 // A single line longer than this is somebody's data written out, not something to read.
 constexpr qsizetype s_longestLine = 32 * 1024;
 }  // namespace
 
-LogModel::LogModel(QObject* parent) : QAbstractListModel(parent)
-{
-    m_content.resize(m_maxLines);
-}
+LogModel::LogModel(QObject* parent) : QAbstractListModel(parent) {}
 
 int LogModel::rowCount(const QModelIndex& parent) const
 {
@@ -67,6 +66,9 @@ void LogModel::append(MessageLevel level, QString line)
     beginInsertRows(QModelIndex(), m_numLines, m_numLines);
     m_numLines++;
     m_chars += line.size();
+    // The ring is only as long as what was written: room for every line there may be came to 8 MB for a log nobody fills.
+    if (lineNum >= m_content.size())
+        m_content.resize(lineNum + 1);
     m_content[lineNum].level = level;
     m_content[lineNum].line = line;
     endInsertRows();
@@ -102,7 +104,7 @@ void LogModel::clear()
     m_dropped = 0;
     m_full = false;
     // The lines themselves go too, not only their count.
-    m_content.fill({});
+    m_content = {};
     endResetModel();
 }
 
@@ -125,14 +127,15 @@ void LogModel::setMaxLines(int maxLines)
         return;
     }
     // if it all still fits in the buffer, just resize it
-    if (m_firstLine + m_numLines < m_maxLines) {
+    if (m_firstLine + m_numLines < m_maxLines && m_firstLine + m_numLines <= maxLines) {
         m_maxLines = maxLines;
-        m_content.resize(maxLines);
+        if (m_content.size() > maxLines)
+            m_content.resize(maxLines);
         return;
     }
     // otherwise, we need to reorganize the data because it crosses the wrap boundary
     QList<entry> newContent;
-    newContent.resize(maxLines);
+    newContent.resize(std::min(m_numLines, maxLines));
     if (m_numLines <= maxLines) {
         // if it all fits in the new buffer, just copy it over
         for (int i = 0; i < m_numLines; i++) {
@@ -146,7 +149,7 @@ void LogModel::setMaxLines(int maxLines)
         for (int i = 0; i < maxLines; i++) {
             newContent[i] = m_content[(m_firstLine + lead + i) % m_maxLines];
         }
-        m_numLines = m_maxLines;
+        m_numLines = maxLines;
         m_content.swap(newContent);
         endRemoveRows();
     }

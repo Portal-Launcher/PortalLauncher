@@ -49,14 +49,39 @@ Result<std::shared_ptr<Meta::Index>> parseIndexInternal(const QJsonObject& obj)
 }
 
 // Version
-Result<Meta::Version::Ptr> parseCommonVersion(const QString& uid, const QJsonObject& obj)
+// What most versions of one list say alike, kept once.
+struct Alike {
+    QHash<QString, QString> words;
+    QHash<QString, std::shared_ptr<const Meta::RequireSet>> sets;
+
+    QString word(const QString& text)
+    {
+        auto it = words.constFind(text);
+        return it != words.constEnd() ? *it : *words.insert(text, text);
+    }
+
+    std::shared_ptr<const Meta::RequireSet> set(const Meta::RequireSet& reqs)
+    {
+        if (reqs.empty())
+            return nullptr;
+        QString key;
+        for (const auto& req : reqs)
+            key += req.uid + '|' + req.equalsVersion + '|' + req.suggests + '\n';
+        auto& kept = sets[key];
+        if (!kept)
+            kept = std::make_shared<const Meta::RequireSet>(reqs);
+        return kept;
+    }
+};
+
+Result<Meta::Version::Ptr> parseCommonVersion(const QString& uid, const QJsonObject& obj, Alike& alike)
 {
     TRY_INTO(const auto& versionRes, requireString(obj, "version"))
     TRY_INTO(const auto& releaseTime, requireString(obj, "releaseTime"))
 
     auto version = std::make_shared<Meta::Version>(uid, versionRes);
     version->setTime(QDateTime::fromString(releaseTime, Qt::ISODate).toMSecsSinceEpoch() / 1000);
-    version->setType(obj["type"].toString());
+    version->setType(alike.word(obj["type"].toString()));
     version->setRecommended(obj["recommended"].toBool());
     version->setVolatile(obj["volatile"].toBool());
 
@@ -64,7 +89,7 @@ Result<Meta::Version::Ptr> parseCommonVersion(const QString& uid, const QJsonObj
     Meta::RequireSet conflicts;
     TRY(parseRequires(obj, &reqs, "requires"))
     TRY(parseRequires(obj, &conflicts, "conflicts"))
-    version->setRequires(reqs, conflicts);
+    version->shareRequires(alike.set(reqs), alike.set(conflicts));
 
     if (auto sha256 = obj["sha256"].toString(); !sha256.isEmpty()) {
         version->setSha256(sha256);
@@ -75,7 +100,8 @@ Result<Meta::Version::Ptr> parseCommonVersion(const QString& uid, const QJsonObj
 Result<Meta::Version::Ptr> parseVersionInternal(const QJsonObject& obj)
 {
     TRY_INTO(const auto& uid, requireString(obj, "uid"))
-    TRY_INTO(const auto& version, parseCommonVersion(uid, obj))
+    Alike alike;
+    TRY_INTO(const auto& version, parseCommonVersion(uid, obj, alike))
 
     TRY_INTO(const auto& data,
              OneSixVersionFormat::versionFileFromJson(QJsonDocument(obj), QString("%1/%2.json").arg(version->uid(), version->version()),
@@ -92,8 +118,9 @@ Result<Meta::VersionList::Ptr> parseVersionListInternal(const QJsonObject& obj)
 
     QList<Meta::Version::Ptr> versions;
     versions.reserve(versionsRaw.size());
+    Alike alike;
     for (const auto& v : versionsRaw) {
-        TRY_INTO(const auto& version, parseCommonVersion(uid, v))
+        TRY_INTO(const auto& version, parseCommonVersion(uid, v, alike))
 
         version->setProvidesRecommendations();
         versions.push_back(version);

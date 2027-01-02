@@ -31,7 +31,7 @@ class VersionList : public BaseVersionList, public BaseEntity {
     Q_PROPERTY(QString name READ name NOTIFY nameChanged)
    public:
     explicit VersionList(const QString& uid, QObject* parent = nullptr);
-    virtual ~VersionList() = default;
+    virtual ~VersionList();
 
     using Ptr = std::shared_ptr<VersionList>;
 
@@ -76,6 +76,7 @@ class VersionList : public BaseVersionList, public BaseEntity {
     Result<> parse(const QJsonObject& obj) override;
     void addExternalRecommends(const QStringList& recommends);
     void clearExternalRecommends();
+    void versionChanged(const Version* version, const QList<int>& roles);
 
    signals:
     void nameChanged(const QString& name);
@@ -95,7 +96,6 @@ class VersionList : public BaseVersionList, public BaseEntity {
     RoleList m_provided_roles = { VersionPointerRole, VersionRole,  VersionIdRole, ParentVersionRole, TypeRole,   UidRole,
                                   TimeRole,           RequiresRole, SortRole,      RecommendedRole,   LatestRole, VersionPtrRole };
 
-    void setupAddedVersion(int row, const Version::Ptr& version);
 };
 }  // namespace Meta
 Q_DECLARE_METATYPE(Meta::VersionList::Ptr)

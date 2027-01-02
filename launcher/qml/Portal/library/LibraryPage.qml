@@ -620,6 +620,27 @@ Item {
             list.contentY += p.fraction * item.height
     }
 
+    // Where the page is, for when it is put away while nobody can see the window. Cards that are picked are not
+    // something to come back to, so the page stays then.
+    function keep() {
+        if (picking)
+            return null
+        return { search: search.text, filters: lib.filters, sort: lib.sort, view: view, at: listBack.place(), selected: selected ? selected.instanceId : "", heading: heading }
+    }
+    function takeBack(kept) {
+        view = kept.view
+        lib.sort = kept.sort
+        search.text = kept.search
+        lib.filters = kept.filters
+        selected = kept.selected.length > 0 ? Library.byId(kept.selected) : null
+        heading = kept.heading
+        listBack.go(kept.at)
+    }
+    ScrollBack {
+        id: listBack
+        view: list
+    }
+
     LibraryView {
         id: lib
         columns: page.columned ? page.gridColumns : 1

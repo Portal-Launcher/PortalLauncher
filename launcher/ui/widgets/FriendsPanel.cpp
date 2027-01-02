@@ -298,6 +298,8 @@ void FriendsPanel::updateViewAction(int attentionCount)
 
 void FriendsPanel::rebuild()
 {
+    if (!m_friends)
+        return;
     const bool signedIn = m_friends->signedIn();
     const bool portal = fromPortal();
     m_signInButton->setVisible(!signedIn);
@@ -411,7 +413,7 @@ QList<FriendsPanel::Card> FriendsPanel::waiting() const
         if (!invite)
             continue;
         const QString id = invite->inviteId;
-        auto* friends = m_friends;
+        auto* friends = m_friends.data();
         const auto withInvite = [friends, id](const std::function<void(Portal::Friends*, QObject*)>& act) {
             return [friends, id, act] {
                 if (QObject* there = friends->inviteById(id))

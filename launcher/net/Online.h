@@ -62,6 +62,8 @@ class Online : public QObject {
     // This server stayed silent until the request was given up. The network's own word for that is the same as for a
     // request stopped on purpose, so whoever set the time limit says it.
     void silence(const QString& host);
+    // The system is asked now instead of a moment after the start: for a game started from a shortcut, which has to know.
+    void listen();
     // Scripted runs: as if the cable was out.
     void pretend(bool unplugged);
 
@@ -74,7 +76,6 @@ class Online : public QObject {
 
    private:
     explicit Online(QObject* parent);
-    void listenToSystem();
     void answered(QNetworkReply* reply);
     void weigh();
     void ask(bool waitedFor = false);
@@ -85,6 +86,7 @@ class Online : public QObject {
     bool m_offline = false;
     bool m_troubled = false;
     bool m_pretend = false;
+    bool m_listening = false;
     // Hellos on their way, and when the next ones go out while nothing answers.
     int m_asking = 0;
     bool m_heard = false;

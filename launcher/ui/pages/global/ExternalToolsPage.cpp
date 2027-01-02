@@ -49,6 +49,7 @@
 #include "Json.h"
 #include "settings/SettingsObject.h"
 #include "tools/BaseProfiler.h"
+#include "tools/JVisualVM.h"
 
 ExternalToolsPage::ExternalToolsPage(QWidget* parent) : QWidget(parent), m_ui(new Ui::ExternalToolsPage)
 {
@@ -77,7 +78,7 @@ void ExternalToolsPage::loadSettings()
 {
     auto* s = APPLICATION->settings();
     m_ui->jprofilerPathEdit->setText(s->get("JProfilerPath").toString());
-    m_ui->jvisualvmPathEdit->setText(s->get("JVisualVMPath").toString());
+    m_ui->jvisualvmPathEdit->setText(JVisualVMFactory::path(s));
 
     // Editors
     m_ui->jsonEditorTextBox->setText(s->get("JsonEditor").toString());

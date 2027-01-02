@@ -50,7 +50,7 @@ class SettingsMore : public QQmlPropertyMap {
     QStringList changedKeys() const;
     QVariantMap levels() const;
     QVariantList environment() const;
-    QStringList fixedFonts() const;
+    QStringList fixedFonts();
     QString javaTestState() const { return m_javaTestState; }
     QString javaTestText() const { return m_javaTestText; }
     bool javaSearching() const { return m_javaSearch != nullptr; }
@@ -111,6 +111,7 @@ class SettingsMore : public QQmlPropertyMap {
     QString m_javaTestNext;
     Task::Ptr m_javaSearch;
     QStringList m_fixedFonts;
+    bool m_fontsAsked = false;
 };
 
 }  // namespace Portal

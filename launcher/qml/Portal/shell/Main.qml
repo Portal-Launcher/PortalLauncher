@@ -26,7 +26,48 @@ Item {
     property bool warmPages: true
     readonly property bool windowActive: !forceBackground && Window.active
     readonly property bool gameRunning: Library.running.some(i => i.running && i.asideState !== "aside")
-    readonly property bool asleep: gameRunning && !windowActive
+    readonly property bool aside: gameRunning && !windowActive
+    onAsideChanged: App.stepAside(aside)
+    // Nobody has been able to see the window for a while (Sleeper): the pages that are not open are put away,
+    // and nothing in here moves or asks for anything.
+    property bool away: false
+    readonly property bool asleep: aside || away
+
+    // Pages that are put away, each with what to put back when it is built again: null when nobody had opened it.
+    property var parked: ({})
+
+    // A page nobody has opened yet has nothing to lose. One that was open is put away when it can say where it was
+    // (keep and takeBack), and stays as it is when it cannot: something is being written in it, for one.
+    function putAway() {
+        const next = Object.assign({}, parked)
+        for (const name of pageNames) {
+            const slot = pages.slotFor(name)
+            if (!slot || slot.current || slot.held || !slot.ready || next[name] !== undefined)
+                continue
+            if (!slot.seen)
+                next[name] = null
+            else if (slot.item.keep !== undefined) {
+                const kept = slot.item.keep()
+                if (kept)
+                    next[name] = { page: kept, settingsPlace: slot.settingsPlace }
+            }
+        }
+        parked = next
+        away = true
+    }
+    function takeOut() {
+        away = false
+    }
+    function unpark(name) {
+        if (parked[name] === undefined)
+            return
+        const slot = pages.slotFor(name)
+        if (slot)
+            slot.kept = parked[name]
+        const next = Object.assign({}, parked)
+        delete next[name]
+        parked = next
+    }
     // The instance page was asked for an instance that does not exist (any more).
     readonly property bool instanceGone: {
         Library.revision
@@ -51,6 +92,7 @@ Item {
     }
 
     function ask(name) {
+        unpark(name)
         if (visited[name] === true)
             return
         const next = Object.assign({}, visited)
@@ -1195,6 +1237,10 @@ Item {
                     readonly property bool shown: current && ready
                     // The page that was open stays up, inert, while the one asked for is built.
                     readonly property bool held: pages.holding === name && ready
+                    // It has been on screen since it was built.
+                    property bool seen: false
+                    // Where it was when it was put away, until it has gone back there.
+                    property var kept: null
                     // The place in Settings that was asked for last.
                     property string settingsPlace: ""
 
@@ -1222,11 +1268,12 @@ Item {
                     // would show its parts arriving.
                     visible: shown || held
                     z: current ? 1 : 0
-                    page: shell.visited[name] === true ? shell.sources[name] : ""
+                    page: shell.visited[name] === true && shell.parked[name] === undefined ? shell.sources[name] : ""
                     // Every page comes in the same way, whether it was kept or just built.
                     onShownChanged: {
                         if (!shown)
                             return
+                        seen = true
                         pages.arrived()
                         enter.restart()
                     }
@@ -1282,6 +1329,13 @@ Item {
 
                     onLoaded: {
                         settingsPlace = ""
+                        seen = shown
+                        if (kept) {
+                            settingsPlace = kept.settingsPlace
+                            item.takeBack(kept.page)
+                            seen = true
+                            kept = null
+                        }
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
@@ -1451,6 +1505,11 @@ Item {
             // Every page, the likeliest next click first. The Library was missing from this
             // round, so the first click on it was the one click that had to wait for a build.
             for (const name of ["library", "home", "discover", "settings", "friends", "wardrobe", "instance"]) {
+                // Put away while nobody looked.
+                if (shell.parked[name] !== undefined) {
+                    shell.unpark(name)
+                    return
+                }
                 if (shell.available(name) && shell.visited[name] !== true && warmer.worth(name)) {
                     shell.ask(name)
                     return
@@ -1470,16 +1529,6 @@ Item {
         function worth(name) {
             return heavy.indexOf(name) < 0
         }
-    }
-
-    // Beside a running game the launcher should hold as little as it can. After half a
-    // minute out of sight with a game up, what it no longer uses is handed back and the
-    // rest left for the system to page out (see App.rest). Letting the pages go as well
-    // was tried: it gave back under 20 MB more and cost a second of building on return.
-    Timer {
-        interval: 30000
-        running: shell.asleep
-        onTriggered: App.rest()
     }
 
     // The palette is built once the first page is up and the window is quiet, so
@@ -2014,7 +2063,7 @@ Item {
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
         case "rest": App.rest(); break
-        case "built": return JSON.stringify(visited)
+        case "built": return JSON.stringify({ visited: visited, parked: Object.keys(parked), away: away })
         // Lets a page that is built go again (not the open one), to see what that gives back.
         case "forget": {
             if (c.page === page || visited[c.page] !== true)

@@ -43,6 +43,7 @@
 #include "ShellGraphicsWarm.h"
 #include "ShellLibrary.h"
 #include "ShellSetup.h"
+#include "ShellSleep.h"
 #include "ShellStore.h"
 #include "MovingPicture.h"
 #include "SnowField.h"
@@ -245,6 +246,8 @@ Window::~Window()
     // The engine's objects reference the backend, so it goes first.
     delete m_engine;
     m_engine = nullptr;
+    // Nothing draws any more, and the classic window that may come next has no use for it.
+    dropGraphics();
     if (s_active == this) {
         s_active = nullptr;
         LibraryView::setSource(nullptr);
@@ -402,6 +405,10 @@ void Window::makeEngine()
     m_devDir = fromDisk ? devDir : QString();
     if (fromDisk)
         m_sceneDir = QDir(devDir).absolutePath();
+#ifdef PORTAL_QML_READ
+    // The pages as they were read when this was built (launcher/CMakeLists.txt).
+    Q_INIT_RESOURCE(portal_read);
+#endif
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
@@ -441,6 +448,8 @@ bool Window::loadScene()
     if (!m_window)
         return false;
 
+    giveGraphics(m_window);
+    m_sleeper = new Sleeper(m_window, m_app, m_window);
     m_app->setWindow(m_window);
 #ifdef LAUNCHER_UI_DRIVER
     if (m_driver) {
@@ -490,7 +499,6 @@ bool Window::loadScene()
         [this] {
             if (m_framed.exchange(true))
                 return;
-            releaseWarmGraphics();
             qDebug() << "<> Shell: first frame.";
             QMetaObject::invokeMethod(
                 this,
@@ -585,11 +593,19 @@ QQuickWindow* Window::reloadScene(const QString& dir)
     m_engine->load(QUrl::fromLocalFile(QDir(dir).filePath(QStringLiteral("Portal/shell/AppWindow.qml"))));
     const QList<QObject*> roots = m_engine->rootObjects();
     m_window = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(roots.constLast());
-    if (m_window)
+    if (m_window) {
+        giveGraphics(m_window);
+        m_sleeper = new Sleeper(m_window, m_app, m_window);
         m_app->setWindow(m_window);
+    }
     return m_window;
 }
 #endif
+
+Sleeper* Window::sleeper() const
+{
+    return m_sleeper;
+}
 
 WardrobeBackend* Window::wardrobe()
 {

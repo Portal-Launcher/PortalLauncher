@@ -286,6 +286,43 @@ Item {
     }
     onTabChanged: showBack(tab === "capes")
 
+    // Where the page is, for when it is put away while nobody can see the window. A skin that is being edited or put on,
+    // and cards that are marked, keep it where it is.
+    function keep() {
+        if (mode !== "browse" || markedCount > 0 || dialogOpen || problems.length > 0 || wearAsked !== "" || historyWearing !== "" || Wardrobe.loading || Wardrobe.applying || Wardrobe.hasUnsavedEdits)
+            return null
+        return { tab: tab, historyKey: historyKey, historyOpened: historyOpened, selected: selectedId, slim: lookSlim, cape: lookCapeId, wide: wide, sortBy: sortBy, favoritesOnly: favoritesOnly,
+                 failed: failedId, search: search.text, yaw: stage.view.yaw, pitch: stage.view.pitch, behind: fromBehind,
+                 skinsAt: skinsBack.place(), capesAt: capesBack.place() }
+    }
+    function takeBack(kept) {
+        sortBy = kept.sortBy
+        favoritesOnly = kept.favoritesOnly
+        search.text = kept.search
+        historyOpened = kept.historyOpened
+        historyKey = kept.historyKey
+        tab = kept.tab
+        if (kept.selected === "" || Wardrobe.skinById(kept.selected)) {
+            selectedId = kept.selected
+            lookSlim = kept.slim
+            lookCapeId = kept.cape
+            failedId = kept.failed
+        }
+        wide = kept.wide
+        stage.view.turnTo(kept.yaw, kept.pitch)
+        fromBehind = kept.behind
+        skinsBack.go(kept.skinsAt)
+        capesBack.go(kept.capesAt)
+    }
+    ScrollBack {
+        id: skinsBack
+        view: shelf.list
+    }
+    ScrollBack {
+        id: capesBack
+        view: capeShelf.list
+    }
+
     // What the account wears if that is saved here, otherwise the newest skin.
     function selectDefault() {
         if (Wardrobe.loading) {

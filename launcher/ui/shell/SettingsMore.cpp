@@ -10,6 +10,7 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QThread>
 #include <QTimer>
 #include <QtConcurrentRun>
 
@@ -174,7 +175,6 @@ SettingsMore::SettingsMore(QObject* parent) : QQmlPropertyMap(this, parent)
         connect(env, &Setting::SettingChanged, this, &SettingsMore::changed);
         connect(env, &Setting::settingReset, this, &SettingsMore::changed);
     }
-    listFixedFonts();
 
     if (startValues().isEmpty()) {
         for (const QString& key : restartOnly())
@@ -555,7 +555,8 @@ void SettingsMore::findJava()
     m_javaSearch->start();
 }
 
-// The fonts do not change while the launcher runs, so they are looked for once.
+// The fonts do not change while the launcher runs, so they are looked for once, and not before the row that offers them
+// is there: it has Windows open every font on the PC.
 void SettingsMore::listFixedFonts()
 {
     static QStringList found;
@@ -568,12 +569,14 @@ void SettingsMore::listFixedFonts()
     waiting.append(this);
     if (waiting.size() > 1)
         return;
-    // The font database locks itself for every call, so the window can still draw text meanwhile.
+    // The font database locks itself for every call. Without a breath in between, the window waited for the last one
+    // before it could write a word.
     (void)QtConcurrent::run([] {
         QStringList fonts;
         for (const QString& family : QFontDatabase::families()) {
             if (QFontDatabase::isFixedPitch(family) && !QFontDatabase::isPrivateFamily(family))
                 fonts.append(family);
+            QThread::msleep(1);
         }
         QMetaObject::invokeMethod(
             qApp,
@@ -592,8 +595,10 @@ void SettingsMore::listFixedFonts()
     });
 }
 
-QStringList SettingsMore::fixedFonts() const
+QStringList SettingsMore::fixedFonts()
 {
+    if (!std::exchange(m_fontsAsked, true))
+        listFixedFonts();
     QStringList fonts = m_fixedFonts;
     // The one in use is offered even when Windows no longer calls it fixed width.
     const QString now = value(QStringLiteral("consoleFont")).toString();

@@ -32,6 +32,15 @@ VersionList::VersionList(const QString& uid, QObject* parent) : BaseVersionList(
     setObjectName("Version list: " + uid);
 }
 
+VersionList::~VersionList()
+{
+    // Somebody may still hold one of them, and a list that was read only to be merged has given its versions away.
+    for (const auto& version : m_versions) {
+        if (version->list() == this)
+            version->setList(nullptr);
+    }
+}
+
 Task::Ptr VersionList::getLoadTask(bool forceReload)
 {
     auto loadTask = makeShared<SequentialTask>(tr("Load meta for %1", "This is for the task name that loads the meta index.").arg(m_uid));
@@ -150,7 +159,7 @@ Version::Ptr VersionList::getVersion(const QString& version)
     if (!out) {
         out = std::make_shared<Version>(m_uid, version);
         m_lookup.insert(version, out);
-        setupAddedVersion(m_versions.size(), out);
+        out->setList(this);
         m_versions.append(out);
     }
     return out;
@@ -175,7 +184,7 @@ void VersionList::setVersions(const QList<Version::Ptr>& versions)
     std::ranges::sort(m_versions, [](const Version::Ptr& a, const Version::Ptr& b) { return a->rawTime() > b->rawTime(); });
     for (int i = 0; i < m_versions.size(); ++i) {
         m_lookup.insert(m_versions.at(i)->version(), m_versions.at(i));
-        setupAddedVersion(i, m_versions.at(i));
+        m_versions.at(i)->setList(this);
     }
 
     // FIXME: this is dumb, we have 'recommended' as part of the metadata already...
@@ -248,8 +257,7 @@ void VersionList::merge(const VersionList::Ptr& other)
             version = existing;
         } else {
             m_lookup.insert(version->version(), version);
-            // connect it.
-            setupAddedVersion(m_versions.size(), version);
+            version->setList(this);
             m_versions.append(version);
         }
         m_recommended = getBetterVersion(m_recommended, version);
@@ -257,17 +265,13 @@ void VersionList::merge(const VersionList::Ptr& other)
     endResetModel();
 }
 
-void VersionList::setupAddedVersion(const int row, const Version::Ptr& version)
+void VersionList::versionChanged(const Version* version, const QList<int>& roles)
 {
-    disconnect(version.get(), &Version::requiresChanged, this, nullptr);
-    disconnect(version.get(), &Version::timeChanged, this, nullptr);
-    disconnect(version.get(), &Version::typeChanged, this, nullptr);
-
-    connect(version.get(), &Version::requiresChanged, this,
-            [this, row]() { emit dataChanged(index(row), index(row), QList<int>() << RequiresRole); });
-    connect(version.get(), &Version::timeChanged, this,
-            [this, row]() { emit dataChanged(index(row), index(row), { TimeRole, SortRole }); });
-    connect(version.get(), &Version::typeChanged, this, [this, row]() { emit dataChanged(index(row), index(row), { TypeRole }); });
+    const auto it = std::ranges::find_if(m_versions, [version](const Version::Ptr& a) { return a.get() == version; });
+    if (it == m_versions.end())
+        return;
+    const QModelIndex at = index(static_cast<int>(it - m_versions.begin()));
+    emit dataChanged(at, at, roles);
 }
 
 BaseVersion::Ptr VersionList::getRecommended() const
