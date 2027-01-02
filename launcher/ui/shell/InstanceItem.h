@@ -65,6 +65,8 @@ class InstanceItem : public QObject, public Listed {
     Q_PROPERTY(bool launching READ launching NOTIFY activityChanged)
     // It was asked to close and is saving.
     Q_PROPERTY(bool closing READ closing NOTIFY closingChanged)
+    // "going" while its game is being set aside, "aside" while it stands still, otherwise empty. It is running all along.
+    Q_PROPERTY(QString asideState READ asideState NOTIFY asideStateChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(QString stage READ stage NOTIFY progressChanged)
     // True while the game files are being fetched ahead of a launch; progress and stage then speak for that.
@@ -151,6 +153,12 @@ class InstanceItem : public QObject, public Listed {
         if (std::exchange(m_closing, closing) != closing)
             emit closingChanged();
     }
+    QString asideState() const { return m_asideState; }
+    void setAsideState(const QString& state)
+    {
+        if (std::exchange(m_asideState, state) != state)
+            emit asideStateChanged();
+    }
     bool fetching() const { return m_fetching; }
     // Called by Library while it downloads the game files: how far along, and when it is over.
     void setFetching(bool on, double progress = 0, const QString& stage = QString());
@@ -213,6 +221,7 @@ class InstanceItem : public QObject, public Listed {
     void pinnedChanged();
     void activityChanged();
     void closingChanged();
+    void asideStateChanged();
     void progressChanged();
     void launchEndChanged();
     void sizeChanged();
@@ -245,6 +254,7 @@ class InstanceItem : public QObject, public Listed {
     double m_created = 0;
     bool m_busy = false;
     bool m_closing = false;
+    QString m_asideState;
     bool m_gameUp = false;
     bool m_fetching = false;
     double m_progress = 0;

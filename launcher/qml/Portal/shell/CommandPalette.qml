@@ -328,9 +328,9 @@ T.Popup {
             const up = inst.running || inst.launching
             return {
                 s: b.s, title: inst.name,
-                hint: inst.running ? qsTr("Playing now") : inst.launching ? qsTr("Starting") : inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed), icon: "", image: inst.icon,
+                hint: inst.asideState === "aside" ? qsTr("Set aside") : inst.running ? qsTr("Playing now") : inst.launching ? qsTr("Starting") : inst.mcVersion + "  " + inst.loader + "  " + Format.ago(inst.lastPlayed), icon: "", image: inst.icon,
                 keys: "", verb: up ? verbOpen : verbPlay, altVerb: qsTr("Open its page"),
-                run: () => inst.running || inst.launching ? commander.openInstance(inst) : Library.launch(inst),
+                run: () => inst.asideState !== "aside" && (inst.running || inst.launching) ? commander.openInstance(inst) : Library.launch(inst),
                 alt: () => commander.openInstance(inst), key: inst.instanceId
             }
         }))
@@ -427,7 +427,7 @@ T.Popup {
             if (s < 0)
                 continue
             actionRows.push({
-                s: s, title: title, hint: inst.running ? qsTr("Playing now") : qsTr("Starting"), icon: "stop", image: "", keys: "", verb: qsTr("Stop"), altVerb: "",
+                s: s, title: title, hint: inst.asideState === "aside" ? qsTr("Set aside") : inst.running ? qsTr("Playing now") : qsTr("Starting"), icon: "stop", image: "", keys: "", verb: qsTr("Stop"), altVerb: "",
                 run: () => Library.stop(inst), alt: null
             })
         }

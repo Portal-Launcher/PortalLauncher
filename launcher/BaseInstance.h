@@ -115,6 +115,9 @@ class BaseInstance : public QObject {
 
     void setMinecraftRunning(bool running);
     void setRunning(bool running);
+    // Its game stands still without a window until it is woken (playflow/SetAside.h). Nobody plays meanwhile.
+    void setAside(bool aside);
+    bool isAside() const { return m_isAside; }
     bool isRunning() const;
     int64_t totalTimePlayed() const;
     int64_t lastTimePlayed() const;
@@ -333,6 +336,7 @@ class BaseInstance : public QObject {
 
     /// the game process itself started or ended (running also covers the launch steps before it)
     void minecraftRunningChanged(bool running);
+    void asideChanged(bool aside);
 
     void profilerChanged();
 
@@ -349,6 +353,7 @@ class BaseInstance : public QObject {
     bool m_isRunning = false;
     std::unique_ptr<LaunchTask> m_launchProcess;
     QDateTime m_timeStarted;
+    bool m_isAside = false;
     qint64 m_playedBefore = 0;
     RuntimeContext m_runtimeContext;
 

@@ -42,7 +42,8 @@ T.AbstractButton {
     readonly property real used: 18 + word.implicitWidth + name.width + (tail.visible ? tail.width : 0) + (percent.visible ? percent.implicitWidth : 0) + 40
 
     Accessible.role: Accessible.Button
-    Accessible.name: held ? qsTr("%1, %2").arg(held.name).arg(launch.word) : ""
+    readonly property string says: launch.aside ? qsTr("Set aside") : launch.word
+    Accessible.name: held ? qsTr("%1, %2").arg(held.name).arg(says) : ""
     Accessible.description: launch.phase === "failed" ? launch.sentence : qsTr("Opens the instance")
 
     Behavior on opacity {
@@ -83,7 +84,7 @@ T.AbstractButton {
             }
             Label {
                 id: word
-                text: strip.launch.word
+                text: strip.says
                 role: "meta"
                 color: strip.launch.phase === "failed" ? Theme.danger : Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter

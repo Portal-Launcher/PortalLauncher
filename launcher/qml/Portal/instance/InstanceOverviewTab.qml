@@ -263,7 +263,7 @@ Item {
                         text: {
                             switch (nowLine.mode) {
                             case "fetching": return qsTr("Downloading the game files")
-                            case "running": return qsTr("Playing now")
+                            case "running": return tab.launch.aside ? qsTr("Set aside") : qsTr("Playing now")
                             case "starting": return qsTr("Starting")
                             case "signIn": return tab.launch.fix === "signInAgain" ? qsTr("Ready once you sign in again") : qsTr("Ready once you sign in")
                             default: return qsTr("No problems found")

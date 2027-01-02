@@ -175,6 +175,8 @@ class PlayStats : public QObject {
    public slots:
     // From the instance: the game itself is up (or down again).
     void gameChanged(bool up);
+    // A game that stands still is not played.
+    void asideChanged(bool aside);
 
    private:
     struct Running;
@@ -224,6 +226,8 @@ class PlayStats : public QObject {
         // When the game itself came up: by the clock on the wall, and by the one that only goes forward.
         qint64 start = 0;
         qint64 upAt = 0;
+        // Since when it is set aside, on the same clock; -1 while it is not. Waking it moves upAt on by as much.
+        qint64 asideAt = -1;
         // The same moment on the clock that goes on while the PC sleeps.
         qint64 upPassed = 0;
         // When Play was pressed, on the clock that only goes forward.

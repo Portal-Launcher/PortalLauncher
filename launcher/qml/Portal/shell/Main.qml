@@ -25,7 +25,7 @@ Item {
     // Scripted runs turn this off to see what a click costs when nothing was built ahead.
     property bool warmPages: true
     readonly property bool windowActive: !forceBackground && Window.active
-    readonly property bool gameRunning: Library.running.some(i => i.running)
+    readonly property bool gameRunning: Library.running.some(i => i.running && i.asideState !== "aside")
     readonly property bool asleep: gameRunning && !windowActive
     // The instance page was asked for an instance that does not exist (any more).
     readonly property bool instanceGone: {
@@ -1914,10 +1914,12 @@ Item {
         case "toast": App.toast(c.kind, c.title, c.detail); break
         case "toastAction": App.toastAction(c.kind, c.title, c.detail || "", c.label, c.key); break
         case "launch": Library.launch(c.id !== undefined ? Library.byId(c.id) : Library.all[c.index], c.target); break
+        case "setAside": Library.setAside(c.id !== undefined ? Library.byId(c.id) : Library.all[c.index]); break
+        case "press": Library.press(c.id !== undefined ? Library.byId(c.id) : Library.all[c.index]); break
         case "stop": Library.stop(c.id !== undefined ? Library.byId(c.id) : Library.all[c.index]); break
         case "instanceState": {
             const inst = Library.byId(c.id)
-            return JSON.stringify(inst ? { launching: inst.launching, running: inst.running, stage: inst.stage, progress: inst.progress, launchEnd: inst.launchEnd, launchEndDetail: inst.launchEndDetail, launchEndFix: inst.launchEndFix || "", over: !inst.launching && !inst.running } : {})
+            return JSON.stringify(inst ? { launching: inst.launching, running: inst.running, aside: inst.asideState, stage: inst.stage, progress: inst.progress, launchEnd: inst.launchEnd, launchEndDetail: inst.launchEndDetail, launchEndFix: inst.launchEndFix || "", over: !inst.launching && !inst.running } : {})
         }
         case "running": Library.stageLaunch(Library.all[c.index], c.on ? "running" : "closed"); break
         // Puts an instance (by id, else by place) through the states of a launch without starting anything.

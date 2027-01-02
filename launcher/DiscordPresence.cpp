@@ -157,6 +157,7 @@ void DiscordPresence::shutdown()
 void DiscordPresence::watch(BaseInstance* instance)
 {
     connect(instance, &BaseInstance::minecraftRunningChanged, this, &DiscordPresence::gameChanged, Qt::UniqueConnection);
+    connect(instance, &BaseInstance::asideChanged, this, &DiscordPresence::asideChanged, Qt::UniqueConnection);
 }
 
 void DiscordPresence::gameChanged(bool up)
@@ -168,6 +169,21 @@ void DiscordPresence::gameChanged(bool up)
         gameOver(instance->id());
         return;
     }
+    gameUp(instance);
+}
+
+// Set aside, nobody plays it.
+void DiscordPresence::asideChanged(bool aside)
+{
+    auto* instance = qobject_cast<BaseInstance*>(sender());
+    if (instance && aside)
+        gameOver(instance->id());
+    else if (instance && instance->isRunning())
+        gameUp(instance);
+}
+
+void DiscordPresence::gameUp(BaseInstance* instance)
+{
     const QString id = instance->id();
     m_running.removeIf([&id](const Running& running) { return running.id == id; });
     Running running;

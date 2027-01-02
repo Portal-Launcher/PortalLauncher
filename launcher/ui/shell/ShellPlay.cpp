@@ -201,7 +201,12 @@ void Library::press(QObject* object)
     InstanceItem* item = cast(object);
     if (!item)
         return;
-    if (!item->running() && !item->launching())
+    // On its way: one more press would ask whether to close it.
+    if (item->asideState() == QLatin1String("going"))
+        return;
+    if (item->asideState() == QLatin1String("aside"))
+        launch(object);
+    else if (!item->running() && !item->launching())
         launch(object);
     else if (!item->justAsked())
         stop(object);
@@ -210,6 +215,11 @@ void Library::press(QObject* object)
 void Library::launch(QObject* object, const QVariantMap& target)
 {
     InstanceItem* item = cast(object);
+    if (item && item->asideState() == QLatin1String("aside")) {
+        item->noteAsked();
+        wakeGame(item, true);
+        return;
+    }
     if (!item || !item->instance() || item->running() || item->launching() || m_runs.value(item->instanceId()))
         return;
     item->noteAsked();

@@ -9,6 +9,7 @@
 #include <QLocale>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QImage>
 #include <QJsonDocument>
@@ -154,6 +155,11 @@ void sweepCovers(const Store* store)
 
 }  // namespace
 
+Library::~Library()
+{
+    leaveNoneAside();
+}
+
 Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(store)
 {
     m_covers = CoverPicker(QStringList{});
@@ -170,6 +176,9 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
     m_fillTimer.setSingleShot(true);
     m_fillTimer.setInterval(120);
     connect(&m_fillTimer, &QTimer::timeout, this, &Library::rebuild);
+
+    // A game that stands still would hold up the PC turning off.
+    connect(qGuiApp, &QGuiApplication::commitDataRequest, this, [this] { wakeAll(); });
 
     // Play says on every button when the default account cannot play.
     watchAccounts();
@@ -1544,6 +1553,8 @@ void Library::activityChangedFor(InstanceItem* item)
     // A game that ran has written worlds and logs, so its size is measured again when next asked.
     if (item && item->running() && m_sizes.remove(item->instanceId()))
         item->notifySize();
+    if (item && !item->running())
+        asideEnded(item);
     emit runningChanged();
 }
 

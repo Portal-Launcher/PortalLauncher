@@ -127,6 +127,12 @@ Item {
                 onTriggered: actions.busy ? Library.stop(actions.instance) : Library.launch(actions.instance)
             }
             MenuItem {
+                visible: actions.instance !== null && actions.instance.running
+                text: actions.instance !== null && actions.instance.asideState === "aside" ? qsTr("Continue") : qsTr("Set aside")
+                iconName: actions.instance !== null && actions.instance.asideState === "aside" ? "play" : "pause"
+                onTriggered: actions.instance.asideState === "aside" ? Library.press(actions.instance) : Library.setAside(actions.instance)
+            }
+            MenuItem {
                 text: qsTr("Open")
                 iconName: "panel-right-open"
                 onTriggered: actions.openRequested(actions.instance)

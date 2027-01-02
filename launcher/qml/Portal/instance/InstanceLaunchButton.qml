@@ -24,6 +24,8 @@ Item {
     readonly property bool closing: running && instance !== null && instance.closing
     readonly property bool failed: launch.phase === "failed"
     readonly property bool idle: !launching && !running
+    // With the menu of other ways to play beside it. A game that is set aside can only go on.
+    readonly property bool split: idle && !launch.aside
     readonly property color dark: Theme.alpha(Theme.obsidian, 0.88)
     // Nothing to start: no instance yet, or one whose version file cannot be read. A game already
     // going can still be stopped.
@@ -34,10 +36,10 @@ Item {
     // so nothing moves when the pointer comes over it.
     readonly property real wordWidth: failed ? Math.max(wordMetrics.advanceWidth(qsTr("Try again")), wordMetrics.advanceWidth(qsTr("Didn't start")))
                                              : wordMetrics.advanceWidth(launch.word)
-    readonly property real runningWidth: Math.max(wordMetrics.advanceWidth(closing ? qsTr("Closing") : qsTr("Playing")), wordMetrics.advanceWidth(qsTr("Stop")) + 23)
+    readonly property real runningWidth: Math.max(wordMetrics.advanceWidth(closing ? qsTr("Closing") : launch.word), wordMetrics.advanceWidth(qsTr("Stop")) + 23)
     implicitWidth: launching ? Math.max(250, Math.ceil(wordMetrics.advanceWidth(qsTr("Cancel launch"))) + 96)
                  : running ? Math.max(116, Math.ceil(runningWidth) + 36)
-                 : Math.max(launch.blocked ? 204 : 162, Math.ceil(wordWidth) + 27 + 40 + caret.width + 1)
+                 : Math.max(launch.blocked ? 204 : 162, Math.ceil(wordWidth) + 27 + 40 + (split ? caret.width + 1 : 0))
     width: implicitWidth
     enabled: playable
     opacity: playable ? 1 : 0.45
@@ -54,7 +56,7 @@ Item {
     T.Button {
         id: main
         objectName: "instancePlay"
-        width: parent.width - (launcher.idle ? caret.width + 1 : 0)
+        width: parent.width - (launcher.split ? caret.width + 1 : 0)
         height: parent.height
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
@@ -66,7 +68,7 @@ Item {
         readonly property bool hot: hovered || visualFocus
 
         Accessible.role: Accessible.Button
-        Accessible.name: launcher.running ? qsTr("Stop") : launcher.launching ? qsTr("Cancel launch, %1").arg(launcher.launch.stage) : qsTr("Play")
+        Accessible.name: launcher.running ? qsTr("Stop") : launcher.launching ? qsTr("Cancel launch, %1").arg(launcher.launch.stage) : launcher.launch.aside ? qsTr("Continue") : qsTr("Play")
         Accessible.description: launcher.launch.sentence
 
         onClicked: Library.press(launcher.instance)
@@ -78,8 +80,8 @@ Item {
         background: Rectangle {
             topLeftRadius: Theme.radius
             bottomLeftRadius: Theme.radius
-            topRightRadius: launcher.idle ? 0 : Theme.radius
-            bottomRightRadius: launcher.idle ? 0 : Theme.radius
+            topRightRadius: launcher.split ? 0 : Theme.radius
+            bottomRightRadius: launcher.split ? 0 : Theme.radius
             color: {
                 if (launcher.running)
                     return main.hot ? Theme.dangerButton : launcher.dark
@@ -152,7 +154,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
-                    text: main.hot ? qsTr("Stop") : launcher.closing ? qsTr("Closing") : qsTr("Playing")
+                    text: main.hot ? qsTr("Stop") : launcher.closing ? qsTr("Closing") : launcher.launch.word
                     role: "title"
                     color: main.hot ? Theme.dangerInk : Theme.onArt
                     anchors.verticalCenter: parent.verticalCenter
@@ -203,7 +205,7 @@ Item {
         }
 
         Tip {
-            text: launcher.closing ? qsTr("The game is saving and closing") : launcher.running ? qsTr("Close or restart the game") : launcher.failed ? launcher.launch.sentence : ""
+            text: launcher.closing ? qsTr("The game is saving and closing") : launcher.running ? qsTr("Close or restart the game") : launcher.failed || launcher.launch.aside ? launcher.launch.sentence : ""
             shown: main.hot && !main.down
         }
     }
@@ -211,7 +213,7 @@ Item {
     T.Button {
         id: caret
         objectName: "instancePlayMenu"
-        visible: launcher.idle
+        visible: launcher.split
         anchors.right: parent.right
         width: 37
         height: parent.height

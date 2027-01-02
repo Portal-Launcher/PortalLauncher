@@ -2023,6 +2023,8 @@ set(LAUNCHER_SOURCES
     playflow/PastedThing.h
     playflow/GameWindow.cpp
     playflow/GameWindow.h
+    playflow/SetAside.cpp
+    playflow/SetAside.h
     playflow/PlayRun.cpp
     playflow/PlayRun.h
     playflow/ProvedMods.cpp
@@ -2037,6 +2039,7 @@ set(LAUNCHER_SOURCES
     ui/shell/PlayMods.h
     ui/shell/ShellPlay.cpp
     ui/shell/ShellRestart.cpp
+    ui/shell/ShellAside.cpp
 )
 
 if (NOT Apple)

@@ -52,6 +52,7 @@ class SessionRecorder : public QObject {
 
    private:
     void gameChanged(bool up);
+    void asideChanged(bool aside);
     void begin(BaseInstance* instance);
     // Hands a stretch that is over to the history and to the instance's total. `instance` is null when it is gone.
     void settle(Stretch stretch, BaseInstance* instance);

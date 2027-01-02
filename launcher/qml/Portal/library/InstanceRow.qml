@@ -207,7 +207,7 @@ Item {
         }
         Label {
             visible: row.instance !== null && row.instance.running
-            text: qsTr("Playing now")
+            text: row.launch.aside ? qsTr("Set aside") : qsTr("Playing now")
             role: "meta"
             font.weight: Font.DemiBold
             color: Theme.text

@@ -84,7 +84,7 @@ FocusScope {
         if (!instance)
             return ""
         if (instance.running)
-            return qsTr("Playing now")
+            return instance.asideState === "aside" ? qsTr("Set aside") : qsTr("Playing now")
         if (!(instance.lastPlayed > 0))
             return qsTr("Not played yet")
         if (!(visit.seconds >= 60))
@@ -543,7 +543,7 @@ FocusScope {
                 readonly property bool isServer: target !== null && target.kind === "server"
                 readonly property real room: hero.width - hero.pad * 2 - playButton.width - more.width - actions.spacing * 2
 
-                visible: target !== null && room >= 150
+                visible: target !== null && !hero.launch.aside && room >= 150
                 width: Math.min(implicitWidth, Math.min(340, room))
                 anchors.verticalCenter: parent.verticalCenter
                 enabled: !hero.busy

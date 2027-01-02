@@ -507,6 +507,14 @@ Si es tu primera vez aquí, presiona el botón “Agregar cuenta de Microsoft”
         <source>Installs, copies, exports and games show up here.</source>
         <translation>Aquí aparecen instalaciones, copias, exportaciones y partidas.</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
 </context>
 <context>
     <name>AddFriendForm</name>
@@ -3361,6 +3369,18 @@ En una conexión directa cada uno puede ver la dirección de internet del otro, 
     <message>
         <source>No results. Try fewer letters, or the start of a word.</source>
         <translation>No hay resultados. Prueba con menos letras o con el comienzo de una palabra.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Jugando a %1</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>Sigues esta cuenta</translation>
     </message>
 </context>
 <context>
@@ -16617,6 +16637,10 @@ Are you sure you want to do this?</source>
         <source>More</source>
         <translation>Más</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
+    </message>
 </context>
 <context>
     <name>HomePage</name>
@@ -16833,6 +16857,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Didn&apos;t start</source>
         <translation>No se inició</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
     </message>
 </context>
 <context>
@@ -17677,6 +17705,10 @@ What would you like to do with %2?</source>
             <numerusform>%Ln actualización</numerusform>
             <numerusform>%Ln actualizaciones</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
     </message>
 </context>
 <context>
@@ -19444,6 +19476,14 @@ What would you like to do with %2?</source>
             <numerusform>%Ln mods</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Archivo</translation>
+    </message>
 </context>
 <context>
     <name>InstanceHistoryPopup</name>
@@ -19836,6 +19876,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Close or restart the game</source>
         <translation>Cerrar o reiniciar el juego</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
     </message>
 </context>
 <context>
@@ -20393,6 +20437,18 @@ Actualización del pack disponible: %1</translation>
     <message>
         <source>Delete</source>
         <translation>Eliminar</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Archivo</translation>
     </message>
 </context>
 <context>
@@ -20978,6 +21034,10 @@ Actualización del pack disponible: %1</translation>
         <source>Hide</source>
         <translation>Ocultar</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -21181,6 +21241,10 @@ Actualización del pack disponible: %1</translation>
             <numerusform>%Ln actualización</numerusform>
             <numerusform>%Ln actualizaciones</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
     </message>
 </context>
 <context>
@@ -22862,6 +22926,10 @@ Actualización del pack disponible: %1</translation>
             <numerusform>%Ln actualizaciones</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
+    </message>
 </context>
 <context>
     <name>InstanceVersionDialog</name>
@@ -23272,6 +23340,10 @@ Actualización del pack disponible: %1</translation>
             <numerusform>%Ln bloque al noroeste</numerusform>
             <numerusform>%Ln bloques al noroeste</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
     </message>
 </context>
 <context>
@@ -25162,6 +25234,18 @@ Do you want to play the demo?</source>
         <source>%1. %2</source>
         <translation>%1. %2</translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
+    <message>
+        <source>Setting aside</source>
+        <translation>Apartando</translation>
+    </message>
+    <message>
+        <source>Set aside. Press to go on where you were.</source>
+        <translation>Apartado. Pulsa para seguir donde estabas.</translation>
+    </message>
 </context>
 <context>
     <name>LaunchStrip</name>
@@ -25172,6 +25256,10 @@ Do you want to play the demo?</source>
     <message>
         <source>Opens the instance</source>
         <translation>Abre la instancia</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
     </message>
 </context>
 <context>
@@ -32766,6 +32854,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
             <numerusform>%Ln mods</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
+    </message>
 </context>
 <context>
     <name>PackInviteMenu</name>
@@ -34017,6 +34109,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1. Cancelar inicio</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuar</translation>
     </message>
 </context>
 <context>
@@ -38229,6 +38325,42 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Download them</source>
         <translation>Descargarlos</translation>
+    </message>
+    <message>
+        <source>Set it aside to free its memory and go on from the same spot later.</source>
+        <translation>Apártalo para liberar su memoria y seguir más tarde desde el mismo punto.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Apartar</translation>
+    </message>
+    <message>
+        <source>It works while you&apos;re in one of your own worlds. A server would disconnect you.</source>
+        <translation>Funciona mientras estás en uno de tus mundos. Un servidor te desconectaría.</translation>
+    </message>
+    <message>
+        <source>The game didn&apos;t pause, so your world wasn&apos;t saved. This happens when your world is open to others. The game is still running.</source>
+        <translation>El juego no se pausó, así que tu mundo no se guardó. Pasa cuando tu mundo está abierto a otros. El juego sigue en marcha.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and the game is still running.</source>
+        <translation>Tu mundo está guardado y el juego sigue en marcha.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and %1 of memory is free again. Press Continue to go on where you were.</source>
+        <translation>Tu mundo está guardado y vuelve a haber %1 de memoria libre. Pulsa Continuar para seguir donde estabas.</translation>
+    </message>
+    <message>
+        <source>The game can&apos;t be set aside now</source>
+        <translation>Ahora no se puede apartar el juego</translation>
+    </message>
+    <message>
+        <source>The game couldn&apos;t be set aside</source>
+        <translation>No se pudo apartar el juego</translation>
+    </message>
+    <message>
+        <source>Your game is set aside</source>
+        <translation>Tu juego está apartado</translation>
     </message>
 </context>
 <context>

@@ -234,6 +234,7 @@ Popover {
                 required property var modelData
 
                 readonly property bool starting: modelData.launching && !modelData.running
+                readonly property bool aside: modelData.asideState === "aside"
 
                 width: games.width
                 height: 60
@@ -241,7 +242,7 @@ Popover {
                 activeFocusOnTab: true
 
                 Accessible.role: Accessible.ListItem
-                Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(starting ? modelData.stage : qsTr("Playing"))
+                Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(starting ? modelData.stage : aside ? qsTr("Set aside") : qsTr("Playing"))
                 Accessible.onPressAction: row.open()
 
                 function open() {
@@ -302,7 +303,7 @@ Popover {
                     Row {
                         spacing: 6
                         Label {
-                            text: row.starting ? row.modelData.stage : qsTr("Playing")
+                            text: row.starting ? row.modelData.stage : row.aside ? qsTr("Set aside") : qsTr("Playing")
                             role: "small"
                             color: Theme.textMuted
                         }
@@ -320,10 +321,10 @@ Popover {
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
                     extent: 30
-                    iconName: "stop"
+                    iconName: row.aside ? "play" : "stop"
                     iconSize: 14
-                    tip: qsTr("Stop")
-                    onClicked: Library.stop(row.modelData)
+                    tip: row.aside ? qsTr("Continue") : qsTr("Stop")
+                    onClicked: row.aside ? Library.press(row.modelData) : Library.stop(row.modelData)
                 }
             }
         }

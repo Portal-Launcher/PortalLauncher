@@ -28,7 +28,7 @@ T.Button {
     scale: down ? Theme.pressScaleSmall : 1
 
     Accessible.role: Accessible.Button
-    Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Cancel launch") : qsTr("Play")
+    Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Cancel launch") : launch.aside ? qsTr("Continue") : qsTr("Play")
     Accessible.description: launch.sentence
 
     Behavior on scale {
@@ -99,7 +99,7 @@ T.Button {
 
     Tip {
         text: control.running ? qsTr("Stop") : control.launching ? qsTr("%1. Cancel launch").arg(control.launch.stage)
-            : control.failed ? control.launch.sentence : qsTr("Play")
+            : control.failed ? control.launch.sentence : control.launch.aside ? qsTr("Continue") : qsTr("Play")
         shown: control.hovered && !control.down
         side: "top"
     }
