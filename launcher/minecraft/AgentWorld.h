@@ -13,6 +13,10 @@ class QTcpServer;
 class QTcpSocket;
 class QTimer;
 
+namespace Sandbox {
+class BoxWay;
+}
+
 // The launcher's end of World.java: knows whether a singleplayer world is being played in one running
 // game, and can open it for friends. The game connects to a port on 127.0.0.1 and says hello with a token
 // made for this start. The token is not on the command line, where any program could read it: it is in a
@@ -31,6 +35,11 @@ class AgentWorld : public QObject {
     bool listen(const QString& keyFolder, QString* error = nullptr);
     // What the agent is told on the command line: where the key is, not the key.
     QString agentOptions() const { return m_options; }
+
+    // The game is in the sandbox and cannot be reached from here: the port the world opens at is then one of ours that leads to it.
+    void setWay(Sandbox::BoxWay* way);
+    // What the world's port is called in the game itself.
+    quint16 portInGame() const { return m_inside; }
 
     bool playing() const { return m_playing; }
     // The last world was not left: the game went away with it still open, as it does when it crashes or is stopped.
@@ -104,6 +113,8 @@ class AgentWorld : public QObject {
     bool m_playing = false;
     bool m_cut = false;
     quint16 m_port = 0;
+    quint16 m_inside = 0;
+    QPointer<Sandbox::BoxWay> m_way;
     Can m_can = Can::Asking;
     QString m_cannot;
     QTimer* m_asking;

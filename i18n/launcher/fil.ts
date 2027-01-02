@@ -22720,6 +22720,38 @@ May update ang pack: %1</translation>
         <source>Look again</source>
         <translation>Maghanap ulit</translation>
     </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>Sandbox</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>Maglaro sa sandbox</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone.</source>
+        <translation>Ang folder lang ng laro, ang internet at ang mikropono mo ang magagamit ng mga mod.</translation>
+    </message>
+    <message>
+        <source>Stopped last time</source>
+        <translation>Hinarang noong huli</translation>
+    </message>
+    <message>
+        <source>Folders it may use</source>
+        <translation>Mga folder na magagamit nito</translation>
+    </message>
+    <message>
+        <source>For music, schematics and the like. Counts from the next start.</source>
+        <translation>Para sa musika, mga schematic at katulad nito. Epektibo mula sa susunod na pagsisimula.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>Puwedeng magbukas ng mga program ang mga mod</translation>
+    </message>
+    <message>
+        <source>They run in the sandbox too.</source>
+        <translation>Tumatakbo rin sila sa sandbox.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -34382,6 +34414,10 @@ Ituloy?</translation>
         <source>Repair files</source>
         <translation>Ayusin ang mga file</translation>
     </message>
+    <message>
+        <source>Play without it once</source>
+        <translation>Maglaro nang wala ito nang isang beses</translation>
+    </message>
 </context>
 <context>
     <name>Portal::Accounts</name>
@@ -43020,6 +43056,10 @@ Ituloy?</translation>
     <message>
         <source>Minecraft could not be started.</source>
         <translation>Hindi nabuksan ang Minecraft.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>world ni %1</translation>
     </message>
 </context>
 <context>
@@ -55426,6 +55466,34 @@ Sigurado ka ba?</numerusform>
     <message>
         <source>Details</source>
         <translation>Mga detalye</translation>
+    </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>Sandbox</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>Maglaro sa sandbox</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone. Your files, browsers and other instances stay closed to them.</source>
+        <translation>Ang folder lang ng laro, ang internet at ang mikropono mo ang magagamit ng mga mod. Sarado sa kanila ang mga file, browser at iba pang instance mo.</translation>
+    </message>
+    <message>
+        <source>The first start of each instance takes a little longer. An instance can have its own choice.</source>
+        <translation>Medyo mas matagal ang unang pagsisimula ng bawat instance. Puwedeng may sariling pili ang isang instance.</translation>
+    </message>
+    <message>
+        <source>The game itself still gets your Minecraft sign-in. It can&apos;t play online without it.</source>
+        <translation>Nakukuha pa rin ng mismong laro ang pag-sign in mo sa Minecraft. Hindi ito makakapaglaro online kung wala iyon.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>Puwedeng magbukas ng mga program ang mga mod</translation>
+    </message>
+    <message>
+        <source>For mods that bring a program along. It runs in the sandbox too.</source>
+        <translation>Para sa mga mod na may kasamang program. Tumatakbo rin ito sa sandbox.</translation>
     </message>
 </context>
 <context>
@@ -70592,6 +70660,203 @@ I-set up ang account mo ayon sa %1.</translation>
     <message>
         <source>It may be found in the world, dropped by a creature or traded for.</source>
         <translation>Maaaring matagpuan ito sa world, ihulog ng nilalang, o makuha sa trade.</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxFolders</name>
+    <message>
+        <source>Close it again</source>
+        <translation>Isara ulit</translation>
+    </message>
+    <message>
+        <source>Add folder</source>
+        <translation>Magdagdag ng folder</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxStopped</name>
+    <message>
+        <source>Allow folder</source>
+        <translation>Payagan ang folder</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Ipakita ang lahat ng %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::GameSandbox</name>
+    <message>
+        <source>Something in the game</source>
+        <translation>May kung ano sa laro</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 at %Ln pa</numerusform>
+            <numerusform>%1 at %Ln pa</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 tried to read a sign-in</source>
+        <translation>Sinubukan ng %1 na basahin ang isang sign-in</translation>
+    </message>
+    <message>
+        <source>%1 tried to read a browser&apos;s files</source>
+        <translation>Sinubukan ng %1 na basahin ang mga file ng isang browser</translation>
+    </message>
+    <message>
+        <source>%1 tried to reach what starts with Windows</source>
+        <translation>Sinubukan ng %1 na galawin ang mga nagsisimula kasabay ng Windows</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Discord&apos;s files</source>
+        <translation>Sinubukan ng %1 na basahin ang mga file ng Discord</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Steam&apos;s files</source>
+        <translation>Sinubukan ng %1 na basahin ang mga file ng Steam</translation>
+    </message>
+    <message>
+        <source>%1 tried to read another instance</source>
+        <translation>Sinubukan ng %1 na basahin ang ibang instance</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Portal&apos;s files</source>
+        <translation>Sinubukan ng %1 na basahin ang mga file ng Portal</translation>
+    </message>
+    <message>
+        <source>%1 couldn&apos;t open %2</source>
+        <translation>Hindi nabuksan ng %1 ang %2</translation>
+    </message>
+    <message>
+        <source>%1 tried to start %2</source>
+        <translation>Sinubukan ng %1 na buksan ang %2</translation>
+    </message>
+    <message>
+        <source>Programs stay closed unless you allow them.</source>
+        <translation>Mananatiling sarado ang mga program hangga&apos;t hindi mo pinapayagan.</translation>
+    </message>
+    <message>
+        <source>Something in the game wanted to talk to a program on this PC</source>
+        <translation>May kung ano sa laro na gustong makipag-usap sa isang program sa PC na ito</translation>
+    </message>
+    <message>
+        <source>Port %1</source>
+        <translation>Port %1</translation>
+    </message>
+    <message>
+        <source>This folder is not there any more.</source>
+        <translation>Wala na ang folder na ito.</translation>
+    </message>
+    <message>
+        <source>Choose a folder the game may use</source>
+        <translation>Pumili ng folder na magagamit ng laro</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a folder</source>
+        <translation>Gustong magbukas ng folder ang %1</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a web page</source>
+        <translation>Gustong magbukas ng web page ang %1</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buksan</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1. If you don&apos;t know why it would, remove the mod.</source>
+        <translation>Hinarang ito ng sandbox sa %1. Kung hindi mo alam kung bakit nito gagawin iyon, alisin ang mod.</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1.</source>
+        <translation>Hinarang ito ng sandbox sa %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more things were stopped.</source>
+        <translation>
+            <numerusform>%Ln pang bagay ang hinarang.</numerusform>
+            <numerusform>%Ln pang bagay ang hinarang.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Allow folder</source>
+        <translation>Payagan ang folder</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Ipakita</translation>
+    </message>
+    <message>
+        <source>The game may use %1</source>
+        <translation>Magagamit ng laro ang %1</translation>
+    </message>
+    <message>
+        <source>From the next start on.</source>
+        <translation>Mula sa susunod na pagsisimula.</translation>
+    </message>
+    <message>
+        <source>The folder stays closed</source>
+        <translation>Mananatiling sarado ang folder</translation>
+    </message>
+    <message>
+        <source>Keep mods out of your files</source>
+        <translation>Ilayo ang mga mod sa mga file mo</translation>
+    </message>
+    <message>
+        <source>A mod can read everything on this PC. In the sandbox it only gets the game&apos;s folder.</source>
+        <translation>Kayang basahin ng mod ang lahat sa PC na ito. Sa sandbox, ang folder lang ng laro ang makukuha nito.</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Tingnan</translation>
+    </message>
+</context>
+<context>
+    <name>Sandbox</name>
+    <message>
+        <source>Only a folder on this PC can be allowed.</source>
+        <translation>Folder lang sa PC na ito ang puwedeng payagan.</translation>
+    </message>
+    <message>
+        <source>This folder stays closed to games.</source>
+        <translation>Mananatiling sarado sa mga laro ang folder na ito.</translation>
+    </message>
+    <message>
+        <source>That is too much. Pick a folder further in.</source>
+        <translation>Sobra iyan. Pumili ng folder na mas nasa loob.</translation>
+    </message>
+    <message>
+        <source>The sandbox can&apos;t work on this drive, because its format doesn&apos;t keep files apart: %1</source>
+        <translation>Hindi gagana ang sandbox sa drive na ito dahil hindi pinaghihiwalay ng format nito ang mga file: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox couldn&apos;t open this for the game: %1 (%2)</source>
+        <translation>Hindi ito nabuksan ng sandbox para sa laro: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The sandbox isn&apos;t tight on this PC: games can read %1. Another program may have opened that folder to everyone.</source>
+        <translation>Hindi selyado ang sandbox sa PC na ito: nababasa ng mga laro ang %1. Baka may ibang program na nagbukas ng folder na iyon sa lahat.</translation>
+    </message>
+    <message>
+        <source>The sandbox keeps the game from something it needs: %1</source>
+        <translation>Hinaharangan ng sandbox ang kailangan ng laro: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox needs a part of Portal that is missing. Installing Portal again brings it back.</source>
+        <translation>May kulang na bahagi ng Portal na kailangan ng sandbox. Maibabalik ito kapag in-install ulit ang Portal.</translation>
+    </message>
+    <message>
+        <source>Windows couldn&apos;t make the sandbox. (%1)</source>
+        <translation>Hindi nagawa ng Windows ang sandbox. (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxPrepare</name>
+    <message>
+        <source>Preparing the sandbox</source>
+        <translation>Inihahanda ang sandbox</translation>
     </message>
 </context>
 </TS>

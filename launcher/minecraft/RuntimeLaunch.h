@@ -48,6 +48,10 @@ struct RuntimeSwitches {
 
 class AgentWorld;
 
+namespace Sandbox {
+class BoxSession;
+}
+
 class RuntimeLaunch : public QObject {
     Q_OBJECT
    public:
@@ -62,6 +66,8 @@ class RuntimeLaunch : public QObject {
     void setInjection(const Runtime::InjectionPlan& plan);
     /** Attaches the agent. `jarPath` is the agent jar, `bridgeDir` a folder the agent may write to. */
     void setAgent(const QString& jarPath, const QString& bridgeDir);
+    /** The game runs in the sandbox: the agent finds its way to the launcher through it. Before the three below. */
+    void setBox(std::shared_ptr<Sandbox::BoxSession> box) { m_box = std::move(box); }
     /** Opens the loopback port the held game connects to. */
     bool startGate(QString* error);
     /** Lets the launcher open this game's singleplayer world for friends. Before setAgent(). Null when no port could be opened. */
@@ -152,6 +158,7 @@ class RuntimeLaunch : public QObject {
     QString m_bridgeDir;
 
     AgentWorld* m_world = nullptr;
+    std::shared_ptr<Sandbox::BoxSession> m_box;
     QTcpServer* m_gateServer = nullptr;
     QTcpSocket* m_gateSocket = nullptr;
     QByteArray m_gateBuffer;

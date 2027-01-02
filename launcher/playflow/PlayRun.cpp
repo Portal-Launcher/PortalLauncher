@@ -495,6 +495,8 @@ void PlayRun::finish(const QString& how, const QString& detail, const QString& f
             label = tr("Give it less");
         else if (fix == QLatin1String("files"))
             label = tr("Repair files");
+        else if (fix == QLatin1String("sandbox"))
+            label = tr("Play without it once");
     }
     emit ended(how, detail, fix, label);
 }

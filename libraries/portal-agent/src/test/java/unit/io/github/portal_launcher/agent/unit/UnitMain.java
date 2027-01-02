@@ -367,6 +367,9 @@ public final class UnitMain {
     }
 
     private static void options() {
+        Options boxed = Options.parse("way=PortalBox.1a2b,helpers=on");
+        check("options: the way out of the sandbox", "PortalBox.1a2b".equals(boxed.way) && boxed.helpers && boxed.problems.isEmpty());
+        check("options: no sandbox unless it is said", Options.parse(null).way == null && !Options.parse(null).helpers);
         Options world = Options.parse("world=abc,worldPort=4712");
         check("options: world", "abc".equals(world.worldToken) && world.worldPort == 4712 && world.problems.isEmpty());
         check("options: world without a port is ignored", Options.parse("world=abc").worldToken == null

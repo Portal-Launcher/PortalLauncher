@@ -1342,6 +1342,58 @@ Item {
             }
 
             Group {
+                title: qsTr("Sandbox")
+
+                InstanceSettingRow {
+                    id: sandboxRow
+                    objectName: "sandboxRow"
+                    present: GameSandbox.offered
+                    key: "sandbox"
+                    kind: "toggle"
+                    title: qsTr("Play in a sandbox")
+                    detail: qsTr("Mods only get the game's folder, the internet and your microphone.")
+                }
+                InstanceSettingRow {
+                    id: sandboxStoppedRow
+                    objectName: "sandboxStoppedRow"
+                    readonly property var entries: {
+                        GameSandbox.revision
+                        return tab.inst ? GameSandbox.stopped(tab.inst.instanceId) : []
+                    }
+                    present: GameSandbox.offered && sandboxRow.value === true && entries.length > 0
+                    stacked: true
+                    title: qsTr("Stopped last time")
+
+                    InstanceSandboxStopped {
+                        width: sandboxStoppedRow.slotWidth
+                        instanceId: tab.inst ? tab.inst.instanceId : ""
+                        entries: sandboxStoppedRow.entries
+                    }
+                }
+                InstanceSettingRow {
+                    id: sandboxFoldersRow
+                    objectName: "sandboxFoldersRow"
+                    present: GameSandbox.offered && sandboxRow.value === true
+                    stacked: true
+                    title: qsTr("Folders it may use")
+                    detail: qsTr("For music, schematics and the like. Counts from the next start.")
+
+                    InstanceSandboxFolders {
+                        width: sandboxFoldersRow.slotWidth
+                        instanceId: tab.inst ? tab.inst.instanceId : ""
+                    }
+                }
+                InstanceSettingRow {
+                    present: GameSandbox.offered
+                    key: "sandboxHelpers"
+                    kind: "toggle"
+                    title: qsTr("Mods may start programs")
+                    detail: qsTr("They run in the sandbox too.")
+                    dimmed: sandboxRow.value !== true
+                }
+            }
+
+            Group {
                 title: qsTr("World backups")
 
                 InstanceSettingRow {

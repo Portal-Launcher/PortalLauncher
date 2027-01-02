@@ -67,6 +67,7 @@
 #include <QQuickWindow>
 #include "ui/shell/CrashWatch.h"
 #include "ui/shell/FreezeWatch.h"
+#include "ui/shell/ShellSandbox.h"
 #include "ui/shell/ShellWindow.h"
 #include "ui/shell/SettingsBackend.h"
 #include "ui/shell/TogetherBackend.h"
@@ -1374,6 +1375,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("RuntimeManagedMods", true);
         m_settings->registerSetting("RuntimeModTier", "safe");
         m_settings->registerSetting("RuntimeKeepReady", false);
+
+        // Games run in a sandbox, see sandbox/GameBox.h. Mods may start other programs in there only when that is said.
+        m_settings->registerSetting("Sandbox", false);
+        m_settings->registerSetting("SandboxHelpers", false);
+        // Asked once whether to turn it on
+        m_settings->registerSetting("SandboxOffered", false);
 
         // Game time
         m_settings->registerSetting("ShowGameTime", true);
@@ -2772,6 +2779,7 @@ void Application::subRunningInstance(const QString& stoppedId, const QString& st
     if (m_instances)
         Portal::CrashWatch::get()->gameOver(m_instances->getInstanceById(stoppedId));
     Portal::FreezeWatch::get()->over(stoppedId);
+    Portal::GameSandbox::get()->over(stoppedId);
     if (m_runningInstances == 0) {
         emit updateAllowedChanged(true);
         // This can run during shutdown; do not resurrect the friends

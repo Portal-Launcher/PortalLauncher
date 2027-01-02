@@ -78,6 +78,8 @@
 #include "minecraft/launch/PrintInstanceInfo.h"
 #include "minecraft/launch/ReconstructAssets.h"
 #include "minecraft/launch/RuntimePrepare.h"
+#include "minecraft/launch/SandboxPrepare.h"
+#include "sandbox/BoxSession.h"
 #include "minecraft/launch/ScanModFolders.h"
 #include "minecraft/launch/VerifyJavaInstall.h"
 #include "minecraft/sync/SyncLaunchStep.h"
@@ -266,6 +268,11 @@ void MinecraftInstance::loadSpecificSettings()
             m_settings->registerOverride(global_settings->getSetting(QString::fromLatin1(key)), runtimeOverride);
         }
 
+        // Sandbox
+        auto sandboxOverride = m_settings->registerSetting("OverrideSandbox", false);
+        m_settings->registerOverride(global_settings->getSetting("Sandbox"), sandboxOverride);
+        m_settings->registerOverride(global_settings->getSetting("SandboxHelpers"), sandboxOverride);
+
         // Miscellaneous
         auto miscellaneousOverride = m_settings->registerSetting("OverrideMiscellaneous", false);
         m_settings->registerOverride(global_settings->getSetting("CloseAfterLaunch"), miscellaneousOverride);
@@ -282,6 +289,11 @@ void MinecraftInstance::loadSpecificSettings()
             m_settings->set("InstanceType", "OneSix");
         }
     }
+
+    // The sandbox: the folders this instance was given, per instance only
+    m_settings->registerSetting("SandboxFolders", "");
+    // and what it was kept from the last time
+    m_settings->registerSetting("SandboxStopped", "");
 
     // Portal Runtime: where the frame meter writes (benchmarks), per instance only
     m_settings->registerSetting("RuntimeFramesFile", "");
@@ -1350,6 +1362,9 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         runtimeSwitches.framesFile = PortalSocial::RunNotes::framesPath(instanceRoot());
     }
     m_runtimeLaunch = std::make_shared<RuntimeLaunch>(this, runtimeSwitches, warm && runtimeSwitches.boost);
+    m_boxSession.reset();
+    if (!std::exchange(m_openLaunchRequested, false))
+        m_boxSession = Sandbox::BoxSession::start(this);
 
     APPLICATION->icons()->saveIcon(iconKey(), FS::PathCombine(gameRoot(), "icon.png"), "PNG");
 
@@ -1471,6 +1486,11 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     // what was changed); the step does nothing unless settings sync is on and this instance takes part
     if (!isTrial()) {
         process->appendStep(makeShared<SyncLaunchStep>(pptr));
+    }
+
+    // the last thing before it, when everything the game needs is in place
+    if (m_boxSession) {
+        process->appendStep(makeShared<SandboxPrepare>(pptr));
     }
 
     {

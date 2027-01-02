@@ -34,10 +34,16 @@ public final class Options {
     /** The file the token is in, read and deleted by {@link World}; null when the token was given or there is none. */
     public final String worldKey;
     public final int worldPort;
+    /** The game runs in the launcher's sandbox: the name of the pipes to the launcher, null outside of one. */
+    public final String way;
+    /** Mods may start other programs in there. */
+    public final boolean helpers;
     public final List<String> problems;
 
     private Options(boolean timeline, boolean players, boolean covers, String gateToken, int gatePort, long gateTimeoutMillis, boolean expireExit,
-                    String bridgeDir, String framesFile, String worldToken, String worldKey, int worldPort, List<String> problems) {
+                    String bridgeDir, String framesFile, String worldToken, String worldKey, int worldPort, String way, boolean helpers, List<String> problems) {
+        this.way = way;
+        this.helpers = helpers;
         this.timeline = timeline;
         this.players = players;
         this.covers = covers;
@@ -71,6 +77,8 @@ public final class Options {
         String worldToken = null;
         String worldKey = null;
         int worldPort = 0;
+        String way = null;
+        boolean helpers = false;
 
         if (argument != null) {
             for (String part : argument.split(",")) {
@@ -112,6 +120,10 @@ public final class Options {
                     worldKey = value.isEmpty() ? null : value;
                 } else if (key.equals("worldPort")) {
                     worldPort = parsePort(key, value, problems);
+                } else if (key.equals("way")) {
+                    way = value.isEmpty() ? null : value;
+                } else if (key.equals("helpers")) {
+                    helpers = value.equals("on");
                 } else if (key.equals("gateTimeout")) {
                     timeoutMillis = parseTimeout(value, problems);
                 } else if (key.equals("gateExpire")) {
@@ -153,7 +165,7 @@ public final class Options {
             problems.add("worldKey ignored: it needs worldPort, and no world token beside it");
             worldKey = null;
         }
-        return new Options(timeline, players, covers, token, port, timeoutMillis, expireExit, bridgeDir, framesFile, worldToken, worldKey, worldPort, problems);
+        return new Options(timeline, players, covers, token, port, timeoutMillis, expireExit, bridgeDir, framesFile, worldToken, worldKey, worldPort, way, helpers, problems);
     }
 
     private static boolean validToken(String token) {

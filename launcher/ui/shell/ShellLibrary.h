@@ -144,6 +144,8 @@ class Library : public ItemSource {
     Q_INVOKABLE QObject* lastPlayedItem() const;
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
+    // The start that the sandbox stopped, once more and without it.
+    void launchWithoutSandbox(InstanceItem* item);
     Q_INVOKABLE void stop(QObject* instance);
     // Saves the world and lets the game stand still without its memory until Play is pressed again.
     Q_INVOKABLE void setAside(QObject* instance);

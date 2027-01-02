@@ -29,7 +29,7 @@ public final class PortalAgent {
         boolean gateOn = options.gateEnabled();
         boolean framesOn = options.framesFile != null;
         boolean worldOn = options.worldToken != null || options.worldKey != null;
-        if (!gateOn && !options.timeline && !framesOn && !options.players && !options.covers && !worldOn) return;
+        if (!gateOn && !options.timeline && !framesOn && !options.players && !options.covers && !worldOn && options.way == null) return;
         if (BridgeInstaller.alreadyInstalled()) {
             Console.warn("another Portal agent is already running in this JVM, this copy stays inactive");
             return;
@@ -39,6 +39,8 @@ public final class PortalAgent {
         final Timeline timeline = Timeline.start(options.timeline);
 
         BridgeInstaller.install(instrumentation, options.bridgeDir);
+
+        final Box box = options.way != null ? Box.enter(options.way, options.helpers, instrumentation) : null;
 
         // opened before anything is hooked: when the file is not writable the meter is simply not there
         final FrameMeter meter = framesOn ? FrameMeter.open(options.framesFile, timeline) : null;
@@ -51,6 +53,9 @@ public final class PortalAgent {
                 : null;
         final World world = worldOn ? new World(options.worldToken, options.worldKey, options.worldPort) : null;
         if (world != null) {
+            if (box != null) {
+                box.way().setWorld(world);
+            }
             World.readWith(instrumentation);
             // the world is driven from the reading of the window's events, which the Vulkan backend does too
             BridgeInstaller.setWorldHooks(world::made, world::bind, world::bound, world::announcer, world::frame);

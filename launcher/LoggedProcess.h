@@ -38,6 +38,7 @@
 #include <QProcess>
 #include <QStringDecoder>
 #include "MessageLevel.h"
+#include "sandbox/BoxStart.h"
 
 /*
  * This is a basic process.
@@ -59,6 +60,11 @@ class LoggedProcess : public QProcess {
 
     /// Before the start: kill() then also ends what this program started itself (a wrapper script's game).
     void setKillsChildren();
+
+#ifdef Q_OS_WIN
+    /// Before the start: the program runs in this sandbox, together with what it starts. False when Windows cannot do it.
+    bool setBox(const Sandbox::Ticket& ticket, QString* why);
+#endif
 
    signals:
     void log(QStringList lines, MessageLevel level);

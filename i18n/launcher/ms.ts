@@ -22561,6 +22561,38 @@ Ada kemas kini pack: %1</translation>
         <source>Look again</source>
         <translation>Cari semula</translation>
     </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>Kotak pasir</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>Main dalam kotak pasir</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone.</source>
+        <translation>Mod hanya mendapat folder permainan, internet dan mikrofon anda.</translation>
+    </message>
+    <message>
+        <source>Stopped last time</source>
+        <translation>Disekat kali terakhir</translation>
+    </message>
+    <message>
+        <source>Folders it may use</source>
+        <translation>Folder yang boleh digunakannya</translation>
+    </message>
+    <message>
+        <source>For music, schematics and the like. Counts from the next start.</source>
+        <translation>Untuk muzik, skematik dan seumpamanya. Berkuat kuasa dari permulaan seterusnya.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>Mod boleh memulakan program</translation>
+    </message>
+    <message>
+        <source>They run in the sandbox too.</source>
+        <translation>Ia juga berjalan dalam kotak pasir.</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -34137,6 +34169,10 @@ Teruskan?</translation>
         <source>Repair files</source>
         <translation>Baiki fail</translation>
     </message>
+    <message>
+        <source>Play without it once</source>
+        <translation>Main tanpanya sekali</translation>
+    </message>
 </context>
 <context>
     <name>Portal::Accounts</name>
@@ -42708,6 +42744,10 @@ Teruskan?</translation>
     <message>
         <source>Minecraft could not be started.</source>
         <translation>Minecraft tidak dapat dimulakan.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>Dunia %1</translation>
     </message>
 </context>
 <context>
@@ -55066,6 +55106,34 @@ Teruskan?</numerusform>
     <message>
         <source>Details</source>
         <translation>Butiran</translation>
+    </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>Kotak pasir</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>Main dalam kotak pasir</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone. Your files, browsers and other instances stay closed to them.</source>
+        <translation>Mod hanya mendapat folder permainan, internet dan mikrofon anda. Fail, pelayar dan tika anda yang lain kekal tertutup kepadanya.</translation>
+    </message>
+    <message>
+        <source>The first start of each instance takes a little longer. An instance can have its own choice.</source>
+        <translation>Permulaan pertama setiap tika mengambil masa lebih sedikit. Sesebuah tika boleh ada pilihannya sendiri.</translation>
+    </message>
+    <message>
+        <source>The game itself still gets your Minecraft sign-in. It can&apos;t play online without it.</source>
+        <translation>Permainan itu sendiri masih mendapat log masuk Minecraft anda. Tanpanya ia tidak boleh bermain dalam talian.</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>Mod boleh memulakan program</translation>
+    </message>
+    <message>
+        <source>For mods that bring a program along. It runs in the sandbox too.</source>
+        <translation>Untuk mod yang membawa program bersamanya. Ia juga berjalan dalam kotak pasir.</translation>
     </message>
 </context>
 <context>
@@ -70060,6 +70128,201 @@ Sediakan akaun anda mengikut %1.</translation>
     <message>
         <source>It may be found in the world, dropped by a creature or traded for.</source>
         <translation>Ia mungkin ditemui di dunia, dijatuhkan oleh makhluk atau ditukar.</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxFolders</name>
+    <message>
+        <source>Close it again</source>
+        <translation>Tutup semula</translation>
+    </message>
+    <message>
+        <source>Add folder</source>
+        <translation>Tambah folder</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxStopped</name>
+    <message>
+        <source>Allow folder</source>
+        <translation>Benarkan folder</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>Tunjukkan semua %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::GameSandbox</name>
+    <message>
+        <source>Something in the game</source>
+        <translation>Sesuatu dalam permainan</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1 dan %Ln lagi</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 tried to read a sign-in</source>
+        <translation>%1 cuba membaca log masuk</translation>
+    </message>
+    <message>
+        <source>%1 tried to read a browser&apos;s files</source>
+        <translation>%1 cuba membaca fail pelayar</translation>
+    </message>
+    <message>
+        <source>%1 tried to reach what starts with Windows</source>
+        <translation>%1 cuba mencapai perkara yang bermula bersama Windows</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Discord&apos;s files</source>
+        <translation>%1 cuba membaca fail Discord</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Steam&apos;s files</source>
+        <translation>%1 cuba membaca fail Steam</translation>
+    </message>
+    <message>
+        <source>%1 tried to read another instance</source>
+        <translation>%1 cuba membaca tika lain</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Portal&apos;s files</source>
+        <translation>%1 cuba membaca fail Portal</translation>
+    </message>
+    <message>
+        <source>%1 couldn&apos;t open %2</source>
+        <translation>%1 tidak dapat membuka %2</translation>
+    </message>
+    <message>
+        <source>%1 tried to start %2</source>
+        <translation>%1 cuba memulakan %2</translation>
+    </message>
+    <message>
+        <source>Programs stay closed unless you allow them.</source>
+        <translation>Program kekal tertutup melainkan anda membenarkannya.</translation>
+    </message>
+    <message>
+        <source>Something in the game wanted to talk to a program on this PC</source>
+        <translation>Sesuatu dalam permainan mahu berhubung dengan program pada PC ini</translation>
+    </message>
+    <message>
+        <source>Port %1</source>
+        <translation>Port %1</translation>
+    </message>
+    <message>
+        <source>This folder is not there any more.</source>
+        <translation>Folder ini sudah tiada.</translation>
+    </message>
+    <message>
+        <source>Choose a folder the game may use</source>
+        <translation>Pilih folder yang boleh digunakan permainan</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a folder</source>
+        <translation>%1 mahu membuka folder</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a web page</source>
+        <translation>%1 mahu membuka laman web</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Buka</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1. If you don&apos;t know why it would, remove the mod.</source>
+        <translation>Kotak pasir menyekatnya dalam %1. Jika anda tidak tahu sebabnya, buang mod itu.</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1.</source>
+        <translation>Kotak pasir menyekatnya dalam %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more things were stopped.</source>
+        <translation>
+            <numerusform>%Ln perkara lagi telah disekat.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Allow folder</source>
+        <translation>Benarkan folder</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Tunjukkan</translation>
+    </message>
+    <message>
+        <source>The game may use %1</source>
+        <translation>Permainan boleh menggunakan %1</translation>
+    </message>
+    <message>
+        <source>From the next start on.</source>
+        <translation>Dari permulaan seterusnya.</translation>
+    </message>
+    <message>
+        <source>The folder stays closed</source>
+        <translation>Folder kekal tertutup</translation>
+    </message>
+    <message>
+        <source>Keep mods out of your files</source>
+        <translation>Jauhkan mod daripada fail anda</translation>
+    </message>
+    <message>
+        <source>A mod can read everything on this PC. In the sandbox it only gets the game&apos;s folder.</source>
+        <translation>Mod boleh membaca semua pada PC ini. Dalam kotak pasir ia hanya mendapat folder permainan.</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>Lihat dahulu</translation>
+    </message>
+</context>
+<context>
+    <name>Sandbox</name>
+    <message>
+        <source>Only a folder on this PC can be allowed.</source>
+        <translation>Hanya folder pada PC ini boleh dibenarkan.</translation>
+    </message>
+    <message>
+        <source>This folder stays closed to games.</source>
+        <translation>Folder ini kekal tertutup kepada permainan.</translation>
+    </message>
+    <message>
+        <source>That is too much. Pick a folder further in.</source>
+        <translation>Itu terlalu banyak. Pilih folder yang lebih dalam.</translation>
+    </message>
+    <message>
+        <source>The sandbox can&apos;t work on this drive, because its format doesn&apos;t keep files apart: %1</source>
+        <translation>Kotak pasir tidak boleh berfungsi pada pemacu ini kerana formatnya tidak mengasingkan fail: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox couldn&apos;t open this for the game: %1 (%2)</source>
+        <translation>Kotak pasir tidak dapat membuka ini untuk permainan: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The sandbox isn&apos;t tight on this PC: games can read %1. Another program may have opened that folder to everyone.</source>
+        <translation>Kotak pasir tidak kedap pada PC ini: permainan boleh membaca %1. Program lain mungkin telah membuka folder itu kepada semua.</translation>
+    </message>
+    <message>
+        <source>The sandbox keeps the game from something it needs: %1</source>
+        <translation>Kotak pasir menghalang permainan daripada sesuatu yang diperlukannya: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox needs a part of Portal that is missing. Installing Portal again brings it back.</source>
+        <translation>Kotak pasir memerlukan sebahagian Portal yang hilang. Pasang semula Portal untuk mengembalikannya.</translation>
+    </message>
+    <message>
+        <source>Windows couldn&apos;t make the sandbox. (%1)</source>
+        <translation>Windows tidak dapat membuat kotak pasir. (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxPrepare</name>
+    <message>
+        <source>Preparing the sandbox</source>
+        <translation>Menyediakan kotak pasir</translation>
     </message>
 </context>
 </TS>

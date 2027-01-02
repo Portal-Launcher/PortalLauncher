@@ -89,6 +89,10 @@ const QList<CatalogEntry>& launcherCatalog()
         { "gcTuning", "OptimizedGcArgs", Kind::Toggle, B },
         { "gcPreset", "OptimizedGcPreset", Kind::Choice, A, 0, 0, "g1=g1;shenandoah=shenandoah" },
 
+        // The sandbox
+        { "sandbox", "Sandbox", Kind::Toggle, B },
+        { "sandboxHelpers", "SandboxHelpers", Kind::Toggle, A },
+
         // Game log
         { "consoleAutoClose", "AutoCloseConsole", Kind::Toggle, A },
         { "consoleFont", "ConsoleFont", Kind::Text, A },
@@ -143,6 +147,9 @@ const QList<CatalogEntry>& instanceCatalog()
         { "javaArguments", "JvmArgs", Kind::Text, A, 0, 0, nullptr, Platform::Any, "OverrideJavaArgs" },
         { "gcTuning", "OptimizedGcArgs", Kind::Toggle, B, 0, 0, nullptr, Platform::Any, "OverrideJavaArgs" },
         { "gcPreset", "OptimizedGcPreset", Kind::Choice, A, 0, 0, "g1=g1;shenandoah=shenandoah", Platform::Any, "OverrideJavaArgs" },
+
+        { "sandbox", "Sandbox", Kind::Toggle, B, 0, 0, nullptr, Platform::Any, "OverrideSandbox" },
+        { "sandboxHelpers", "SandboxHelpers", Kind::Toggle, A, 0, 0, nullptr, Platform::Any, "OverrideSandbox" },
 
         { "maximized", "LaunchMaximized", Kind::Toggle, B, 0, 0, nullptr, Platform::Any, "OverrideWindow" },
         { "windowWidth", "MinecraftWinWidth", Kind::Number, B, 320, 7680, nullptr, Platform::Any, "OverrideWindow" },

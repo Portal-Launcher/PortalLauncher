@@ -21,6 +21,7 @@
 #include "BuildConfig.h"
 #include "CrashWatch.h"
 #include "FreezeWatch.h"
+#include "ShellSandbox.h"
 #include "InstanceItem.h"
 #include "SafeNames.h"
 #include "ShellLibrary.h"
@@ -369,6 +370,7 @@ void GoodSetRecorder::watch(BaseInstance* instance)
             return;
         m_upSince.insert(instance, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
         FreezeWatch::get()->watch(instance);
+        GameSandbox::get()->watch(instance);
     });
     connect(instance, &BaseInstance::launchTaskChanged, this, [this, instance](LaunchTask* task) { attach(instance, task); });
     attach(instance, instance->getLaunchTask());

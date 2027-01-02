@@ -37,6 +37,8 @@ class ThreadDump : public QObject {
         std::function<QStringList()> findOthers;
         // Nothing was put in front of the game, so a signal sent to the process reaches Java itself.
         bool direct = false;
+        // A game in the sandbox, which no tool gets at, answers for itself. False when it cannot be asked.
+        std::function<bool(QObject* context, std::function<void(const QStringList&)> done)> inside;
     };
 
     explicit ThreadDump(QObject* parent = nullptr);

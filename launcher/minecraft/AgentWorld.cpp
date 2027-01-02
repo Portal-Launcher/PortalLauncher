@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "FileSystem.h"
+#include "sandbox/BoxWay.h"
 
 namespace {
 // what may come before the hello, and how long it may take: the game says it at once
@@ -103,6 +104,13 @@ bool AgentWorld::listen(const QString& keyFolder, QString* error)
     }
     m_options = QStringLiteral("worldKey=%1,worldPort=%2").arg(passed).arg(m_server->serverPort());
     return true;
+}
+
+void AgentWorld::setWay(Sandbox::BoxWay* way)
+{
+    m_way = way;
+    if (way)
+        way->lend(m_server->serverPort());
 }
 
 void AgentWorld::removeKey()
@@ -212,7 +220,13 @@ void AgentWorld::line(const QString& text)
             emit failed(QStringLiteral("bad-port"));
             return;
         }
-        m_port = static_cast<quint16>(port);
+        m_inside = static_cast<quint16>(port);
+        m_port = m_way ? m_way->doorTo(m_inside) : m_inside;
+        if (m_port == 0) {
+            m_socket->write("close\n");
+            emit failed(QStringLiteral("bad-port"));
+            return;
+        }
         emit opened(m_port);
     } else if (text.startsWith(QLatin1String("failed "))) {
         // the answer to an opening that was called off is not news
@@ -292,6 +306,12 @@ void AgentWorld::allow(quint16 from, QObject* context, std::function<void(bool)>
         return;
     if (from == 0 || !m_socket || !m_playing || m_port == 0 || m_closing->isActive() || m_allowing.size() >= allowingAtMost) {
         QTimer::singleShot(0, context, [done] { done(false); });
+        return;
+    }
+    if (m_way) {
+        // The agent lets it in when it gets there.
+        m_way->letIn(from);
+        QTimer::singleShot(0, context, [done] { done(true); });
         return;
     }
     // the same port twice: the first one is over

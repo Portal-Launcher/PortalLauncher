@@ -22558,6 +22558,38 @@ Pack update available: %1</source>
         <source>Look again</source>
         <translation>もう一度確認</translation>
     </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>サンドボックス</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>サンドボックスでプレイする</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone.</source>
+        <translation>MODが使えるのは、ゲームのフォルダー、インターネット、マイクだけです。</translation>
+    </message>
+    <message>
+        <source>Stopped last time</source>
+        <translation>前回止めたもの</translation>
+    </message>
+    <message>
+        <source>Folders it may use</source>
+        <translation>使ってよいフォルダー</translation>
+    </message>
+    <message>
+        <source>For music, schematics and the like. Counts from the next start.</source>
+        <translation>音楽や設計図などに。次の起動から有効です。</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>MODによるプログラムの起動を許可</translation>
+    </message>
+    <message>
+        <source>They run in the sandbox too.</source>
+        <translation>それらもサンドボックス内で動きます。</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -34134,6 +34166,10 @@ Are you sure?</source>
         <source>Repair files</source>
         <translation>ファイルを修復</translation>
     </message>
+    <message>
+        <source>Play without it once</source>
+        <translation>今回だけなしでプレイ</translation>
+    </message>
 </context>
 <context>
     <name>Portal::Accounts</name>
@@ -42705,6 +42741,10 @@ Are you sure?</source>
     <message>
         <source>Minecraft could not be started.</source>
         <translation>Minecraftを起動できませんでした。</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>%1のワールド</translation>
     </message>
 </context>
 <context>
@@ -55062,6 +55102,34 @@ Are you sure?</source>
     <message>
         <source>Details</source>
         <translation>詳細</translation>
+    </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>サンドボックス</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>サンドボックスでプレイする</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone. Your files, browsers and other instances stay closed to them.</source>
+        <translation>MODが使えるのは、ゲームのフォルダー、インターネット、マイクだけです。ほかのファイル、ブラウザー、ほかのインスタンスは開けません。</translation>
+    </message>
+    <message>
+        <source>The first start of each instance takes a little longer. An instance can have its own choice.</source>
+        <translation>各インスタンスの最初の起動は少し時間がかかります。インスタンスごとに選ぶこともできます。</translation>
+    </message>
+    <message>
+        <source>The game itself still gets your Minecraft sign-in. It can&apos;t play online without it.</source>
+        <translation>ゲーム自体には、これまでどおりMinecraftのサインイン情報が渡されます。ないとオンラインで遊べません。</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>MODによるプログラムの起動を許可</translation>
+    </message>
+    <message>
+        <source>For mods that bring a program along. It runs in the sandbox too.</source>
+        <translation>プログラムが付属するMOD向けです。それもサンドボックス内で動きます。</translation>
     </message>
 </context>
 <context>
@@ -70056,6 +70124,201 @@ Please set up your account according to %1.</source>
     <message>
         <source>It may be found in the world, dropped by a creature or traded for.</source>
         <translation>世界で見つけたり、生き物が落としたり、取引で手に入ったりするかもしれません。</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxFolders</name>
+    <message>
+        <source>Close it again</source>
+        <translation>また閉じる</translation>
+    </message>
+    <message>
+        <source>Add folder</source>
+        <translation>フォルダーを追加</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxStopped</name>
+    <message>
+        <source>Allow folder</source>
+        <translation>フォルダーを許可</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>%1件すべて表示</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::GameSandbox</name>
+    <message>
+        <source>Something in the game</source>
+        <translation>ゲーム内の何か</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1ほか%Ln件</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 tried to read a sign-in</source>
+        <translation>%1 がサインイン情報を読もうとしました</translation>
+    </message>
+    <message>
+        <source>%1 tried to read a browser&apos;s files</source>
+        <translation>%1 がブラウザーのファイルを読もうとしました</translation>
+    </message>
+    <message>
+        <source>%1 tried to reach what starts with Windows</source>
+        <translation>%1 がWindowsと同時に起動するものに触れようとしました</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Discord&apos;s files</source>
+        <translation>%1 がDiscordのファイルを読もうとしました</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Steam&apos;s files</source>
+        <translation>%1 がSteamのファイルを読もうとしました</translation>
+    </message>
+    <message>
+        <source>%1 tried to read another instance</source>
+        <translation>%1 がほかのインスタンスを読もうとしました</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Portal&apos;s files</source>
+        <translation>%1 がPortalのファイルを読もうとしました</translation>
+    </message>
+    <message>
+        <source>%1 couldn&apos;t open %2</source>
+        <translation>%1 は %2 を開けませんでした</translation>
+    </message>
+    <message>
+        <source>%1 tried to start %2</source>
+        <translation>%1 が %2 を起動しようとしました</translation>
+    </message>
+    <message>
+        <source>Programs stay closed unless you allow them.</source>
+        <translation>許可しないかぎり、プログラムは起動できません。</translation>
+    </message>
+    <message>
+        <source>Something in the game wanted to talk to a program on this PC</source>
+        <translation>ゲーム内の何かがこのPCのプログラムと通信しようとしました</translation>
+    </message>
+    <message>
+        <source>Port %1</source>
+        <translation>ポート %1</translation>
+    </message>
+    <message>
+        <source>This folder is not there any more.</source>
+        <translation>このフォルダーはもうありません。</translation>
+    </message>
+    <message>
+        <source>Choose a folder the game may use</source>
+        <translation>ゲームが使ってよいフォルダーを選択</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a folder</source>
+        <translation>%1 がフォルダーを開こうとしています</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a web page</source>
+        <translation>%1 がWebページを開こうとしています</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1. If you don&apos;t know why it would, remove the mod.</source>
+        <translation>%1 でサンドボックスが止めました。心当たりがなければ、そのMODを削除してください。</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1.</source>
+        <translation>%1 でサンドボックスが止めました。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more things were stopped.</source>
+        <translation>
+            <numerusform>ほかに %Ln 件を止めました。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Allow folder</source>
+        <translation>フォルダーを許可</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>表示</translation>
+    </message>
+    <message>
+        <source>The game may use %1</source>
+        <translation>ゲームは %1 を使えます</translation>
+    </message>
+    <message>
+        <source>From the next start on.</source>
+        <translation>次の起動から有効です。</translation>
+    </message>
+    <message>
+        <source>The folder stays closed</source>
+        <translation>フォルダーは閉じたままです</translation>
+    </message>
+    <message>
+        <source>Keep mods out of your files</source>
+        <translation>MODを自分のファイルに近づけない</translation>
+    </message>
+    <message>
+        <source>A mod can read everything on this PC. In the sandbox it only gets the game&apos;s folder.</source>
+        <translation>MODはこのPCのすべてを読めます。サンドボックスではゲームのフォルダーだけになります。</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>見てみる</translation>
+    </message>
+</context>
+<context>
+    <name>Sandbox</name>
+    <message>
+        <source>Only a folder on this PC can be allowed.</source>
+        <translation>許可できるのはこのPCのフォルダーだけです。</translation>
+    </message>
+    <message>
+        <source>This folder stays closed to games.</source>
+        <translation>このフォルダーはゲームには開けません。</translation>
+    </message>
+    <message>
+        <source>That is too much. Pick a folder further in.</source>
+        <translation>範囲が広すぎます。もっと内側のフォルダーを選んでください。</translation>
+    </message>
+    <message>
+        <source>The sandbox can&apos;t work on this drive, because its format doesn&apos;t keep files apart: %1</source>
+        <translation>このドライブの形式ではファイルを分けて守れないため、サンドボックスを使えません: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox couldn&apos;t open this for the game: %1 (%2)</source>
+        <translation>サンドボックスがゲーム用にこれを開けませんでした: %1 (%2)</translation>
+    </message>
+    <message>
+        <source>The sandbox isn&apos;t tight on this PC: games can read %1. Another program may have opened that folder to everyone.</source>
+        <translation>このPCではサンドボックスにすき間があります。ゲームが %1 を読めてしまいます。別のプログラムがそのフォルダーを全員に開いた可能性があります。</translation>
+    </message>
+    <message>
+        <source>The sandbox keeps the game from something it needs: %1</source>
+        <translation>サンドボックスが、ゲームに必要なものを止めています: %1</translation>
+    </message>
+    <message>
+        <source>The sandbox needs a part of Portal that is missing. Installing Portal again brings it back.</source>
+        <translation>サンドボックスに必要なPortalの一部がありません。Portalを入れ直すと元に戻ります。</translation>
+    </message>
+    <message>
+        <source>Windows couldn&apos;t make the sandbox. (%1)</source>
+        <translation>Windowsがサンドボックスを作れませんでした。(%1)</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxPrepare</name>
+    <message>
+        <source>Preparing the sandbox</source>
+        <translation>サンドボックスを準備しています</translation>
     </message>
 </context>
 </TS>

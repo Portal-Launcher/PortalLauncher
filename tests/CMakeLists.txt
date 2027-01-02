@@ -608,3 +608,20 @@ ecm_add_test(Recipes_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR
 
 ecm_add_test(MoveVersion_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME MoveVersion)
+
+ecm_add_test(GameBox_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME GameBox)
+# A program that tries what a bad mod would, in the sandbox and out of it.
+find_package(Java 11 REQUIRED COMPONENTS Development)
+include(UseJava)
+set(CMAKE_JAVA_COMPILE_FLAGS --release 8 -Xlint:-options -encoding UTF-8)
+add_jar(portal_sandbox_probe testdata/GameBox/Probe.java)
+get_target_property(PORTAL_SANDBOX_PROBE portal_sandbox_probe JAR_FILE)
+add_dependencies(GameBox portal_sandbox_probe)
+if(TARGET portal-agent)
+    add_dependencies(GameBox portal-agent)
+endif()
+target_compile_definitions(GameBox PRIVATE
+    PORTAL_TEST_JAVA="${Java_JAVA_EXECUTABLE}"
+    PORTAL_TEST_PROBE="${PORTAL_SANDBOX_PROBE}"
+    PORTAL_TEST_AGENT="${PORTAL_AGENT_SHIPPED_JAR}")

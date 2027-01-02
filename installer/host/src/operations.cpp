@@ -717,11 +717,36 @@ std::expected<std::string, up::Error> install(const InstallRequest& r, const Pro
     return actionFor(r);
 }
 
+// The games of an instance with the sandbox on have a few rights and folders of their own in Windows. Only Portal knows where, so
+// it takes them back before it goes. An older one does not know the word, and has none.
+static void takeBackSandboxes(const fs::path& dir)
+{
+    wchar_t roaming[MAX_PATH]{};
+    GetEnvironmentVariableW(L"APPDATA", roaming, MAX_PATH);
+    bool any = false;
+    for (const fs::path& data : { fs::path(roaming) / L"PortalLauncher", dir, dir / L"UserData" })
+        any = any || GetFileAttributesW((data / L"portal" / L"sandbox" / L"boxes.json").c_str()) != INVALID_FILE_ATTRIBUTES;
+    if (!any)
+        return;
+    std::wstring line = L"\"" + (dir / kLauncherExe).native() + L"\" --take-back-sandboxes";
+    STARTUPINFOW si{ sizeof(si) };
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, line.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, dir.c_str(), &si, &pi)) {
+        logLine(L"the sandboxes could not be taken back");
+        return;
+    }
+    WaitForSingleObject(pi.hProcess, 120000);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    logLine(L"took back the sandboxes");
+}
+
 std::expected<void, up::Error> uninstall(const fs::path& dir, const ProgressFn& progress)
 {
     logLine(L"uninstall " + dir.native());
     if (portalRunning(dir))
         return std::unexpected(makeError(up::codes::running, "Portal Launcher is open. Close it to continue.", true));
+    takeBackSandboxes(dir);
     auto removed = removeProgram(dir, progress);
     // The registration goes even when a file stayed behind: the install is gone either way, and a second
     // uninstall clears what is left.

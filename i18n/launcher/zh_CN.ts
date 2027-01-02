@@ -22558,6 +22558,38 @@ Pack update available: %1</source>
         <source>Look again</source>
         <translation>重新查找</translation>
     </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>沙盒</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>在沙盒中游玩</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone.</source>
+        <translation>模组只能使用游戏文件夹、网络和你的麦克风。</translation>
+    </message>
+    <message>
+        <source>Stopped last time</source>
+        <translation>上次阻止的内容</translation>
+    </message>
+    <message>
+        <source>Folders it may use</source>
+        <translation>允许使用的文件夹</translation>
+    </message>
+    <message>
+        <source>For music, schematics and the like. Counts from the next start.</source>
+        <translation>用于音乐、原理图等。下次启动起生效。</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>允许模组启动程序</translation>
+    </message>
+    <message>
+        <source>They run in the sandbox too.</source>
+        <translation>它们同样在沙盒中运行。</translation>
+    </message>
 </context>
 <context>
     <name>InstanceShotTile</name>
@@ -34134,6 +34166,10 @@ Are you sure?</source>
         <source>Repair files</source>
         <translation>修复文件</translation>
     </message>
+    <message>
+        <source>Play without it once</source>
+        <translation>仅此一次不使用沙盒</translation>
+    </message>
 </context>
 <context>
     <name>Portal::Accounts</name>
@@ -42705,6 +42741,10 @@ Are you sure?</source>
     <message>
         <source>Minecraft could not be started.</source>
         <translation>无法启动 Minecraft。</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>%1 的世界</translation>
     </message>
 </context>
 <context>
@@ -55062,6 +55102,34 @@ Are you sure?</source>
     <message>
         <source>Details</source>
         <translation>详细信息</translation>
+    </message>
+    <message>
+        <source>Sandbox</source>
+        <translation>沙盒</translation>
+    </message>
+    <message>
+        <source>Play in a sandbox</source>
+        <translation>在沙盒中游玩</translation>
+    </message>
+    <message>
+        <source>Mods only get the game&apos;s folder, the internet and your microphone. Your files, browsers and other instances stay closed to them.</source>
+        <translation>模组只能使用游戏文件夹、网络和你的麦克风。你的文件、浏览器和其他实例对它们保持关闭。</translation>
+    </message>
+    <message>
+        <source>The first start of each instance takes a little longer. An instance can have its own choice.</source>
+        <translation>每个实例首次启动会稍慢一些。实例可以有自己的选择。</translation>
+    </message>
+    <message>
+        <source>The game itself still gets your Minecraft sign-in. It can&apos;t play online without it.</source>
+        <translation>游戏本身仍会获得你的 Minecraft 登录信息。没有它就无法联机游玩。</translation>
+    </message>
+    <message>
+        <source>Mods may start programs</source>
+        <translation>允许模组启动程序</translation>
+    </message>
+    <message>
+        <source>For mods that bring a program along. It runs in the sandbox too.</source>
+        <translation>适用于自带程序的模组。该程序同样在沙盒中运行。</translation>
     </message>
 </context>
 <context>
@@ -70056,6 +70124,201 @@ Please set up your account according to %1.</source>
     <message>
         <source>It may be found in the world, dropped by a creature or traded for.</source>
         <translation>它可能在世界中找到、由生物掉落或通过交易获得。</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxFolders</name>
+    <message>
+        <source>Close it again</source>
+        <translation>重新关闭</translation>
+    </message>
+    <message>
+        <source>Add folder</source>
+        <translation>添加文件夹</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceSandboxStopped</name>
+    <message>
+        <source>Allow folder</source>
+        <translation>允许该文件夹</translation>
+    </message>
+    <message>
+        <source>Show all %1</source>
+        <translation>显示全部 %1 项</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::GameSandbox</name>
+    <message>
+        <source>Something in the game</source>
+        <translation>游戏中的某个程序</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 and %Ln more</source>
+        <translation>
+            <numerusform>%1，还有 %Ln 项</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 tried to read a sign-in</source>
+        <translation>%1 试图读取登录信息</translation>
+    </message>
+    <message>
+        <source>%1 tried to read a browser&apos;s files</source>
+        <translation>%1 试图读取浏览器的文件</translation>
+    </message>
+    <message>
+        <source>%1 tried to reach what starts with Windows</source>
+        <translation>%1 试图访问 Windows 启动项</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Discord&apos;s files</source>
+        <translation>%1 试图读取 Discord 的文件</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Steam&apos;s files</source>
+        <translation>%1 试图读取 Steam 的文件</translation>
+    </message>
+    <message>
+        <source>%1 tried to read another instance</source>
+        <translation>%1 试图读取另一个实例</translation>
+    </message>
+    <message>
+        <source>%1 tried to read Portal&apos;s files</source>
+        <translation>%1 试图读取 Portal 的文件</translation>
+    </message>
+    <message>
+        <source>%1 couldn&apos;t open %2</source>
+        <translation>%1 无法打开 %2</translation>
+    </message>
+    <message>
+        <source>%1 tried to start %2</source>
+        <translation>%1 试图启动 %2</translation>
+    </message>
+    <message>
+        <source>Programs stay closed unless you allow them.</source>
+        <translation>除非你允许，否则程序无法启动。</translation>
+    </message>
+    <message>
+        <source>Something in the game wanted to talk to a program on this PC</source>
+        <translation>游戏中的某个程序想与这台电脑上的程序通信</translation>
+    </message>
+    <message>
+        <source>Port %1</source>
+        <translation>端口 %1</translation>
+    </message>
+    <message>
+        <source>This folder is not there any more.</source>
+        <translation>该文件夹已不存在。</translation>
+    </message>
+    <message>
+        <source>Choose a folder the game may use</source>
+        <translation>选择允许游戏使用的文件夹</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a folder</source>
+        <translation>%1 想打开一个文件夹</translation>
+    </message>
+    <message>
+        <source>%1 wants to open a web page</source>
+        <translation>%1 想打开一个网页</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1. If you don&apos;t know why it would, remove the mod.</source>
+        <translation>沙盒已在 %1 中阻止。如果你不清楚它为何这样做，请移除该模组。</translation>
+    </message>
+    <message>
+        <source>The sandbox stopped it in %1.</source>
+        <translation>沙盒已在 %1 中阻止。</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more things were stopped.</source>
+        <translation>
+            <numerusform>另外还阻止了 %Ln 项。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Allow folder</source>
+        <translation>允许该文件夹</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>显示</translation>
+    </message>
+    <message>
+        <source>The game may use %1</source>
+        <translation>游戏可以使用 %1</translation>
+    </message>
+    <message>
+        <source>From the next start on.</source>
+        <translation>下次启动起生效。</translation>
+    </message>
+    <message>
+        <source>The folder stays closed</source>
+        <translation>该文件夹保持关闭</translation>
+    </message>
+    <message>
+        <source>Keep mods out of your files</source>
+        <translation>让模组远离你的文件</translation>
+    </message>
+    <message>
+        <source>A mod can read everything on this PC. In the sandbox it only gets the game&apos;s folder.</source>
+        <translation>模组可以读取这台电脑上的一切。在沙盒中，它只能访问游戏文件夹。</translation>
+    </message>
+    <message>
+        <source>Take a look</source>
+        <translation>看看</translation>
+    </message>
+</context>
+<context>
+    <name>Sandbox</name>
+    <message>
+        <source>Only a folder on this PC can be allowed.</source>
+        <translation>只能允许这台电脑上的文件夹。</translation>
+    </message>
+    <message>
+        <source>This folder stays closed to games.</source>
+        <translation>该文件夹不对游戏开放。</translation>
+    </message>
+    <message>
+        <source>That is too much. Pick a folder further in.</source>
+        <translation>范围太大。请选择更里层的文件夹。</translation>
+    </message>
+    <message>
+        <source>The sandbox can&apos;t work on this drive, because its format doesn&apos;t keep files apart: %1</source>
+        <translation>沙盒无法在此驱动器上工作，因为其格式不支持隔离文件：%1</translation>
+    </message>
+    <message>
+        <source>The sandbox couldn&apos;t open this for the game: %1 (%2)</source>
+        <translation>沙盒无法为游戏打开此项：%1（%2）</translation>
+    </message>
+    <message>
+        <source>The sandbox isn&apos;t tight on this PC: games can read %1. Another program may have opened that folder to everyone.</source>
+        <translation>沙盒在这台电脑上并不严密：游戏可以读取 %1。可能有其他程序将该文件夹开放给了所有人。</translation>
+    </message>
+    <message>
+        <source>The sandbox keeps the game from something it needs: %1</source>
+        <translation>沙盒阻止了游戏所需的内容：%1</translation>
+    </message>
+    <message>
+        <source>The sandbox needs a part of Portal that is missing. Installing Portal again brings it back.</source>
+        <translation>缺少沙盒所需的 Portal 组件。重新安装 Portal 即可恢复。</translation>
+    </message>
+    <message>
+        <source>Windows couldn&apos;t make the sandbox. (%1)</source>
+        <translation>Windows 无法创建沙盒。（%1）</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxPrepare</name>
+    <message>
+        <source>Preparing the sandbox</source>
+        <translation>正在准备沙盒</translation>
     </message>
 </context>
 </TS>

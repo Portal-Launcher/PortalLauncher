@@ -170,6 +170,9 @@ Item {
         case "instance":
             go("instance", { id: instanceId })
             break
+        case "sandbox":
+            GameSandbox.playWithout(Library.byId(instanceId))
+            break
         case "stop": {
             const inst = Library.byId(instanceId)
             if (inst)
@@ -190,7 +193,7 @@ Item {
 
     // What a page can be told to do as it opens. An order is carried out once: the history keeps the
     // place without it, so Back never gives it again, and the same one given twice is carried out twice.
-    readonly property var orders: ["update", "thenPlay", "playTarget", "pick", "pickVersion", "addFavorites", "add", "invite", "crashAction", "changeGame", "onlyUpdates", "find", "place", "shots", "shot", "withPlayer"]
+    readonly property var orders: ["update", "thenPlay", "playTarget", "pick", "pickVersion", "addFavorites", "add", "invite", "crashAction", "changeGame", "onlyUpdates", "find", "place", "shots", "shot", "withPlayer", "setting"]
     function placeOf(name, args) {
         const place = Object.assign({}, args || {})
         for (const order of orders) {
@@ -1245,6 +1248,9 @@ Item {
                             // A caller can ask for a tab, as Home does when it opens the logs after a crash.
                             if (args.tab !== undefined && it.tab !== undefined)
                                 it.tab = args.tab
+                            // One setting of it, from a notice about it.
+                            if (args.setting !== undefined && it.showSetting !== undefined)
+                                it.showSetting(args.setting)
                             // The bell's row about a world that was tried on another version.
                             if (args.trial !== undefined && it.takeTrial !== undefined)
                                 it.takeTrial(args.trial, args)

@@ -548,6 +548,13 @@ Section "Uninstall"
 
   nsExec::Exec /TIMEOUT=2000 'TaskKill /IM @Launcher_APP_BINARY_NAME@.exe /F'
 
+  ; What the sandbox gave its games is taken back while there is still a program that knows how
+  ${If} ${FileExists} "$APPDATA\@Launcher_CommonName@\portal\sandbox\boxes.json"
+  ${OrIf} ${FileExists} "$INSTDIR\portal\sandbox\boxes.json"
+  ${OrIf} ${FileExists} "$INSTDIR\UserData\portal\sandbox\boxes.json"
+    nsExec::Exec /TIMEOUT=120000 '"$INSTDIR\@Launcher_APP_BINARY_NAME@.exe" --take-back-sandboxes'
+  ${EndIf}
+
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\@Launcher_CommonName@"
   DeleteRegKey HKCU SOFTWARE\@Launcher_CommonName@
   ; The portal:// and portallauncher:// link handlers written at install time

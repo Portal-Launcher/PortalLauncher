@@ -51,6 +51,9 @@ class LaunchProfile;
 class Mod;
 class ModFolderModel;
 class RuntimeLaunch;
+namespace Sandbox {
+class BoxSession;
+}
 class PackProfile;
 class ResourceFolderModel;
 class ResourcePackFolderModel;
@@ -131,6 +134,10 @@ class MinecraftInstance : public BaseInstance {
     //////  Portal Runtime //////
     /// What Portal Runtime does for the launch being prepared or running, null when it is off for this instance
     std::shared_ptr<RuntimeLaunch> runtimeLaunch() const { return m_runtimeLaunch; }
+    /** The sandbox of the game that is starting or running, null when it plays without one. */
+    std::shared_ptr<Sandbox::BoxSession> boxSession() const { return m_boxSession; }
+    /** The next launch goes without the sandbox, because the player said so. That one only. */
+    void requestOpenLaunch(bool open) { m_openLaunchRequested = open; }
     /// The next launch starts with the game held at its window until it is released
     void requestWarmLaunch() { m_warmLaunchRequested = true; }
     /// The next launch goes without the boost, whatever the settings say; for finding out whether it causes a crash
@@ -211,6 +218,8 @@ class MinecraftInstance : public BaseInstance {
     std::shared_ptr<RuntimeLaunch> m_runtimeLaunch;
     bool m_warmLaunchRequested = false;
     bool m_plainLaunchRequested = false;
+    bool m_openLaunchRequested = false;
+    std::shared_ptr<Sandbox::BoxSession> m_boxSession;
     bool m_ranPlain = false;
     bool m_fullFileCheckRequested = false;
     int m_filesReplaced = 0;

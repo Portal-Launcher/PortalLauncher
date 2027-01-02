@@ -36,6 +36,7 @@
 #include "ui/shell/SharedWorlds.h"
 #include "ui/shell/ShellApp.h"
 #include "ui/shell/ShellLibrary.h"
+#include "ui/shell/ShellSandbox.h"
 #include "ui/shell/ShellWindow.h"
 #include "ui/shell/TogetherBackend.h"
 #include "ui/widgets/FriendsPanel.h"
@@ -498,6 +499,8 @@ void ClassicPages::fixLaunch(const QString& fix, const QString& instanceId)
         showInstance(instanceId, QStringLiteral("content"));
     else if (fix == QLatin1String("files"))
         library->repairGameFiles(library->byId(instanceId));
+    else if (fix == QLatin1String("sandbox"))
+        Portal::GameSandbox::get()->playWithout(library->itemFor(instanceId));
     else if (fix == QLatin1String("stop"))
         library->stop(library->byId(instanceId));
     else if (fix == QLatin1String("instance"))

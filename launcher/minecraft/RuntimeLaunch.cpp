@@ -32,6 +32,7 @@
 #include "playflow/ProvedMods.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
+#include "sandbox/BoxSession.h"
 
 RuntimeSwitches RuntimeSwitches::read(SettingsObject* settings)
 {
@@ -220,6 +221,8 @@ void RuntimeLaunch::setAgent(const QString& jarPath, const QString& bridgeDir)
         m_agentSpec += QStringLiteral(",players=on,covers=on");
         if (m_world)
             m_agentSpec += QLatin1Char(',') + m_world->agentOptions();
+        if (m_box)
+            m_agentSpec += QLatin1Char(',') + m_box->agentOptions();
     }
     for (const QString& problem : problems) {
         qWarning().noquote() << "Portal Runtime:" << problem;
@@ -259,8 +262,10 @@ AgentWorld* RuntimeLaunch::startWorld()
     auto* world = new AgentWorld(this);
     // the key goes next to the agent's other files, in the launcher's own folder
     QString error;
-    if (world->listen(dataDir(QStringLiteral("agent")), &error)) {
+    if (world->listen(m_box ? m_box->box().talk() : dataDir(QStringLiteral("agent")), &error)) {
         m_world = world;
+        if (m_box)
+            world->setWay(m_box->way());
     } else {
         delete world;
         const QString said = QStringLiteral("Portal Runtime: friends cannot be let into this game's world, because %1.").arg(error);
@@ -280,6 +285,8 @@ bool RuntimeLaunch::startGate(QString* error)
         return false;
     }
     m_gateServer = server;
+    if (m_box)
+        m_box->way()->lend(server->serverPort());
     connect(m_gateServer, &QTcpServer::newConnection, this, &RuntimeLaunch::onGateConnection);
     return true;
 }
