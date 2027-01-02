@@ -507,6 +507,14 @@ Jika anda baru di sini, pilih “Tambah Microsoft” untuk memautkan akaun Micro
         <source>Installs, copies, exports and games show up here.</source>
         <translation>Pemasangan, salinan, eksport dan permainan dipaparkan di sini.</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Teruskan</translation>
+    </message>
 </context>
 <context>
     <name>AddFriendForm</name>
@@ -3353,6 +3361,18 @@ Dalam sambungan terus, anda berdua boleh melihat alamat internet masing-masing, 
     <message>
         <source>No results. Try fewer letters, or the start of a word.</source>
         <translation>Tiada hasil. Cuba kurangkan huruf, atau taip permulaan perkataan sahaja.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Bermain %1</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>Anda mengikutinya</translation>
     </message>
 </context>
 <context>
@@ -16529,6 +16549,10 @@ Teruskan juga?</translation>
         <source>More</source>
         <translation>Lagi</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
+    </message>
 </context>
 <context>
     <name>HomePage</name>
@@ -16745,6 +16769,10 @@ Teruskan juga?</translation>
     <message>
         <source>Didn&apos;t start</source>
         <translation>Tidak bermula</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Teruskan</translation>
     </message>
 </context>
 <context>
@@ -17581,6 +17609,10 @@ Apa yang anda mahu lakukan dengan %2?</translation>
         <translation>
             <numerusform>%Ln kemas kini</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
     </message>
 </context>
 <context>
@@ -19319,6 +19351,14 @@ Apa yang anda mahu lakukan dengan %2?</translation>
             <numerusform>%Ln mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Arkib</translation>
+    </message>
 </context>
 <context>
     <name>InstanceHistoryPopup</name>
@@ -19710,6 +19750,10 @@ Apa yang anda mahu lakukan dengan %2?</translation>
     <message>
         <source>Close or restart the game</source>
         <translation>Tutup atau mulakan semula permainan</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Teruskan</translation>
     </message>
 </context>
 <context>
@@ -20260,6 +20304,18 @@ Ada kemas kini pack: %1</translation>
     <message>
         <source>Delete</source>
         <translation>Padam</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Teruskan</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Arkib</translation>
     </message>
 </context>
 <context>
@@ -20835,6 +20891,10 @@ Ada kemas kini pack: %1</translation>
         <source>Hide</source>
         <translation>Sembunyikan</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -21033,6 +21093,10 @@ Ada kemas kini pack: %1</translation>
         <translation>
             <numerusform>%Ln kemas kini</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
     </message>
 </context>
 <context>
@@ -22701,6 +22765,10 @@ Ada kemas kini pack: %1</translation>
             <numerusform>%Ln kemas kini</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
+    </message>
 </context>
 <context>
     <name>InstanceVersionDialog</name>
@@ -23101,6 +23169,10 @@ Ada kemas kini pack: %1</translation>
         <translation>
             <numerusform>%Ln blok ke barat laut</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
     </message>
 </context>
 <context>
@@ -24978,6 +25050,18 @@ Mahu main demo?</translation>
         <source>%1. %2</source>
         <translation>%1. %2</translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>Teruskan</translation>
+    </message>
+    <message>
+        <source>Setting aside</source>
+        <translation>Mengetepikan</translation>
+    </message>
+    <message>
+        <source>Set aside. Press to go on where you were.</source>
+        <translation>Diketepikan. Tekan untuk menyambung dari tempat anda berada.</translation>
+    </message>
 </context>
 <context>
     <name>LaunchStrip</name>
@@ -24988,6 +25072,10 @@ Mahu main demo?</translation>
     <message>
         <source>Opens the instance</source>
         <translation>Membuka instance</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
     </message>
 </context>
 <context>
@@ -32526,6 +32614,10 @@ Teruskan?</translation>
             <numerusform>%Ln mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>Teruskan</translation>
+    </message>
 </context>
 <context>
     <name>PackInviteMenu</name>
@@ -33773,6 +33865,10 @@ Teruskan?</translation>
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1. Batalkan pelancaran</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Teruskan</translation>
     </message>
 </context>
 <context>
@@ -37951,6 +38047,42 @@ Teruskan?</translation>
     <message>
         <source>Download them</source>
         <translation>Muat turun</translation>
+    </message>
+    <message>
+        <source>Set it aside to free its memory and go on from the same spot later.</source>
+        <translation>Ketepikan untuk membebaskan memorinya dan sambung dari tempat yang sama nanti.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Ketepikan</translation>
+    </message>
+    <message>
+        <source>It works while you&apos;re in one of your own worlds. A server would disconnect you.</source>
+        <translation>Ini berfungsi semasa anda berada dalam dunia anda sendiri. Pelayan akan memutuskan sambungan anda.</translation>
+    </message>
+    <message>
+        <source>The game didn&apos;t pause, so your world wasn&apos;t saved. This happens when your world is open to others. The game is still running.</source>
+        <translation>Permainan tidak berhenti seketika, jadi dunia anda tidak disimpan. Ini berlaku apabila dunia anda dibuka kepada orang lain. Permainan masih berjalan.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and the game is still running.</source>
+        <translation>Dunia anda disimpan dan permainan masih berjalan.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and %1 of memory is free again. Press Continue to go on where you were.</source>
+        <translation>Dunia anda disimpan dan %1 memori bebas semula. Tekan Teruskan untuk menyambung dari tempat anda berada.</translation>
+    </message>
+    <message>
+        <source>The game can&apos;t be set aside now</source>
+        <translation>Permainan tidak boleh diketepikan sekarang</translation>
+    </message>
+    <message>
+        <source>The game couldn&apos;t be set aside</source>
+        <translation>Permainan tidak dapat diketepikan</translation>
+    </message>
+    <message>
+        <source>Your game is set aside</source>
+        <translation>Permainan anda telah diketepikan</translation>
     </message>
 </context>
 <context>

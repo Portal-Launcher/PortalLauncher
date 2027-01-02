@@ -26,7 +26,7 @@ Item {
     // Said under the name instead of the version, where why it is here matters more (Home).
     property string note: ""
     // What stands under the name: the note, or that it is being played, wherever the card is shown.
-    readonly property string line: note.length > 0 ? note : instance !== null && instance.running ? qsTr("Playing now") : ""
+    readonly property string line: note.length > 0 ? note : instance !== null && instance.running ? (instance.asideState === "aside" ? qsTr("Set aside") : qsTr("Playing now")) : ""
     readonly property string when: instance === null ? "" : instance.lastPlayed > 0 ? Format.ago(instance.lastPlayed) : qsTr("Not played yet")
     // The list that holds the cards has keyboard focus, so the selected card shows a ring.
     property bool focusRing: false

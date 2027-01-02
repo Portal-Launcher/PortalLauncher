@@ -507,6 +507,14 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <source>Installs, copies, exports and games show up here.</source>
         <translation>설치, 복사, 내보내기, 게임 실행이 여기에 표시돼요.</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>계속</translation>
+    </message>
 </context>
 <context>
     <name>AddFriendForm</name>
@@ -3353,6 +3361,18 @@ On a direct connection each of you can see the other&apos;s internet address, th
     <message>
         <source>No results. Try fewer letters, or the start of a word.</source>
         <translation>결과가 없어요. 더 짧게 입력하거나 단어의 앞부분을 입력해 보세요.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>%1 플레이 중</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>팔로우하는 사람이에요</translation>
     </message>
 </context>
 <context>
@@ -16529,6 +16549,10 @@ Are you sure you want to do this?</source>
         <source>More</source>
         <translation>더 보기</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
+    </message>
 </context>
 <context>
     <name>HomePage</name>
@@ -16745,6 +16769,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Didn&apos;t start</source>
         <translation>시작하지 못함</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>계속</translation>
     </message>
 </context>
 <context>
@@ -17581,6 +17609,10 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>업데이트 %Ln개</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
     </message>
 </context>
 <context>
@@ -19319,6 +19351,14 @@ What would you like to do with %2?</source>
             <numerusform>모드 %Ln개</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>보관</translation>
+    </message>
 </context>
 <context>
     <name>InstanceHistoryPopup</name>
@@ -19710,6 +19750,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Close or restart the game</source>
         <translation>게임 닫기 또는 다시 시작</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>계속</translation>
     </message>
 </context>
 <context>
@@ -20260,6 +20304,18 @@ Pack update available: %1</source>
     <message>
         <source>Delete</source>
         <translation>삭제</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>계속</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>보관</translation>
     </message>
 </context>
 <context>
@@ -20835,6 +20891,10 @@ Pack update available: %1</source>
         <source>Hide</source>
         <translation>숨기기</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -21033,6 +21093,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>업데이트 %Ln개</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
     </message>
 </context>
 <context>
@@ -22701,6 +22765,10 @@ Pack update available: %1</source>
             <numerusform>업데이트 %Ln개</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
+    </message>
 </context>
 <context>
     <name>InstanceVersionDialog</name>
@@ -23101,6 +23169,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>북서쪽으로 %Ln블록</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
     </message>
 </context>
 <context>
@@ -24978,6 +25050,18 @@ Do you want to play the demo?</source>
         <source>%1. %2</source>
         <translation>%1. %2</translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>계속</translation>
+    </message>
+    <message>
+        <source>Setting aside</source>
+        <translation>두는 중</translation>
+    </message>
+    <message>
+        <source>Set aside. Press to go on where you were.</source>
+        <translation>잠시 두었습니다. 누르면 있던 곳에서 이어집니다.</translation>
+    </message>
 </context>
 <context>
     <name>LaunchStrip</name>
@@ -24988,6 +25072,10 @@ Do you want to play the demo?</source>
     <message>
         <source>Opens the instance</source>
         <translation>인스턴스를 열어요</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
     </message>
 </context>
 <context>
@@ -32526,6 +32614,10 @@ Are you sure?</source>
             <numerusform>모드 %Ln개</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>계속</translation>
+    </message>
 </context>
 <context>
     <name>PackInviteMenu</name>
@@ -33773,6 +33865,10 @@ Are you sure?</source>
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1. 실행 중단</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>계속</translation>
     </message>
 </context>
 <context>
@@ -37951,6 +38047,42 @@ Are you sure?</source>
     <message>
         <source>Download them</source>
         <translation>내려받기</translation>
+    </message>
+    <message>
+        <source>Set it aside to free its memory and go on from the same spot later.</source>
+        <translation>잠시 두면 메모리가 비워지고 나중에 같은 곳에서 이어서 할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>잠시 두기</translation>
+    </message>
+    <message>
+        <source>It works while you&apos;re in one of your own worlds. A server would disconnect you.</source>
+        <translation>자신의 세계에 있을 때만 됩니다. 서버에서는 연결이 끊깁니다.</translation>
+    </message>
+    <message>
+        <source>The game didn&apos;t pause, so your world wasn&apos;t saved. This happens when your world is open to others. The game is still running.</source>
+        <translation>게임이 일시 정지되지 않아 세계가 저장되지 않았습니다. 세계를 다른 사람에게 열어 두었을 때 그렇습니다. 게임은 계속 실행 중입니다.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and the game is still running.</source>
+        <translation>세계는 저장되었고 게임은 계속 실행 중입니다.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and %1 of memory is free again. Press Continue to go on where you were.</source>
+        <translation>세계가 저장되었고 메모리 %1가 다시 비었습니다. 계속을 누르면 있던 곳에서 이어집니다.</translation>
+    </message>
+    <message>
+        <source>The game can&apos;t be set aside now</source>
+        <translation>지금은 게임을 잠시 둘 수 없습니다</translation>
+    </message>
+    <message>
+        <source>The game couldn&apos;t be set aside</source>
+        <translation>게임을 잠시 둘 수 없었습니다</translation>
+    </message>
+    <message>
+        <source>Your game is set aside</source>
+        <translation>게임을 잠시 두었습니다</translation>
     </message>
 </context>
 <context>

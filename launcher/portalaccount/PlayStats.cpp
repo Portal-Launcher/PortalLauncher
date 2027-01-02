@@ -1333,6 +1333,21 @@ void PlayStats::exited(const QString& instanceId, int code, bool stoppedByLaunch
     found->crashExit = crashExit;
 }
 
+void PlayStats::asideChanged(bool aside)
+{
+    auto* instance = qobject_cast<BaseInstance*>(sender());
+    const auto found = instance ? m_running.find(instance->id()) : m_running.end();
+    if (found == m_running.end() || !found->up || aside == (found->asideAt >= 0))
+        return;
+    if (aside) {
+        found->asideAt = m_clock();
+    } else {
+        found->upAt += m_clock() - found->asideAt;
+        found->asideAt = -1;
+    }
+    mark();
+}
+
 void PlayStats::gameChanged(bool up)
 {
     auto* instance = qobject_cast<BaseInstance*>(sender());
@@ -1658,7 +1673,7 @@ void PlayStats::mark()
             open = m_service->box().note(run.account, openNote()).toObject();
         // Measured as the session itself is: from when the game came up, on the clock that only goes forward.
         Session now = run.session;
-        now.end = run.start + std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
+        now.end = run.start + std::clamp<qint64>((run.asideAt >= 0 ? run.asideAt : m_clock()) - run.upAt, 0, kLongest);
         // What it ran with is not even written down on this PC without a yes.
         QJsonObject one = helps(run.account) ? now.mark() : withoutHelp(now.mark());
         // Only the account's own player has worlds to look for (see stopped).
@@ -1861,7 +1876,7 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
         return;
 
     // How long it ran is counted on a clock that only goes forward: setting the PC's clock mid-game changes nothing.
-    const qint64 played = std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
+    const qint64 played = std::clamp<qint64>((run.asideAt >= 0 ? run.asideAt : m_clock()) - run.upAt, 0, kLongest);
     // The files of the session are looked for from here on, whatever happened to the clock.
     const qint64 wall = m_wall();
     qint64 since = run.start;

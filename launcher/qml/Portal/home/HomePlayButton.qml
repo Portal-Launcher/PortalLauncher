@@ -31,7 +31,7 @@ T.Button {
     scale: down ? Theme.pressScale : 1
 
     Accessible.role: Accessible.Button
-    Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Cancel launch") : qsTr("Play")
+    Accessible.name: running ? qsTr("Stop") : launching ? qsTr("Cancel launch") : launch.aside ? qsTr("Continue") : qsTr("Play")
     Accessible.description: launch.sentence
     Accessible.onPressAction: clicked()
 
@@ -89,7 +89,7 @@ T.Button {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
-                text: control.running ? (control.hot ? qsTr("Stop") : qsTr("Playing"))
+                text: control.running ? (control.hot ? qsTr("Stop") : control.launch.word)
                     : control.launching ? qsTr("Cancel")
                     : control.failed ? (control.hot ? qsTr("Try again") : qsTr("Didn't start"))
                     : control.launch.word
@@ -129,7 +129,7 @@ T.Button {
     }
 
     Tip {
-        text: control.failed || control.launch.blocked ? control.launch.sentence : ""
+        text: control.failed || control.launch.blocked || control.launch.aside ? control.launch.sentence : ""
         shown: (control.hovered || control.visualFocus) && !control.down
         side: "top"
     }

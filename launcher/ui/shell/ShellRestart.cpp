@@ -48,7 +48,8 @@ bool pretended([[maybe_unused]] MinecraftInstance* instance)
 
 bool canClose(MinecraftInstance* instance)
 {
-    return pretended(instance) || PlayFlow::canAskToClose(pidOf(instance));
+    // One that stands still has no window to show, and gets it back before it is asked.
+    return instance->isAside() || pretended(instance) || PlayFlow::canAskToClose(pidOf(instance));
 }
 
 struct Spot {
@@ -101,6 +102,10 @@ void Library::askToStop(InstanceItem* item)
         detail = !spot.world.isEmpty() ? (spot.back ? tr("Your world is saved first. Restart to come straight back into it.") : tr("Your world is saved first."))
                  : spot.back           ? tr("Restart to come straight back to the server.")
                                        : tr("The game saves before it closes.");
+        if (canSetAside(item)) {
+            detail += QLatin1Char(' ') + tr("Set it aside to free its memory and go on from the same spot later.");
+            choices.append(choice("aside", tr("Set aside"), "secondary"));
+        }
         choices.append(choice("again", tr("Restart"), "secondary"));
         choices.append(choice("close", tr("Close the game"), "primary"));
     } else {
@@ -140,6 +145,8 @@ void Library::stopAnswered(InstanceItem* item, const QString& answer)
 {
     if (answer == QLatin1String("again")) {
         closeGame(item, true);
+    } else if (answer == QLatin1String("aside")) {
+        setAside(item);
     } else if (answer == QLatin1String("close")) {
         closeGame(item, false);
     } else if (answer == QLatin1String("stop")) {
@@ -180,6 +187,9 @@ void Library::closeGame(InstanceItem* item, bool again)
             installs = job && job->waitingFor() == QLatin1String("game");
         }
     }
+
+    if (item->asideState() == QLatin1String("aside"))
+        wakeGame(item, true);
 
     // Everything that waits for this one game hangs on it.
     auto* wait = new QObject(this);

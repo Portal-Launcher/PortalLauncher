@@ -187,7 +187,7 @@ Item {
             }
             Label {
                 visible: tile.instance !== null && tile.instance.running
-                text: qsTr("Playing now")
+                text: tile.launch.aside ? qsTr("Set aside") : qsTr("Playing now")
                 role: "meta"
                 font.weight: Font.DemiBold
                 color: Theme.text

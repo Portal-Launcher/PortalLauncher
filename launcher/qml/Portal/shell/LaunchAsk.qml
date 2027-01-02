@@ -77,7 +77,7 @@ Dialog {
 
     title: question ? question.title : ""
     subtitle: question ? question.detail : ""
-    width: Math.min(picking ? 460 : 520, roomWide - 48)
+    width: Math.min(picking ? 460 : Math.max(520, actionsRow.implicitWidth + 48), roomWide - 48)
 
     onOpened: {
         const first = picking ? peopleColumn.children[0] : actionsRow.primary
@@ -246,6 +246,7 @@ Dialog {
                         : modelData.key === "update" ? "arrow-up"
                         : modelData.key === "stop" ? "stop"
                         : modelData.key === "again" ? "rotate-ccw"
+                        : modelData.key === "aside" ? "pause"
                         : modelData.key === "java" ? "coffee"
                         : modelData.key === "mods" ? "package"
                         : ""

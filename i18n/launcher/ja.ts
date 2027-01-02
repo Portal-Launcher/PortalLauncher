@@ -507,6 +507,14 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <source>Installs, copies, exports and games show up here.</source>
         <translation>インストール、コピー、エクスポート、ゲームの状況がここに表示されます。</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>続ける</translation>
+    </message>
 </context>
 <context>
     <name>AddFriendForm</name>
@@ -3350,6 +3358,18 @@ On a direct connection each of you can see the other&apos;s internet address, th
     <message>
         <source>No results. Try fewer letters, or the start of a word.</source>
         <translation>結果がありません。文字数を減らすか、単語の最初の部分で試してください。</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>%1をプレイ中</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>フォローしています</translation>
     </message>
 </context>
 <context>
@@ -16526,6 +16546,10 @@ Are you sure you want to do this?</source>
         <source>More</source>
         <translation>その他</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
+    </message>
 </context>
 <context>
     <name>HomePage</name>
@@ -16742,6 +16766,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Didn&apos;t start</source>
         <translation>起動できませんでした</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>続ける</translation>
     </message>
 </context>
 <context>
@@ -17578,6 +17606,10 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>アップデート%Ln件</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
     </message>
 </context>
 <context>
@@ -19316,6 +19348,14 @@ What would you like to do with %2?</source>
             <numerusform>Mod %Ln個</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>アーカイブ</translation>
+    </message>
 </context>
 <context>
     <name>InstanceHistoryPopup</name>
@@ -19707,6 +19747,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Close or restart the game</source>
         <translation>ゲームを閉じる、または再起動する</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>続ける</translation>
     </message>
 </context>
 <context>
@@ -20257,6 +20301,18 @@ Pack update available: %1</source>
     <message>
         <source>Delete</source>
         <translation>削除</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>続ける</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>アーカイブ</translation>
     </message>
 </context>
 <context>
@@ -20832,6 +20888,10 @@ Pack update available: %1</source>
         <source>Hide</source>
         <translation>隠す</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -21030,6 +21090,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>アップデート%Ln件</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
     </message>
 </context>
 <context>
@@ -22698,6 +22762,10 @@ Pack update available: %1</source>
             <numerusform>アップデート%Ln件</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
+    </message>
 </context>
 <context>
     <name>InstanceVersionDialog</name>
@@ -23098,6 +23166,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>北西へ%Lnブロック</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
     </message>
 </context>
 <context>
@@ -24975,6 +25047,18 @@ Do you want to play the demo?</source>
         <source>%1. %2</source>
         <translation>%1。%2</translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>続ける</translation>
+    </message>
+    <message>
+        <source>Setting aside</source>
+        <translation>置いています</translation>
+    </message>
+    <message>
+        <source>Set aside. Press to go on where you were.</source>
+        <translation>いったん置いてあります。押すと元の場所から続けられます。</translation>
+    </message>
 </context>
 <context>
     <name>LaunchStrip</name>
@@ -24985,6 +25069,10 @@ Do you want to play the demo?</source>
     <message>
         <source>Opens the instance</source>
         <translation>起動構成を開きます</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
     </message>
 </context>
 <context>
@@ -32523,6 +32611,10 @@ Are you sure?</source>
             <numerusform>Mod %Ln個</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>続ける</translation>
+    </message>
 </context>
 <context>
     <name>PackInviteMenu</name>
@@ -33770,6 +33862,10 @@ Are you sure?</source>
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1。起動をキャンセル</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>続ける</translation>
     </message>
 </context>
 <context>
@@ -37948,6 +38044,42 @@ Are you sure?</source>
     <message>
         <source>Download them</source>
         <translation>ダウンロードする</translation>
+    </message>
+    <message>
+        <source>Set it aside to free its memory and go on from the same spot later.</source>
+        <translation>いったん置くとメモリが空き、あとで同じ場所から続けられます。</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>いったん置く</translation>
+    </message>
+    <message>
+        <source>It works while you&apos;re in one of your own worlds. A server would disconnect you.</source>
+        <translation>自分のワールドにいるときに使えます。サーバーでは接続が切れてしまいます。</translation>
+    </message>
+    <message>
+        <source>The game didn&apos;t pause, so your world wasn&apos;t saved. This happens when your world is open to others. The game is still running.</source>
+        <translation>ゲームが一時停止しなかったため、ワールドは保存されていません。ワールドを他の人に公開しているときに起こります。ゲームは動いたままです。</translation>
+    </message>
+    <message>
+        <source>Your world is saved and the game is still running.</source>
+        <translation>ワールドは保存され、ゲームは動いたままです。</translation>
+    </message>
+    <message>
+        <source>Your world is saved and %1 of memory is free again. Press Continue to go on where you were.</source>
+        <translation>ワールドを保存し、メモリが %1 空きました。「続ける」を押すと元の場所から再開します。</translation>
+    </message>
+    <message>
+        <source>The game can&apos;t be set aside now</source>
+        <translation>今はゲームを置いておけません</translation>
+    </message>
+    <message>
+        <source>The game couldn&apos;t be set aside</source>
+        <translation>ゲームを置いておけませんでした</translation>
+    </message>
+    <message>
+        <source>Your game is set aside</source>
+        <translation>ゲームをいったん置きました</translation>
     </message>
 </context>
 <context>

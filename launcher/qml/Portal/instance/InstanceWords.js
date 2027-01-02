@@ -172,7 +172,7 @@ function spoken(inst) {
         return ""
     const said = [inst.versionKnown ? qsTr("Minecraft %1, %2").arg(inst.mcVersion).arg(inst.loader) : qsTr("Version unknown")]
     if (inst.running)
-        said.push(qsTr("Playing now"))
+        said.push(inst.asideState === "aside" ? qsTr("Set aside") : qsTr("Playing now"))
     if (inst.needsAttention)
         said.push(qsTr("Needs attention"))
     if (inst.updateCount > 0)

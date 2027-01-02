@@ -507,6 +507,14 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <source>Installs, copies, exports and games show up here.</source>
         <translation>安装、复制、导出和游戏都会显示在这里。</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
+    </message>
 </context>
 <context>
     <name>AddFriendForm</name>
@@ -3350,6 +3358,18 @@ On a direct connection each of you can see the other&apos;s internet address, th
     <message>
         <source>No results. Try fewer letters, or the start of a word.</source>
         <translation>没有结果。试试少输几个字，或只输入词的开头。</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>正在玩 %1</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>你关注了对方</translation>
     </message>
 </context>
 <context>
@@ -16526,6 +16546,10 @@ Are you sure you want to do this?</source>
         <source>More</source>
         <translation>更多</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
+    </message>
 </context>
 <context>
     <name>HomePage</name>
@@ -16742,6 +16766,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Didn&apos;t start</source>
         <translation>未能启动</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
     </message>
 </context>
 <context>
@@ -17578,6 +17606,10 @@ What would you like to do with %2?</source>
         <translation>
             <numerusform>%Ln 个更新</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
     </message>
 </context>
 <context>
@@ -19316,6 +19348,14 @@ What would you like to do with %2?</source>
             <numerusform>%Ln 个 Mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>归档</translation>
+    </message>
 </context>
 <context>
     <name>InstanceHistoryPopup</name>
@@ -19707,6 +19747,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Close or restart the game</source>
         <translation>关闭或重启游戏</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
     </message>
 </context>
 <context>
@@ -20257,6 +20301,18 @@ Pack update available: %1</source>
     <message>
         <source>Delete</source>
         <translation>删除</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>归档</translation>
     </message>
 </context>
 <context>
@@ -20832,6 +20888,10 @@ Pack update available: %1</source>
         <source>Hide</source>
         <translation>隐藏</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -21030,6 +21090,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>%Ln 个更新</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
     </message>
 </context>
 <context>
@@ -22698,6 +22762,10 @@ Pack update available: %1</source>
             <numerusform>%Ln 个更新</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
+    </message>
 </context>
 <context>
     <name>InstanceVersionDialog</name>
@@ -23098,6 +23166,10 @@ Pack update available: %1</source>
         <translation>
             <numerusform>西北方 %Ln 格</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
     </message>
 </context>
 <context>
@@ -24975,6 +25047,18 @@ Do you want to play the demo?</source>
         <source>%1. %2</source>
         <translation>%1。%2</translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
+    </message>
+    <message>
+        <source>Setting aside</source>
+        <translation>正在搁置</translation>
+    </message>
+    <message>
+        <source>Set aside. Press to go on where you were.</source>
+        <translation>已搁置。按下即可从原处继续。</translation>
+    </message>
 </context>
 <context>
     <name>LaunchStrip</name>
@@ -24985,6 +25069,10 @@ Do you want to play the demo?</source>
     <message>
         <source>Opens the instance</source>
         <translation>打开实例</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
     </message>
 </context>
 <context>
@@ -32523,6 +32611,10 @@ Are you sure?</source>
             <numerusform>%Ln 个 Mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
+    </message>
 </context>
 <context>
     <name>PackInviteMenu</name>
@@ -33770,6 +33862,10 @@ Are you sure?</source>
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1。取消启动</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>继续</translation>
     </message>
 </context>
 <context>
@@ -37948,6 +38044,42 @@ Are you sure?</source>
     <message>
         <source>Download them</source>
         <translation>下载</translation>
+    </message>
+    <message>
+        <source>Set it aside to free its memory and go on from the same spot later.</source>
+        <translation>搁置后会释放内存，之后可从同一位置继续。</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>搁置</translation>
+    </message>
+    <message>
+        <source>It works while you&apos;re in one of your own worlds. A server would disconnect you.</source>
+        <translation>仅当你在自己的世界中时可用。服务器会断开你的连接。</translation>
+    </message>
+    <message>
+        <source>The game didn&apos;t pause, so your world wasn&apos;t saved. This happens when your world is open to others. The game is still running.</source>
+        <translation>游戏没有暂停，因此你的世界没有保存。当世界对他人开放时会这样。游戏仍在运行。</translation>
+    </message>
+    <message>
+        <source>Your world is saved and the game is still running.</source>
+        <translation>你的世界已保存，游戏仍在运行。</translation>
+    </message>
+    <message>
+        <source>Your world is saved and %1 of memory is free again. Press Continue to go on where you were.</source>
+        <translation>你的世界已保存，并重新释放了 %1 内存。按“继续”即可从原处接着玩。</translation>
+    </message>
+    <message>
+        <source>The game can&apos;t be set aside now</source>
+        <translation>现在无法搁置游戏</translation>
+    </message>
+    <message>
+        <source>The game couldn&apos;t be set aside</source>
+        <translation>无法搁置游戏</translation>
+    </message>
+    <message>
+        <source>Your game is set aside</source>
+        <translation>你的游戏已搁置</translation>
     </message>
 </context>
 <context>

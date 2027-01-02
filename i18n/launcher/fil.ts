@@ -507,6 +507,14 @@ Kung bago ka rito, piliin ang “Magdagdag ng Microsoft” para i-connect ang Mi
         <source>Installs, copies, exports and games show up here.</source>
         <translation>Dito makikita ang mga ini-install, kinokopya, ine-export at nilalaro.</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Magpatuloy</translation>
+    </message>
 </context>
 <context>
     <name>AddFriendForm</name>
@@ -3361,6 +3369,18 @@ Sa direktang koneksiyon, makikita ninyo ang internet address ng isa’t isa, gay
     <message>
         <source>No results. Try fewer letters, or the start of a word.</source>
         <translation>Walang resulta. Subukan ang mas kaunting letra, o ang simula ng isang salita.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Naglalaro ng %1</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>Fina-follow mo siya</translation>
     </message>
 </context>
 <context>
@@ -16617,6 +16637,10 @@ Sigurado ka bang gusto mong gawin ito?</translation>
         <source>More</source>
         <translation>Higit pa</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
+    </message>
 </context>
 <context>
     <name>HomePage</name>
@@ -16833,6 +16857,10 @@ Sigurado ka bang gusto mong gawin ito?</translation>
     <message>
         <source>Didn&apos;t start</source>
         <translation>Hindi nagsimula</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Magpatuloy</translation>
     </message>
 </context>
 <context>
@@ -17677,6 +17705,10 @@ Ano ang gusto mong gawin sa %2?</translation>
             <numerusform>%Ln update</numerusform>
             <numerusform>%Ln update</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
     </message>
 </context>
 <context>
@@ -19444,6 +19476,14 @@ Ano ang gusto mong gawin sa %2?</translation>
             <numerusform>%Ln mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Archive</translation>
+    </message>
 </context>
 <context>
     <name>InstanceHistoryPopup</name>
@@ -19836,6 +19876,10 @@ Ano ang gusto mong gawin sa %2?</translation>
     <message>
         <source>Close or restart the game</source>
         <translation>Isara o i-restart ang laro</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Magpatuloy</translation>
     </message>
 </context>
 <context>
@@ -20393,6 +20437,18 @@ May update ang pack: %1</translation>
     <message>
         <source>Delete</source>
         <translation>I-delete</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Magpatuloy</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Archive</translation>
     </message>
 </context>
 <context>
@@ -20978,6 +21034,10 @@ May update ang pack: %1</translation>
         <source>Hide</source>
         <translation>Itago</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -21181,6 +21241,10 @@ May update ang pack: %1</translation>
             <numerusform>%Ln update</numerusform>
             <numerusform>%Ln update</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
     </message>
 </context>
 <context>
@@ -22862,6 +22926,10 @@ May update ang pack: %1</translation>
             <numerusform>%Ln update</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
+    </message>
 </context>
 <context>
     <name>InstanceVersionDialog</name>
@@ -23272,6 +23340,10 @@ May update ang pack: %1</translation>
             <numerusform>%Ln block sa northwest</numerusform>
             <numerusform>%Ln block sa northwest</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
     </message>
 </context>
 <context>
@@ -25162,6 +25234,18 @@ Gusto mo bang laruin ang demo?</translation>
         <source>%1. %2</source>
         <translation>%1. %2</translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>Magpatuloy</translation>
+    </message>
+    <message>
+        <source>Setting aside</source>
+        <translation>Itinatabi</translation>
+    </message>
+    <message>
+        <source>Set aside. Press to go on where you were.</source>
+        <translation>Nakatabi. Pindutin para ituloy kung nasaan ka.</translation>
+    </message>
 </context>
 <context>
     <name>LaunchStrip</name>
@@ -25172,6 +25256,10 @@ Gusto mo bang laruin ang demo?</translation>
     <message>
         <source>Opens the instance</source>
         <translation>Bubuksan ang instance</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
     </message>
 </context>
 <context>
@@ -32766,6 +32854,10 @@ Ituloy?</translation>
             <numerusform>%Ln mod</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>Magpatuloy</translation>
+    </message>
 </context>
 <context>
     <name>PackInviteMenu</name>
@@ -34017,6 +34109,10 @@ Ituloy?</translation>
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1. Kanselahin ang pag-launch</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Magpatuloy</translation>
     </message>
 </context>
 <context>
@@ -38229,6 +38325,42 @@ Ituloy?</translation>
     <message>
         <source>Download them</source>
         <translation>I-download ang mga ito</translation>
+    </message>
+    <message>
+        <source>Set it aside to free its memory and go on from the same spot later.</source>
+        <translation>Itabi muna ito para lumuwag ang memory at makapagpatuloy ka sa parehong lugar mamaya.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Itabi muna</translation>
+    </message>
+    <message>
+        <source>It works while you&apos;re in one of your own worlds. A server would disconnect you.</source>
+        <translation>Gumagana ito habang nasa sarili mong mundo ka. Ididiskonekta ka ng server.</translation>
+    </message>
+    <message>
+        <source>The game didn&apos;t pause, so your world wasn&apos;t saved. This happens when your world is open to others. The game is still running.</source>
+        <translation>Hindi nag-pause ang laro, kaya hindi na-save ang mundo mo. Nangyayari ito kapag bukas sa iba ang mundo mo. Tumatakbo pa rin ang laro.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and the game is still running.</source>
+        <translation>Naka-save ang mundo mo at tumatakbo pa rin ang laro.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and %1 of memory is free again. Press Continue to go on where you were.</source>
+        <translation>Naka-save ang mundo mo at may %1 na memory na libre ulit. Pindutin ang Magpatuloy para ituloy kung nasaan ka.</translation>
+    </message>
+    <message>
+        <source>The game can&apos;t be set aside now</source>
+        <translation>Hindi maitabi ang laro ngayon</translation>
+    </message>
+    <message>
+        <source>The game couldn&apos;t be set aside</source>
+        <translation>Hindi naitabi ang laro</translation>
+    </message>
+    <message>
+        <source>Your game is set aside</source>
+        <translation>Nakatabi ang laro mo</translation>
     </message>
 </context>
 <context>

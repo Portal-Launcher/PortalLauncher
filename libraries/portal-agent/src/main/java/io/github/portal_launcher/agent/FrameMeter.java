@@ -44,6 +44,7 @@ import java.util.Arrays;
  * game never notices.
  */
 public final class FrameMeter implements Runnable, Timeline.Listener {
+    private static final long STOOD_NANOS = 3000000000L;
     private static final long WINDOW_NANOS = 1000L * 1000000L;
     private static final int MAX_GAPS = 1 << 20;
     // A picture this late is one somebody sees.
@@ -76,6 +77,9 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
     private boolean failed;                // guarded by writeLock
     private boolean closed;                // guarded by writeLock
     private volatile boolean stopped;
+    private volatile long beat = System.nanoTime();  // when the writer thread last woke up
+    private volatile long collectedAtBeat;           // milliseconds of garbage collection up to then
+    private volatile long stoodUntil = beat;         // when the process last went on after standing still
     private volatile Thread worldServer;   // the singleplayer world's own thread, as writeWorlds last saw it
     private java.util.List<java.lang.management.GarbageCollectorMXBean> collectors;  // guarded by writeLock, null before the first look
     private long collected;                // guarded by writeLock, milliseconds up to the last look
@@ -153,13 +157,14 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
         long now = System.nanoTime();
         synchronized (lock) {
             frames++;
-            if (seenFrame && gapCount < MAX_GAPS) {
+            boolean counts = seenFrame && !(now - last > STOOD_NANOS && (stoodUntil - last > 0 || stood(now)));
+            if (counts && gapCount < MAX_GAPS) {
                 if (gapCount == gaps.length) {
                     gaps = Arrays.copyOf(gaps, Math.min(MAX_GAPS, gaps.length * 2));
                 }
                 gaps[gapCount++] = now - last;
             }
-            if (seenFrame && now - last >= STALL_MILLIS * 1000000L) {
+            if (counts && now - last >= STALL_MILLIS * 1000000L) {
                 stallFrom = last;
                 stallGap = now - last;
             }
@@ -167,6 +172,27 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
             drawing = Thread.currentThread();
             last = now;
         }
+    }
+
+    /**
+     * Whether nothing of the process ran for a while: the launcher set the game aside, or the machine slept. That is
+     * not a picture that took long. A garbage collection stops everything too, but the player does feel that one.
+     */
+    private boolean stood(long now) {
+        long still = now - beat;
+        return still > STOOD_NANOS && collectedMillis() - collectedAtBeat < still / 2000000L;
+    }
+
+    private static long collectedMillis() {
+        long all = 0;
+        try {
+            for (java.lang.management.GarbageCollectorMXBean one : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+                all += pauses(one.getName()) ? Math.max(0, one.getCollectionTime()) : 0;
+            }
+        } catch (Throwable t) {
+            // a Java without them: then a long stop is never taken for a collection
+        }
+        return all;
     }
 
     /** Waits for a picture that is late, and notes what its thread is busy with. */
@@ -304,7 +330,13 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
             if (stopped) {
                 return;
             }
+            long now = System.nanoTime();
+            if (stood(now)) {
+                stoodUntil = now;
+            }
             flush(false);
+            collectedAtBeat = collectedMillis();
+            beat = System.nanoTime();
             next += WINDOW_NANOS;
             long late = System.nanoTime() - next;
             if (late > 0) {
@@ -430,7 +462,7 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
             }
             long all = 0;
             for (java.lang.management.GarbageCollectorMXBean one : collectors) {
-                all += Math.max(0, one.getCollectionTime());
+                all += pauses(one.getName()) ? Math.max(0, one.getCollectionTime()) : 0;
             }
             long paused = all - collected;
             collected = all;

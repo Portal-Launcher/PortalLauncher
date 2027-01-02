@@ -507,6 +507,14 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
         <source>Installs, copies, exports and games show up here.</source>
         <translation>Здесь видно, что устанавливается, копируется и экспортируется и какие игры запущены.</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
+    </message>
 </context>
 <context>
     <name>AddFriendForm</name>
@@ -3366,6 +3374,18 @@ On a direct connection each of you can see the other&apos;s internet address, th
     <message>
         <source>No results. Try fewer letters, or the start of a word.</source>
         <translation>Ничего не найдено. Введите меньше букв или начало слова.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
+    </message>
+    <message>
+        <source>Playing %1</source>
+        <translation>Играет в %1</translation>
+    </message>
+    <message>
+        <source>You follow them</source>
+        <translation>Вы подписаны</translation>
     </message>
 </context>
 <context>
@@ -16702,6 +16722,10 @@ Are you sure you want to do this?</source>
         <source>More</source>
         <translation>Ещё</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
+    </message>
 </context>
 <context>
     <name>HomePage</name>
@@ -16918,6 +16942,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>Didn&apos;t start</source>
         <translation>Не запустилось</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
     </message>
 </context>
 <context>
@@ -17770,6 +17798,10 @@ What would you like to do with %2?</source>
             <numerusform>%Ln обновления</numerusform>
             <numerusform>%Ln обновлений</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
     </message>
 </context>
 <context>
@@ -19566,6 +19598,14 @@ What would you like to do with %2?</source>
             <numerusform>%Ln модов</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Архив</translation>
+    </message>
 </context>
 <context>
     <name>InstanceHistoryPopup</name>
@@ -19959,6 +19999,10 @@ What would you like to do with %2?</source>
     <message>
         <source>Close or restart the game</source>
         <translation>Закрыть или перезапустить игру</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
     </message>
 </context>
 <context>
@@ -20523,6 +20567,18 @@ Pack update available: %1</source>
     <message>
         <source>Delete</source>
         <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
+    </message>
+    <message>
+        <source>Archive</source>
+        <translation>Архив</translation>
     </message>
 </context>
 <context>
@@ -21118,6 +21174,10 @@ Pack update available: %1</source>
         <source>Hide</source>
         <translation>Скрыть</translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
+    </message>
 </context>
 <context>
     <name>InstancePage</name>
@@ -21326,6 +21386,10 @@ Pack update available: %1</source>
             <numerusform>%Ln обновления</numerusform>
             <numerusform>%Ln обновлений</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
     </message>
 </context>
 <context>
@@ -23020,6 +23084,10 @@ Pack update available: %1</source>
             <numerusform>%Ln обновлений</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
+    </message>
 </context>
 <context>
     <name>InstanceVersionDialog</name>
@@ -23440,6 +23508,10 @@ Pack update available: %1</source>
             <numerusform>%Ln блока к северо-западу</numerusform>
             <numerusform>%Ln блоков к северо-западу</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
     </message>
 </context>
 <context>
@@ -25343,6 +25415,18 @@ Do you want to play the demo?</source>
         <source>%1. %2</source>
         <translation>%1. %2</translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
+    </message>
+    <message>
+        <source>Setting aside</source>
+        <translation>Откладывается</translation>
+    </message>
+    <message>
+        <source>Set aside. Press to go on where you were.</source>
+        <translation>Отложено. Нажмите, чтобы продолжить с того же места.</translation>
+    </message>
 </context>
 <context>
     <name>LaunchStrip</name>
@@ -25353,6 +25437,10 @@ Do you want to play the demo?</source>
     <message>
         <source>Opens the instance</source>
         <translation>Открывает экземпляр</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
     </message>
 </context>
 <context>
@@ -33003,6 +33091,10 @@ Are you sure?</source>
             <numerusform>%Ln модов</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
+    </message>
 </context>
 <context>
     <name>PackInviteMenu</name>
@@ -34258,6 +34350,10 @@ Are you sure?</source>
     <message>
         <source>%1. Cancel launch</source>
         <translation>%1. Отменить запуск</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
     </message>
 </context>
 <context>
@@ -38504,6 +38600,42 @@ Are you sure?</source>
     <message>
         <source>Download them</source>
         <translation>Скачать</translation>
+    </message>
+    <message>
+        <source>Set it aside to free its memory and go on from the same spot later.</source>
+        <translation>Отложите игру, чтобы освободить память, а потом продолжить с того же места.</translation>
+    </message>
+    <message>
+        <source>Set aside</source>
+        <translation>Отложить</translation>
+    </message>
+    <message>
+        <source>It works while you&apos;re in one of your own worlds. A server would disconnect you.</source>
+        <translation>Это работает, пока вы в одном из своих миров. Сервер бы вас отключил.</translation>
+    </message>
+    <message>
+        <source>The game didn&apos;t pause, so your world wasn&apos;t saved. This happens when your world is open to others. The game is still running.</source>
+        <translation>Игра не встала на паузу, поэтому мир не сохранён. Так бывает, когда мир открыт для других. Игра продолжает работать.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and the game is still running.</source>
+        <translation>Мир сохранён, игра продолжает работать.</translation>
+    </message>
+    <message>
+        <source>Your world is saved and %1 of memory is free again. Press Continue to go on where you were.</source>
+        <translation>Мир сохранён, снова свободно %1 памяти. Нажмите «Продолжить», чтобы играть с того же места.</translation>
+    </message>
+    <message>
+        <source>The game can&apos;t be set aside now</source>
+        <translation>Сейчас игру нельзя отложить</translation>
+    </message>
+    <message>
+        <source>The game couldn&apos;t be set aside</source>
+        <translation>Не удалось отложить игру</translation>
+    </message>
+    <message>
+        <source>Your game is set aside</source>
+        <translation>Игра отложена</translation>
     </message>
 </context>
 <context>

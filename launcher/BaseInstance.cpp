@@ -382,8 +382,16 @@ void BaseInstance::setRunning(bool running)
     }
 
     m_isRunning = running;
+    // Whoever hears of the end closes what there is; nobody has to be told that it goes on first.
+    m_isAside = false;
 
     emit runningStatusChanged(running);
+}
+
+void BaseInstance::setAside(bool aside)
+{
+    if (std::exchange(m_isAside, aside) != aside)
+        emit asideChanged(aside);
 }
 
 void BaseInstance::setMinecraftRunning(bool running)

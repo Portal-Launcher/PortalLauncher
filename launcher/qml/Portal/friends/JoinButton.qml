@@ -38,7 +38,7 @@ T.Button {
     readonly property bool launching: launch.starting
     // They went out to the title screen: this gives them the way back in.
     readonly property bool steppedOut: step === "there" && Together.visit.left === true
-    readonly property bool running: toWorld ? step === "there" && !steppedOut : launch.running
+    readonly property bool running: toWorld ? step === "there" && !steppedOut : launch.running || launch.aside
     readonly property bool failed: toWorld ? step === "failed" : launch.phase === "failed"
     readonly property bool working: toWorld ? reaching : installing || launching
     readonly property real progress: installing ? invite.progress : launching ? launch.progress : 0

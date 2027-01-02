@@ -224,7 +224,7 @@ Item {
         Label {
             visible: hero.instance !== null && hero.instance.running
             anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Playing now")
+            text: hero.launch.aside ? qsTr("Set aside") : qsTr("Playing now")
             role: "meta"
             font.weight: Font.DemiBold
             color: hero.ink

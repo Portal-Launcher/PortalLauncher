@@ -193,9 +193,10 @@ Item {
                     objectName: "invitePlay"
                     variant: card.primary ? "primary" : "secondary"
                     iconName: "play"
-                    text: card.instance && card.instance.running ? qsTr("Playing") : qsTr("Play")
+                    readonly property bool aside: card.instance !== null && card.instance.asideState === "aside"
+                    text: aside ? qsTr("Continue") : card.instance && card.instance.running ? qsTr("Playing") : qsTr("Play")
                     busy: card.instance !== null && card.instance.launching
-                    enabled: card.instance !== null && !card.instance.running
+                    enabled: card.instance !== null && (aside || !card.instance.running)
                     onClicked: Library.launch(card.instance)
                 }
                 Button {

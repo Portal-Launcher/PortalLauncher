@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QColor>
+#include <QFuture>
 #include <QHash>
 #include <QObject>
 #include <QPointer>
@@ -13,11 +14,13 @@
 #include <QVariantMap>
 
 #include <functional>
+#include <optional>
 
 #include "ShellCovers.h"
 #include "ShellListed.h"
 #include "ShellStore.h"
 #include "playflow/PlayRun.h"
+#include "playflow/SetAside.h"
 #include "tasks/Task.h"
 
 class SettingsObject;
@@ -67,6 +70,7 @@ class Library : public ItemSource {
 
    public:
     explicit Library(Store* store, QObject* parent = nullptr);
+    ~Library() override;
 
     Store* store() const { return m_store; }
 
@@ -141,6 +145,8 @@ class Library : public ItemSource {
     // target: optional { server, world, offline, accountId, offlineName }
     Q_INVOKABLE void launch(QObject* instance, const QVariantMap& target = QVariantMap());
     Q_INVOKABLE void stop(QObject* instance);
+    // Saves the world and lets the game stand still without its memory until Play is pressed again.
+    Q_INVOKABLE void setAside(QObject* instance);
     // Lets a running game save and close, waits for updates that wait for that, and starts it again with the same account,
     // in the same world or on the same server where Minecraft can be started right into it.
     Q_INVOKABLE void restart(QObject* instance);
@@ -295,6 +301,12 @@ class Library : public ItemSource {
     void askStillOpen(InstanceItem* item);
     void stopAnswered(InstanceItem* item, const QString& answer);
     void closeGame(InstanceItem* item, bool again);
+    bool canSetAside(InstanceItem* item) const;
+    void wentAside(const QString& id, const std::optional<PlayFlow::AsideGame>& game);
+    bool wakeGame(InstanceItem* item, bool show);
+    void asideEnded(InstanceItem* item);
+    void wakeAll();
+    void leaveNoneAside();
 #ifdef LAUNCHER_UI_DRIVER
     bool realLaunchAllowed(InstanceItem* item, bool offline) const;
 #endif
@@ -379,6 +391,9 @@ class Library : public ItemSource {
     // Games that were asked to close, and how each was started last, by instance id.
     QHash<QString, QObject*> m_closing;
     QHash<QString, QVariantMap> m_playedWith;
+    // Games that stand still, by instance id.
+    QHash<QString, PlayFlow::AsideGame> m_aside;
+    QList<QFuture<std::optional<PlayFlow::AsideGame>>> m_goingAside;
     QVariantMap m_playBlock;
     bool askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items, const QString& yes = QString());
     // Questions somebody waits on in place (askToTrustFiles), by id, with what to do with the answer.

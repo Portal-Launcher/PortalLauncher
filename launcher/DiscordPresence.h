@@ -105,6 +105,8 @@ class DiscordPresence : public QObject {
     };
 
     void gameChanged(bool up);
+    void asideChanged(bool aside);
+    void gameUp(BaseInstance* instance);
     void focusChanged(Qt::ApplicationState state);
     void schedule();
     void refresh();

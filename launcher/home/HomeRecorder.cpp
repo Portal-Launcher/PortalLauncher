@@ -108,6 +108,7 @@ SessionRecorder::SessionRecorder(const QString& path, QObject* parent)
 void SessionRecorder::watch(BaseInstance* instance)
 {
     connect(instance, &BaseInstance::minecraftRunningChanged, this, &SessionRecorder::gameChanged, Qt::UniqueConnection);
+    connect(instance, &BaseInstance::asideChanged, this, &SessionRecorder::asideChanged, Qt::UniqueConnection);
 }
 
 void SessionRecorder::recover(const Finder& find)
@@ -169,6 +170,25 @@ void SessionRecorder::gameChanged(bool up)
     }
     mark();
     rest();
+}
+
+// Nobody plays a game that stands still: what was played ends here, and another stretch begins once it goes on.
+void SessionRecorder::asideChanged(bool aside)
+{
+    auto* instance = qobject_cast<BaseInstance*>(sender());
+    if (!instance || !m_playing.contains(instance->id()))
+        return;
+    if (!aside) {
+        begin(instance);
+        return;
+    }
+    const auto last = m_tracker.ended(instance->id(), m_clock());
+    instance->playingSince({});
+    if (last) {
+        settle(*last, instance);
+        emit recorded();
+    }
+    mark();
 }
 
 void SessionRecorder::begin(BaseInstance* instance)

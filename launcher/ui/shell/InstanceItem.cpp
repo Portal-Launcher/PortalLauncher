@@ -315,6 +315,8 @@ InstanceItem::InstanceItem(MinecraftInstance* instance, Library* library)
             coverMoved();
         }
     });
+    if (instance->isAside())
+        m_asideState = QStringLiteral("aside");
     connect(instance, &BaseInstance::runningStatusChanged, this, [this](bool running) {
         if (running) {
             setActivity(true, m_gameUp);

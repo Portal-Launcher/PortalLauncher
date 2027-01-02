@@ -86,6 +86,7 @@
 #include "lifetime/LifeKeeper.h"
 #include "portalaccount/Keeper.h"
 #include "portalaccount/Service.h"
+#include "playflow/SetAside.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Worlds.h"
 #include "portalsocial/PackState.h"
@@ -1919,6 +1920,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
     // Before any game can start, and with or without a window: it counts the time played.
     Portal::Home::SessionRecorder::ensure();
+    // Games that stood still when Portal went down without a goodbye: only it knows how to get them back.
+    if (const int woken = PlayFlow::wakeLeftBehind(QDir(dataRoot()).filePath(QStringLiteral("portal-aside.json"))); woken > 0)
+        qInfo() << "Woke" << woken << "games that were set aside when Portal last ended.";
     // Beside it: where each of those evenings was, and with whom.
     Portal::Evenings::EveningKeeper::get()->begin();
     StartupGuard::stage("opening its window");
@@ -2667,11 +2671,19 @@ LaunchController* Application::startController(MinecraftInstance* instance,
         if (const auto shared = ModrinthShared::Attachment::load(instance->instanceRoot()))
             seen.mark = PortalSocial::sharedMark(shared->id, PortalAccount::Service::get()->id());
         PortalAccount::Service::get()->startedPlaying(instance->id(), seen);
+        // The controller lasts as long as the game.
+        connect(instance, &BaseInstance::asideChanged, controller, [id = instance->id(), seen](bool aside) {
+            if (aside)
+                PortalAccount::Service::get()->stoppedPlaying(id);
+            else
+                PortalAccount::Service::get()->startedPlaying(id, seen);
+        });
         connect(PortalAccount::PlayStats::get(), &PortalAccount::PlayStats::onServer, PortalAccount::Service::get(), &PortalAccount::Service::onServer,
                 Qt::UniqueConnection);
         PortalAccount::PlayStats::get()->started(instance->id(), PortalAccount::gameOf(instance), instance->gameRoot());
         // The session counts from when the game itself is up, not from the downloads before it.
         connect(instance, &BaseInstance::minecraftRunningChanged, PortalAccount::PlayStats::get(), &PortalAccount::PlayStats::gameChanged, Qt::UniqueConnection);
+        connect(instance, &BaseInstance::asideChanged, PortalAccount::PlayStats::get(), &PortalAccount::PlayStats::asideChanged, Qt::UniqueConnection);
     }
     // Discord hears of it once the game itself is up.
     DiscordPresence::get()->watch(instance);
