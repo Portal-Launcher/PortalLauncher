@@ -966,7 +966,7 @@ void InstanceMove::lookAgain()
     QStringList files;
     for (const Note::Waiting& one : std::as_const(m_note.waiting))
         files.append(one.file);
-    const auto trouble = [this](const QString& problem) {
+    const auto trouble = [](const QString& problem) {
         say(QStringLiteral("warning"), tr("Portal could not look"),
             problem == QLatin1String("offline") ? tr("There is no connection to the mod sites.") : problem == QLatin1String("rateLimited") ? tr("The mod sites ask to be left alone for a while. Try again in a few minutes.") : tr("The mod sites do not answer right now."));
     };
