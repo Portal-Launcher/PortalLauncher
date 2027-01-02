@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "UiDriver.h"
 
+#include "UiHeap.h"
+#include "ShellSleep.h"
+
 #include "Application.h"
 #include "InstanceList.h"
 #include "minecraft/MinecraftInstance.h"
@@ -824,6 +827,21 @@ QJsonObject UiDriver::stats(const QJsonObject& step) const
         out["privateMB"] = std::round(static_cast<double>(memory.PrivateUsage) / 104857.6) / 10;
         out["peakWorkingMB"] = std::round(static_cast<double>(memory.PeakWorkingSetSize) / 104857.6) / 10;
     }
+    // What the heaps hold, and what they keep of what was let go of.
+    HANDLE heaps[256];
+    const DWORD heapCount = std::min<DWORD>(GetProcessHeaps(256, heaps), 256);
+    double used = 0;
+    double kept = 0;
+    for (DWORD i = 0; i < heapCount; i++) {
+        HEAP_SUMMARY summary{};
+        summary.cb = sizeof(summary);
+        if (HeapSummary(heaps[i], 0, &summary)) {
+            used += static_cast<double>(summary.cbAllocated);
+            kept += static_cast<double>(summary.cbCommitted - summary.cbAllocated);
+        }
+    }
+    out["heapUsedMB"] = std::round(used / 104857.6) / 10;
+    out["heapKeptMB"] = std::round(kept / 104857.6) / 10;
     // Kernel handles, and the window manager and drawing objects that ran out once.
     DWORD handles = 0;
     if (GetProcessHandleCount(GetCurrentProcess(), &handles))
@@ -1150,6 +1168,13 @@ void UiDriver::next()
             attach(window);
             show();
         });
+    } else if (what == "busy") {
+        note(step, { { "written", UiHeap::writeBusy(QDir(m_out).filePath(step["name"].toString("busy") + QStringLiteral(".txt")), step["from"].toInt(),
+                                                    step["to"].toInt(60000)) } });
+        proceed();
+    } else if (what == "heap") {
+        note(step, { { "written", UiHeap::write(QDir(m_out).filePath(step["name"].toString("heap") + QStringLiteral(".txt"))) } });
+        proceed();
     } else if (what == "wait") {
         QTimer::singleShot(step["ms"].toInt(200), m_window, [this] { next(); });
     } else if (what == "stats") {
@@ -1265,6 +1290,10 @@ void UiDriver::next()
         }
         note(step, { { "instance", instance ? instance->id() : QString() }, { "on", on } });
         proceed();
+    } else if (what == "sleep") {
+        if (Sleeper* sleeper = Window::active() ? Window::active()->sleeper() : nullptr)
+            sleeper->look(true);
+        proceed();
     } else if (what == "window") {
         // As a person leaves it: minimized from the taskbar, put back, or out of focus behind
         // another window (`state` inactive, which is what being covered changes for the window).
@@ -1275,13 +1304,31 @@ void UiDriver::next()
             QWindowSystemInterface::handleFocusWindowChanged(nullptr, Qt::ActiveWindowFocusReason);
             QWindowSystemInterface::handleWindowStateChanged(m_window, Qt::WindowMinimized);
             QWindowSystemInterface::handleExposeEvent(m_window, QRegion());
+#ifdef Q_OS_WIN
+            // Out of sight for Windows as well, or the next paint it asks for says the window can be seen.
+            ShowWindow(reinterpret_cast<HWND>(m_window->winId()), SW_HIDE);
+            m_reallyHidden = true;
+#endif
         } else if (state == QLatin1String("hidden")) {
             m_window->hide();
+        } else if (state == QLatin1String("covered")) {
+            // Another window in front that hides all of it, as a game does. It lies where this one is parked.
+            QWindowSystemInterface::handleFocusWindowChanged(nullptr, Qt::ActiveWindowFocusReason);
+            m_over = std::make_unique<QWindow>();
+            m_over->setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
+            m_over->setGeometry(m_window->geometry().marginsAdded(QMargins(20, 20, 20, 20)));
+            m_over->show();
+            m_over->raise();
         } else if (state == QLatin1String("inactive")) {
             QWindowSystemInterface::handleFocusWindowChanged(nullptr, Qt::ActiveWindowFocusReason);
         } else {
+            m_over.reset();
             if (!m_window->isVisible())
                 m_window->show();
+#ifdef Q_OS_WIN
+            if (std::exchange(m_reallyHidden, false))
+                ShowWindow(reinterpret_cast<HWND>(m_window->winId()), SW_SHOWNA);
+#endif
             QWindowSystemInterface::handleWindowStateChanged(m_window, Qt::WindowNoState);
             QWindowSystemInterface::handleExposeEvent(m_window, QRegion(QRect(QPoint(), m_window->size())));
             QWindowSystemInterface::handleFocusWindowChanged(m_window, Qt::ActiveWindowFocusReason);

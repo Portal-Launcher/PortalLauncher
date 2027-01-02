@@ -210,6 +210,32 @@ Item {
             Qt.callLater(() => page.landOn(userId, false))
     }
 
+    // Where the page is, for when it is put away while nobody can see the window.
+    function keep() {
+        if (profileId.length > 0 || inviteLink.typed.length > 0)
+            return null
+        return { search: search.text, picked: pickedId, byHand: byHand, recentShown: recentShown, foundPack: foundPack, listAt: listBack.place(), sideAt: sideBack.place() }
+    }
+    function takeBack(kept) {
+        search.text = kept.search
+        recentShown = kept.recentShown
+        foundPack = kept.foundPack
+        if (kept.picked.length > 0 && Friends.byId(kept.picked)) {
+            byHand = kept.byHand
+            pickedId = kept.picked
+        }
+        listBack.go(kept.listAt)
+        sideBack.go(kept.sideAt)
+    }
+    ScrollBack {
+        id: listBack
+        view: list
+    }
+    ScrollBack {
+        id: sideBack
+        view: side
+    }
+
     function looked() {
         ShareFlow.friendsVisible = visible
         Friends.pageShown = visible

@@ -11,17 +11,16 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <malloc.h>
 #include <windows.h>
 #endif
 
 namespace Portal {
 
-// The launcher has been behind a running game for a while. What the window no longer
-// uses is handed back to the system here, and the rest of what the process holds is left
-// for the system to page out as the game needs the room: it comes back on its own the
-// next time something touches it.
-void App::rest()
+// The launcher has been out of sight for a while. What the window no longer uses is handed
+// back to the system here. Beside a running game (`page`) the rest of what the process holds
+// is left for the system to page out as the game needs the room: it comes back on its own
+// the next time something touches it.
+void App::rest(bool page)
 {
     if (m_window) {
         if (QQmlEngine* engine = qmlEngine(m_window)) {
@@ -35,10 +34,16 @@ void App::rest()
     }
     SkinKit::releaseStills();
     QPixmapCache::clear();
+#ifndef Q_OS_WIN
+    Q_UNUSED(page)
+#endif
 #ifdef Q_OS_WIN
-    _heapmin();
-    HeapCompact(GetProcessHeap(), 0);
-    SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
+    // Every heap gives back the blocks nothing is in.
+    HEAP_OPTIMIZE_RESOURCES_INFORMATION all{};
+    all.Version = HEAP_OPTIMIZE_RESOURCES_CURRENT_VERSION;
+    HeapSetInformation(nullptr, HeapOptimizeResources, &all, sizeof(all));
+    if (page)
+        SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
 #endif
 }
 

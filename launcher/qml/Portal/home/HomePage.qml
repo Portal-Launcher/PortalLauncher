@@ -453,6 +453,18 @@ FocusScope {
             shelf.pageBy(direction)
     }
 
+    // Where the page is, for when it is put away while nobody can see the window.
+    function keep() {
+        return { at: back.place() }
+    }
+    function takeBack(kept) {
+        back.go(kept.at)
+    }
+    ScrollBack {
+        id: back
+        view: flick
+    }
+
     function scrollBy(distance) {
         glide.to = Math.max(0, Math.min(Math.max(0, flick.contentHeight - flick.height), flick.contentY + distance))
         glide.restart()

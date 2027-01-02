@@ -91,7 +91,8 @@ class FriendsPanel : public QDockWidget {
     bool fromPortal() const;
 
     QPointer<Portal::Window> m_backend;
-    Portal::Friends* m_friends;
+    // Gone before the panel when Portal quits.
+    QPointer<Portal::Friends> m_friends;
     Portal::Together* m_together;
     Portal::ChatBackend* m_chat;
     Portal::Sharing* m_sharing;

@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 #include "Application.h"
 #include "BuildConfig.h"
@@ -28,6 +29,8 @@ constexpr std::array AGAIN_S{ 5, 10, 20, 30, 60 };
 constexpr int DOUBT_MS = 15 * 1000;
 // What was found out this long ago still holds.
 constexpr int FRESH_MS = 8 * 1000;
+// A moment after the window is up.
+constexpr int LISTEN_MS = 400;
 // Who a game is signed in with.
 const QString MINECRAFT = QStringLiteral("https://api.minecraftservices.com/");
 
@@ -88,22 +91,26 @@ Online::Online(QObject* parent) : QObject(parent)
             if (idle && !m_sense.unplugged() && (m_sense.silent() || !m_sense.missed.isEmpty()))
                 wonder();
         });
-    listenToSystem();
+    // The system takes its time to say the first word, longer than the window takes to be drawn. Nothing is known until
+    // then, which counts as connected.
+    QTimer::singleShot(LISTEN_MS, this, &Online::listen);
     auto* app = APPLICATION_DYN;
     if (QNetworkAccessManager* network = app ? app->network() : nullptr)
         connect(network, &QNetworkAccessManager::finished, this, &Online::answered);
     weigh();
 }
 
-void Online::listenToSystem()
+void Online::listen()
 {
+    if (std::exchange(m_listening, true))
+        return;
     // One that also knows about sign-in pages, where the system has it.
     if (!QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability | QNetworkInformation::Feature::CaptivePortal)
         && !QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability))
         return;
     QNetworkInformation* system = QNetworkInformation::instance();
     if (system->supports(QNetworkInformation::Feature::CaptivePortal)) {
-        m_sense.signInPage = system->isBehindCaptivePortal();
+        m_sense.signInPage = !m_pretend && system->isBehindCaptivePortal();
         connect(system, &QNetworkInformation::isBehindCaptivePortalChanged, this, [this](bool behind) {
             m_sense.signInPage = behind && !m_pretend;
             weigh();
@@ -111,7 +118,8 @@ void Online::listenToSystem()
                 wonder();
         });
     }
-    m_sense.system = heardFrom(system->reachability());
+    if (!m_pretend)
+        m_sense.system = heardFrom(system->reachability());
     connect(system, &QNetworkInformation::reachabilityChanged, this, [this](QNetworkInformation::Reachability reachability) {
         if (m_pretend)
             return;
@@ -121,6 +129,7 @@ void Online::listenToSystem()
         m_sense.deaf = false;
         weigh();
     });
+    weigh();
 }
 
 void Online::answered(QNetworkReply* reply)

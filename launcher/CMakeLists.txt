@@ -1554,6 +1554,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/Stake.h
     ui/shell/ShellSetup.cpp
     ui/shell/ShellSetup.h
+    ui/shell/ShellSleep.cpp
+    ui/shell/ShellSleep.h
     ui/shell/ShellStore.cpp
     ui/shell/ShellStore.h
     ui/shell/ShellWindow.cpp
@@ -1925,6 +1927,8 @@ if (Launcher_UI_DRIVER)
         ${LAUNCHER_SOURCES}
         ui/shell/UiDriver.cpp
         ui/shell/UiDriver.h
+        ui/shell/UiHeap.cpp
+        ui/shell/UiHeap.h
     )
 endif()
 
@@ -2465,6 +2469,70 @@ string(APPEND PORTAL_QRC "        <file alias=\"qmldir\">${PORTAL_QML_GENERATED_
 portal_write_if_changed("${PORTAL_QML_GENERATED_DIR}/qmldir" "${PORTAL_QMLDIR}")
 portal_write_if_changed("${PORTAL_QML_GENERATED_DIR}/portal_qml.qrc" "${PORTAL_QRC}")
 
+# The pages are read into Qt's own form here, once, and go into the program like that. Left to the launcher it reads them
+# as text at the first start of every new build, and keeps the result in a folder that has to be read, checked and looked
+# after from then on. The text stays in the program beside it, for a Qt that is not the one it was built with. The
+# results go in by the dozen, or the compiler would start five hundred times.
+set(PORTAL_QML_READ_SOURCES "")
+if(TARGET Qt${QT_VERSION_MAJOR}::qmlcachegen)
+    set(portal_read_dir "${PORTAL_QML_GENERATED_DIR}/read")
+    set(portal_read_paths "")
+    set(portal_batch "")
+    set(portal_batch_files "")
+    set(portal_batch_count 0)
+    set(portal_batch_number 0)
+    macro(portal_close_batch)
+        if(portal_batch_count GREATER 0)
+            set(portal_batch_source "${PORTAL_QML_GENERATED_DIR}/read_${portal_batch_number}.cpp")
+            portal_write_if_changed("${portal_batch_source}" "${portal_batch}")
+            set_source_files_properties("${portal_batch_source}" PROPERTIES OBJECT_DEPENDS "${portal_batch_files}" SKIP_PRECOMPILE_HEADERS ON)
+            list(APPEND PORTAL_QML_READ_SOURCES "${portal_batch_source}")
+            math(EXPR portal_batch_number "${portal_batch_number} + 1")
+            set(portal_batch "")
+            set(portal_batch_files "")
+            set(portal_batch_count 0)
+        endif()
+    endmacro()
+    foreach(portal_file IN LISTS PORTAL_QML_FILES)
+        if(NOT portal_file MATCHES "\\.(qml|js)$")
+            continue()
+        endif()
+        string(REPLACE "/" "_" portal_read "${portal_file}")
+        set(portal_read "${portal_read_dir}/${portal_read}.cpp")
+        add_custom_command(
+            OUTPUT "${portal_read}"
+            COMMAND Qt${QT_VERSION_MAJOR}::qmlcachegen --bare --only-bytecode --resource-path "/portal/qml/Portal/${portal_file}"
+                    --resource "${PORTAL_QML_GENERATED_DIR}/portal_qml.qrc" -o "${portal_read}" "${PORTAL_QML_SOURCE_DIR}/${portal_file}"
+            DEPENDS "${PORTAL_QML_SOURCE_DIR}/${portal_file}"
+            COMMENT "Reading ${portal_file}"
+            VERBATIM
+        )
+        list(APPEND portal_read_paths "/portal/qml/Portal/${portal_file}")
+        string(APPEND portal_batch "#include \"${portal_read}\"\n")
+        list(APPEND portal_batch_files "${portal_read}")
+        math(EXPR portal_batch_count "${portal_batch_count} + 1")
+        if(portal_batch_count EQUAL 24)
+            portal_close_batch()
+        endif()
+    endforeach()
+    portal_close_batch()
+    file(MAKE_DIRECTORY "${portal_read_dir}")
+    list(JOIN portal_read_paths "\n" portal_read_list)
+    portal_write_if_changed("${PORTAL_QML_GENERATED_DIR}/read.rsp" "${portal_read_list}\n")
+    # The end of this name is what asks the tool for the list.
+    set(portal_read_index "${PORTAL_QML_GENERATED_DIR}/portal_qmlcache_loader.cpp")
+    add_custom_command(
+        OUTPUT "${portal_read_index}"
+        COMMAND Qt${QT_VERSION_MAJOR}::qmlcachegen --resource-name portal_read -o "${portal_read_index}" "@${PORTAL_QML_GENERATED_DIR}/read.rsp"
+        DEPENDS "${PORTAL_QML_GENERATED_DIR}/read.rsp"
+        COMMENT "Listing the pages"
+        VERBATIM
+    )
+    set_source_files_properties("${portal_read_index}" PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    list(APPEND PORTAL_QML_READ_SOURCES "${portal_read_index}")
+    set_property(SOURCE ui/shell/ShellWindow.cpp APPEND PROPERTY COMPILE_DEFINITIONS PORTAL_QML_READ)
+endif()
+
 qt_add_resources(LAUNCHER_RESOURCES
     resources/backgrounds/backgrounds.qrc
     resources/multimc/multimc.qrc
@@ -2563,7 +2631,7 @@ qt_add_resources(LAUNCHER_RESOURCES "${PORTAL_QM_DIR}/portal_i18n.qrc")
 ####### Targets ########
 
 # Add executable
-add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_RESOURCES})
+add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_RESOURCES} ${PORTAL_QML_READ_SOURCES})
 target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
 

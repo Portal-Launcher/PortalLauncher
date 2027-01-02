@@ -32,6 +32,7 @@ class SettingsSyncBackend;
 class Store;
 class UiDriver;
 class WardrobeBackend;
+class Sleeper;
 class WindowFrame;
 class ShutdownWait;
 
@@ -45,6 +46,7 @@ class Window : public QObject {
     Q_OBJECT
 
    public:
+    Sleeper* sleeper() const;
     explicit Window(QObject* parent = nullptr);
     ~Window() override;
 
@@ -131,6 +133,7 @@ class Window : public QObject {
     LibraryJobs* m_jobs = nullptr;
     WayIn* m_wayIn = nullptr;
     WindowFrame* m_frame = nullptr;
+    QPointer<Sleeper> m_sleeper;
     ShutdownWait* m_shutdown = nullptr;
     // The folder the interface was loaded from, when that was a disk.
     QString m_sceneDir;

@@ -57,6 +57,14 @@ Window {
         return main.lab(command)
     }
 
+    // Out of sight for a while, and back (Sleeper).
+    function putAway() {
+        main.putAway()
+    }
+    function takeOut() {
+        main.takeOut()
+    }
+
     // The saved appearance reaches Theme before the first frame and follows the settings
     // after that. A look picked somewhere else (the command palette) is written back,
     // so it is still there after a restart.

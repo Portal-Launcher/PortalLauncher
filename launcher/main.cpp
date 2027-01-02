@@ -57,8 +57,15 @@
 #include "sandbox/BoxStart.h"
 #endif
 
+#ifdef LAUNCHER_UI_DRIVER
+#include "ui/shell/UiHeap.h"
+#endif
+
 int main(int argc, char* argv[])
 {
+#ifdef LAUNCHER_UI_DRIVER
+    Portal::UiHeap::begin();
+#endif
     // Before anything else, so a crash while Portal starts leaves a report too.
     CrashGuard::install();
     // Started by a Portal that is closing: nothing below looks for another one before that one is gone.
