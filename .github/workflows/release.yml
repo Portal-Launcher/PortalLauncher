@@ -104,8 +104,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LINUX: ${{ needs.build_release.outputs.linux-files }}
           WINDOWS: ${{ needs.build_release.outputs.windows-files }}
-          MACOS: ${{ needs.build_release.outputs.macos-files }}
-          # To send a release out without one on purpose, set this repository variable: "linux", "macos" or both
+          # To send a release out without Linux on purpose, set this repository variable to "linux"
           WITHOUT: ${{ vars.PORTAL_RELEASE_WITHOUT || '' }}
         run: |
           take() { python3 PortalLauncher-source/.github/scripts/release-files.py "$@"; }
@@ -113,8 +112,7 @@ jobs:
           take "$WINDOWS" zip=taken/zip setup=taken/setup symbols=taken/symbols
           case " $WITHOUT " in *" linux "*) echo "::notice::This release goes out without Linux" ;;
             *) take "$LINUX" appimage=taken/appimage zsync=taken/zsync ;; esac
-          case " $WITHOUT " in *" macos "*) echo "::notice::This release goes out without macOS" ;;
-            *) take "$MACOS" dmg=taken/dmg ;; esac
+          # Nothing waits for a Mac: add-to-release.yml builds that download beside this run and adds it to the release
       - name: Grab and store version
         run: |
           tag_name=$(echo ${{ github.ref }} | grep -oE "[^/]+$")
@@ -133,9 +131,6 @@ jobs:
             mv taken/appimage/PortalLauncher-Linux-x86_64.AppImage PortalLauncher-Linux-x86_64.AppImage
             # without it, installed AppImages could not update to this release
             mv taken/zsync/PortalLauncher-Linux-x86_64.AppImage.zsync PortalLauncher-Linux-x86_64.AppImage.zsync
-          fi
-          if [ -d taken/dmg ]; then
-            mv taken/dmg/PortalLauncher.dmg PortalLauncher-macOS-${{ env.VERSION }}.dmg
           fi
 
           # Naming rules the in-app updater depends on (validReleaseArtifacts in
@@ -198,7 +193,7 @@ jobs:
         run: |
           # Windows is the one platform a release cannot go without
           downloads=("PortalLauncher-Setup-$VERSION.exe" "PortalLauncher-Windows-MSVC-$VERSION.zip")
-          for f in "PortalLauncher-macOS-$VERSION.dmg" PortalLauncher-Linux-x86_64.AppImage; do
+          for f in PortalLauncher-Linux-x86_64.AppImage; do
             if [ -e "$f" ]; then downloads+=("$f"); fi
           done
           # portal-files.json is listed beside the downloads, so the release body carries its sha256 too
@@ -230,7 +225,6 @@ jobs:
             PortalLauncher-*.zip
             PortalLauncher-*.exe
             PortalLauncher-*.AppImage
-            PortalLauncher-*.dmg
             portal-files.json
             portal-files.json.sig
             portal-parts.json

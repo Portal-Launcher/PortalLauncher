@@ -26,6 +26,10 @@ on:
         description: Build the files for this existing release, named and versioned as its own (add-to-release.yml)
         type: string
         default: ''
+      only-mac:
+        description: The Mac download and nothing else, which a release gets from a run of its own (add-to-release.yml)
+        type: boolean
+        default: false
     # The files each platform's own job made, for release-files.py: ids and SHA-256s, as JSON
     outputs:
       linux-files:
@@ -56,6 +60,10 @@ on:
         description: Build the Mac download too. Releases do that by themselves, and GitHub seldom has a Mac free
         type: boolean
         default: false
+      only-mac:
+        description: The Mac download and nothing else
+        type: boolean
+        default: false
       without-tests:
         description: Only build. For a quick build to try out; what is released is tested
         type: boolean
@@ -68,7 +76,7 @@ jobs:
   # A lab build is one Windows zip to try out, so it runs the Windows job and nothing else.
   linux:
     name: Build (Linux)
-    if: ${{ !inputs.ui-driver }}
+    if: ${{ !inputs.ui-driver && !inputs.only-mac }}
     uses: $/.github/workflows/build-one.yml
     permissions:
       contents: read
@@ -89,6 +97,7 @@ jobs:
   # keep releases to a handful of downloads and CI runs short.
   windows:
     name: Build (Windows-MSVC)
+    if: ${{ !inputs.only-mac }}
     uses: $/.github/workflows/build-one.yml
     permissions:
       contents: read
@@ -109,13 +118,12 @@ jobs:
       ui-driver: ${{ inputs.ui-driver || false }}
     secrets: inherit
 
-  # Only what a release publishes, or who asks with with-mac, waits for one of GitHub's Macs: the owner's choice, since
-  # there is seldom one free. For the same reason no tests run on a Mac: players say what is wrong there.
-  # A release sent out without macOS on purpose (PORTAL_RELEASE_WITHOUT, see release.yml) does not ask for one
-  # either: a Mac that never comes would stop it. add-to-release.yml adds the download afterwards.
+  # Only who asks for it waits for one of GitHub's Macs: the owner's choice, since there is seldom one free and it takes
+  # the longest. A release does not wait for it either. add-to-release.yml starts with every release tag, in a run of
+  # its own, and adds the download when it is there. No tests run on a Mac: players say what is wrong there.
   macos:
     name: Build (macOS)
-    if: ${{ !inputs.ui-driver && ((github.ref_type == 'tag' && !contains(vars.PORTAL_RELEASE_WITHOUT, 'macos')) || inputs.for-release != '' || inputs.with-mac) }}
+    if: ${{ !inputs.ui-driver && (inputs.for-release != '' || inputs.with-mac || inputs.only-mac) }}
     uses: $/.github/workflows/build-one.yml
     permissions:
       contents: read
@@ -136,7 +144,7 @@ jobs:
   # What a release is put together with: .github/scripts, against a small server on the runner
   scripts:
     name: Test (release scripts)
-    if: ${{ !inputs.ui-driver && !inputs.without-tests }}
+    if: ${{ !inputs.ui-driver && !inputs.only-mac && !inputs.without-tests }}
     permissions:
       contents: read
     runs-on: ubuntu-slim
@@ -152,7 +160,7 @@ jobs:
     name: Test (taking the files)
     needs: [linux, windows, macos]
     # A run without a Mac has two platforms to take from. One that failed leaves nothing to take.
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.ref_type != 'tag' && !inputs.ui-driver && !inputs.without-tests }}
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.ref_type != 'tag' && !inputs.ui-driver && !inputs.only-mac && !inputs.without-tests }}
     permissions:
       contents: read
       actions: read
@@ -177,7 +185,7 @@ jobs:
             test -f taken/dmg/PortalLauncher.dmg
           fi
 
-  # A download that is missing stops a release. GitHub gives up a job it has no Mac for, and only starting it again helps.
+  # GitHub gives up a job it has no Mac for, and only starting it again helps.
   macos_missing:
     name: Build (macOS) is missing
     needs: macos
@@ -188,12 +196,12 @@ jobs:
         env:
           RESULT: ${{ needs.macos.result }}
         run: |
-          echo "::error title=Build (macOS)::There is no macOS download ($RESULT). A release waits for it."
-          printf '### :x: Build (macOS)\n\nThere is no macOS download (%s), and a release waits for it. If the job has no steps, GitHub had no Mac for it: choose "Re-run failed jobs", as often as it takes. What the other platforms made is kept.\n' "$RESULT" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Build (macOS)::There is no macOS download ($RESULT)."
+          printf '### :x: Build (macOS)\n\nThere is no macOS download (%s). If the job has no steps, GitHub had no Mac for it: choose "Re-run failed jobs", as often as it takes. What the other platforms made is kept.\n' "$RESULT" >> "$GITHUB_STEP_SUMMARY"
 
   test:
     name: Test (${{ matrix.artifact-name }})
-    if: ${{ !inputs.ui-driver && !inputs.without-tests }}
+    if: ${{ !inputs.ui-driver && !inputs.only-mac && !inputs.without-tests }}
     permissions:
       contents: read
       packages: read
