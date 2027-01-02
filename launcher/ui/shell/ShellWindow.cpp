@@ -117,6 +117,13 @@ static void initResources()
     Q_INIT_RESOURCE(portal_qml);
 }
 
+#ifdef PORTAL_QML_READ
+static void initReadPages()
+{
+    Q_INIT_RESOURCE(portal_read);
+}
+#endif
+
 namespace Portal {
 
 Window* Window::s_active = nullptr;
@@ -407,7 +414,7 @@ void Window::makeEngine()
         m_sceneDir = QDir(devDir).absolutePath();
 #ifdef PORTAL_QML_READ
     // The pages as they were read when this was built (launcher/CMakeLists.txt).
-    Q_INIT_RESOURCE(portal_read);
+    initReadPages();
 #endif
     m_engine = new QQmlApplicationEngine(this);
     m_engine->addImageProvider(QStringLiteral("icon"), new IconImageProvider);
