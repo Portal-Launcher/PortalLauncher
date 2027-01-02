@@ -33651,8 +33651,8 @@ Tem certeza?</translation>
         <translation>Criando desde %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Tenha um mod ou pack no Modrinth com mais de 10.000 downloads, conecte essa conta e clique em Verificar.</translation>
+        <source>Have a mod or a pack on Modrinth with more than 100,000 downloads, connect that account, and press Check.</source>
+        <translation>Tenha um mod ou pack no Modrinth com mais de 100.000 downloads, conecte essa conta e clique em Verificar.</translation>
     </message>
     <message>
         <source>Contributor</source>

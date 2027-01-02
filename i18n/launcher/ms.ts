@@ -33408,8 +33408,8 @@ Teruskan?</translation>
         <translation>Pencipta sejak %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Anda perlu ada mod atau pack di Modrinth dengan lebih 10,000 muat turun. Sambungkan akaun itu, kemudian tekan “Semak”.</translation>
+        <source>Have a mod or a pack on Modrinth with more than 100,000 downloads, connect that account, and press Check.</source>
+        <translation>Anda perlu ada mod atau pack di Modrinth dengan lebih 100,000 muat turun. Sambungkan akaun itu, kemudian tekan “Semak”.</translation>
     </message>
     <message>
         <source>Contributor</source>

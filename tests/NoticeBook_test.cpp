@@ -112,6 +112,36 @@ class NoticeBookTest : public QObject {
         QCOMPARE(book.count(), 1);
     }
 
+    void whatIsToldOnceIsGoneOnceItWasRead()
+    {
+        Notice n = make("looks");
+        n.once = true;
+        Book first;
+        QVERIFY(first.publish("looks", { n }, T));
+        // Not read yet: it is there at the next start too, and no newer than it is.
+        Book second;
+        QVERIFY(second.fromJson(first.toJson()));
+        QVERIFY(second.publish("looks", { n }, T + 5000));
+        QCOMPARE(second.count(), 1);
+        QCOMPARE(second.find("looks")->at, T);
+        // Read: it stays while the list is open, and is not there after that.
+        QVERIFY(second.see());
+        second.publish("looks", { n }, T + 6000);
+        QCOMPARE(second.count(), 1);
+        Book third;
+        QVERIFY(third.fromJson(second.toJson()));
+        third.publish("looks", { n }, T + 9000);
+        QCOMPARE(third.count(), 0);
+        // Nor when its source is empty for a moment.
+        second.publish("looks", {}, T + 7000);
+        second.publish("looks", { n }, T + 7001);
+        QCOMPARE(second.count(), 0);
+        // Something new about it is news.
+        n.stamp = QStringLiteral("2");
+        QVERIFY(third.publish("looks", { n }, T + 9001));
+        QCOMPARE(third.count(), 1);
+    }
+
     void nothingIsSaidDuringAGameAndOneThingAfterwards()
     {
         Book book;

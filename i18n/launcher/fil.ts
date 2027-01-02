@@ -33651,8 +33651,8 @@ Ituloy?</translation>
         <translation>Creator mula noong %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Magkaroon ng mod o pack sa Modrinth na may mahigit 10,000 download, i-connect ang account na iyon, at pindutin ang “Tingnan”.</translation>
+        <source>Have a mod or a pack on Modrinth with more than 100,000 downloads, connect that account, and press Check.</source>
+        <translation>Magkaroon ng mod o pack sa Modrinth na may mahigit 100,000 download, i-connect ang account na iyon, at pindutin ang “Tingnan”.</translation>
     </message>
     <message>
         <source>Contributor</source>

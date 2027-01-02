@@ -33651,8 +33651,8 @@ Voulez-vous continuer&#xa0;?</translation>
         <translation>Créateur depuis %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Il vous faut sur Modrinth un mod ou un pack de plus de 10&#xa0;000 téléchargements. Connectez ce compte, puis cliquez sur «&#xa0;Vérifier&#xa0;».</translation>
+        <source>Have a mod or a pack on Modrinth with more than 100,000 downloads, connect that account, and press Check.</source>
+        <translation>Il vous faut sur Modrinth un mod ou un pack de plus de 100&#xa0;000 téléchargements. Connectez ce compte, puis cliquez sur «&#xa0;Vérifier&#xa0;».</translation>
     </message>
     <message>
         <source>Contributor</source>

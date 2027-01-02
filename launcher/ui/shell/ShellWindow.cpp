@@ -14,6 +14,8 @@
 #include <QQuickWindow>
 #include <QScreen>
 #include <QSessionManager>
+#include <QStandardPaths>
+#include <QThreadPool>
 #include <QTimer>
 #include <QUrl>
 
@@ -334,6 +336,43 @@ void Window::makeBackend()
     qDebug() << "<> Shell: backend made.";
 }
 
+// Qt keeps compiled pages in one folder for everything called Portal Launcher, named after the page alone, and maps
+// them into memory. Another build that runs beside this one (an update, a second copy, a build being tested) writes
+// its own over them. What Windows had dropped of a mapped page because memory was short then comes back as zeros, and
+// the next press that runs something in it crashes inside Qt6Qml. So every build has a folder of its own.
+static void useOwnPageCache()
+{
+    const QString caches = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    if (caches.isEmpty())
+        return;
+    const QString root = caches + QStringLiteral("/pages");
+    // Somebody may have set it. What is there from the Portal that started this one, before an update, is not for us.
+    const QString set = QDir::fromNativeSeparators(qEnvironmentVariable("QML_DISK_CACHE_PATH"));
+    if (!set.isEmpty() && !set.startsWith(root + QLatin1Char('/')))
+        return;
+    const QFileInfo program(QCoreApplication::applicationFilePath());
+    const QString name = QStringLiteral("%1-%2").arg(program.lastModified().toMSecsSinceEpoch(), 0, 36).arg(program.size(), 0, 36);
+    const QString own = root + QLatin1Char('/') + name;
+    const bool first = !QFileInfo::exists(own);
+    if (!QDir().mkpath(own))
+        return;
+    qputenv("QML_DISK_CACHE_PATH", QDir::toNativeSeparators(own).toLocal8Bit());
+    if (!first)
+        return;
+    // The folders of builds that are gone, and the one all of them shared. Windows keeps what is still mapped.
+    QThreadPool::globalInstance()->start([caches, root, name] {
+        const QDateTime old = QDateTime::currentDateTime().addDays(-14);
+        const QFileInfoList folders = QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QFileInfo& folder : folders) {
+            if (folder.fileName() != name && folder.lastModified() < old)
+                QDir(folder.filePath()).removeRecursively();
+        }
+        const QFileInfo shared(caches + QStringLiteral("/qmlcache"));
+        if (shared.exists() && shared.lastModified() < old)
+            QDir(shared.filePath()).removeRecursively();
+    });
+}
+
 void Window::makeEngine()
 {
     // Qt's script engine collects garbage in slices by default. Now and then a page that was
@@ -356,6 +395,8 @@ void Window::makeEngine()
     // and no page opens until a restart. Has to be said before the engine exists.
     if (fromDisk && !qEnvironmentVariableIsSet("QML_DISK_CACHE"))
         qputenv("QML_DISK_CACHE", "aot");
+    if (!fromDisk)
+        useOwnPageCache();
     m_devDir = fromDisk ? devDir : QString();
     if (fromDisk)
         m_sceneDir = QDir(devDir).absolutePath();
