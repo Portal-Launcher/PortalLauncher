@@ -37,7 +37,7 @@ bool PackPiecesTask::abort()
     return m_step ? m_step->abort() : false;
 }
 
-void PackPiecesTask::run(Task* task, std::function<void()> then)
+void PackPiecesTask::runThen(Task* task, std::function<void()> then)
 {
     m_step.reset(task);
     connect(task, &Task::succeeded, this, std::move(then));
@@ -74,7 +74,7 @@ void PackPiecesTask::ask(const QList<PackPieces::Span>& spans, bool shown, std::
         connect(job, &Task::progress, this, &PackPiecesTask::setProgress);
         connect(job, &Task::stepProgress, this, &PackPiecesTask::propagateStepProgress);
     }
-    run(job, std::move(then));
+    runThen(job, std::move(then));
 }
 
 void PackPiecesTask::executeTask()
@@ -116,7 +116,7 @@ void PackPiecesTask::readTail()
 void PackPiecesTask::plan(const QByteArray& list, const PackPieces::End& end)
 {
     setStatus(tr("Comparing the pack with what is here"));
-    run(new WorkerTask([plan = m_plan, list, end, folder = m_gameFolder, pick = m_pick, whole = m_file->size](WorkerTask::Job& job) -> Result<> {
+    runThen(new WorkerTask([plan = m_plan, list, end, folder = m_gameFolder, pick = m_pick, whole = m_file->size](WorkerTask::Job& job) -> Result<> {
             const auto entries = PackPieces::readList(list, end);
             if (!entries)
                 return std::unexpected(QStringLiteral("the list in the zip can't be used"));
@@ -142,7 +142,7 @@ void PackPiecesTask::fetch()
 void PackPiecesTask::put()
 {
     setStatus(tr("Putting the pack together"));
-    run(new WorkerTask([plan = m_plan, parts = m_parts, out = m_out](WorkerTask::Job& job) -> Result<> {
+    runThen(new WorkerTask([plan = m_plan, parts = m_parts, out = m_out](WorkerTask::Job& job) -> Result<> {
             return PackPieces::assemble(*plan, parts, out, [&job] { return job.stopped(); });
         }),
         [this] {

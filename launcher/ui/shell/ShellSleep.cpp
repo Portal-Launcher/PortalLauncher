@@ -295,7 +295,7 @@ void Sleeper::wake()
 {
     if (m_depth == Depth::Awake)
         return;
-    const bool dark = m_depth == Depth::Dark;
+    [[maybe_unused]] const bool dark = m_depth == Depth::Dark;
     m_depth = Depth::Awake;
     m_waking = true;
     QElapsedTimer clock;

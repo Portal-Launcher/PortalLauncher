@@ -69041,7 +69041,7 @@ Please set up your account according to %1.</source>
     </message>
     <message>
         <source>%1, %2: </source>
-        <translation>%1, %2：</translation>
+        <translation>%1, %2： </translation>
     </message>
     <message>
         <source>Closer</source>

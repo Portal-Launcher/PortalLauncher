@@ -22,15 +22,6 @@
 
 namespace Sandbox {
 
-namespace {
-
-QString folderOf(const QString& data)
-{
-    return QDir(data).absoluteFilePath(QStringLiteral("portal/sandbox"));
-}
-
-}  // namespace
-
 QString Outcome::words() const
 {
     const QString path = QDir::toNativeSeparators(where);
@@ -89,6 +80,11 @@ bool GameBox::hasBoxes(const QString&)
 #else
 
 namespace {
+
+QString folderOf(const QString& data)
+{
+    return QDir(data).absoluteFilePath(QStringLiteral("portal/sandbox"));
+}
 
 // The notes are read, changed and written in one go, by whoever starts a game or tidies up.
 QMutex s_noting;

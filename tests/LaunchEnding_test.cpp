@@ -49,7 +49,7 @@ struct Rig {
                  "UseNativeGLFW", "CustomGLFWPath", "UseNativeSDL", "CustomSDLPath", "EnableFeralGamemode", "EnableMangoHud",
                  "UseDiscreteGpu", "UseZink", "OnlineFixes", "Env", "RuntimeBoost", "RuntimeTunedJava", "RuntimeLaunchTiming",
                  "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier", "RuntimeKeepReady",
-                 "AutomaticJavaSwitch"
+                 "AutomaticJavaSwitch", "Sandbox", "SandboxHelpers"
              })
             settings->registerSetting(name, QVariant());
         const QString folder = QDir(root.path()).filePath("instances/pack");

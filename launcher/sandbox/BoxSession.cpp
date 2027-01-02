@@ -108,7 +108,13 @@ QString BoxSession::agentOptions() const
 
 QStringList BoxSession::arguments() const
 {
-    const auto local = [](const QString& path) { return QDir::toNativeSeparators(FS::getPathNameInLocal8bit(path)); };
+    const auto local = [](const QString& path) {
+#ifdef Q_OS_WIN
+        return QDir::toNativeSeparators(FS::getPathNameInLocal8bit(path));
+#else
+        return path;
+#endif
+    };
     QStringList out{ QStringLiteral("-Duser.home=") + local(m_box.home()), QStringLiteral("-Djava.io.tmpdir=") + local(m_box.temp()) };
     if (ownLibraries())
         out << QStringLiteral("-Dforgewrapper.librariesDir=") + QDir::toNativeSeparators(m_box.ownLibraries());

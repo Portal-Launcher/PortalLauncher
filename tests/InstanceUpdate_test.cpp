@@ -141,7 +141,7 @@ class InstanceUpdateTest : public QObject {
                "MaxMemAlloc", "LowMemWarning", "UseNativeOpenAL", "CustomOpenALPath", "UseNativeGLFW", "CustomGLFWPath", "UseNativeSDL",
                "CustomSDLPath", "EnableFeralGamemode", "EnableMangoHud", "UseDiscreteGpu", "UseZink", "RuntimeBoost", "RuntimeTunedJava",
                "RuntimeLaunchTiming", "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier",
-               "RuntimeKeepReady", "CloseAfterLaunch", "QuitAfterGameStop", "OnlineFixes", "Env", "AutomaticJavaSwitch" })
+               "RuntimeKeepReady", "CloseAfterLaunch", "QuitAfterGameStop", "OnlineFixes", "Env", "AutomaticJavaSwitch", "Sandbox", "SandboxHelpers" })
             m_globals->registerSetting(name, QVariant());
 
         const QString pack = m_home + "/pack";

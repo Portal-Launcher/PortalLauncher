@@ -55,6 +55,7 @@ T.AbstractButton {
             anchors.rightMargin: 3
             anchors.bottomMargin: 1
             text: slot.filled ? slot.place.count : ""
+            textFormat: Text.PlainText
             color: Theme.text
             style: Text.Outline
             styleColor: Theme.window

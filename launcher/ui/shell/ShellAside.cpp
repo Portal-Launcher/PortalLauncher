@@ -91,7 +91,7 @@ void Library::setAside(QObject* object)
         QTimer::singleShot(kPlayOnMs, wait, [pid] { PlayFlow::lookAway(pid); });
         answer->start();
     };
-    connect(answer, &QTimer::timeout, wait, [this, wait, item, over, ask] {
+    connect(answer, &QTimer::timeout, wait, [wait, over, ask] {
         const int tries = wait->property("tries").toInt() + 1;
         wait->setProperty("tries", tries);
         if (tries < kTries) {
@@ -112,7 +112,7 @@ void Library::setAside(QObject* object)
         answer->stop();
         auto* looks = new QTimer(wait);
         looks->setInterval(kLookMs);
-        connect(looks, &QTimer::timeout, wait, [this, wait, looks, item, pid, over, written = qint64(-1), quiet = 0, looked = 0]() mutable {
+        connect(looks, &QTimer::timeout, wait, [this, looks, item, pid, over, written = qint64(-1), quiet = 0, looked = 0]() mutable {
             const qint64 now = PlayFlow::writtenBy(pid);
             quiet = written >= 0 && now - written <= kNextToNothing ? quiet + 1 : 0;
             written = now;

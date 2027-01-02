@@ -188,7 +188,7 @@ GameSandbox::GameSandbox(QObject* parent) : QObject(parent)
     if (auto* notices = NoticeCentre::get())
         connect(notices, &NoticeCentre::acted, this, &GameSandbox::acted);
     // What was open for a sandbox nobody uses any more is closed again in a while.
-    const auto keep = [this](const Setting&, const QVariant&) { Sandbox::Keeper::lookIn(60 * 1000); };
+    const auto keep = [](const Setting&, const QVariant&) { Sandbox::Keeper::lookIn(60 * 1000); };
     if (const auto setting = APPLICATION->settings()->getSetting(QStringLiteral("Sandbox")))
         connect(setting.get(), &Setting::SettingChanged, this, keep);
 }
