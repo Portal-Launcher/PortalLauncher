@@ -28,9 +28,9 @@
 #include "WorldEdit.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ArchiveRules.h"
-#include "archive/ArchiveWriter.h"
 #include "archive/Staging.h"
 #include "archive/Unpack.h"
+#include "archive/ZipAgain.h"
 #include "worldspace/PackTighter.h"
 #include "worldspace/WorldFiles.h"
 
@@ -298,8 +298,9 @@ Held newestHolds(QFileInfoList backups, const QString& worldDir)
     return backups.isEmpty() ? Held::Changed : compare(backups.mid(0, 1), worldDir).constFirst();
 }
 
-/** `contents` is what the world was when this began, so what changes while it is being written counts as changed since. */
-bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, const std::function<QString()>& last = {}, Contents* contents = nullptr)
+/** `contents` is what the world was when this began, so what changes while it is being written counts as changed since.
+ *  `before` is an earlier backup: what is still the same in the world does not have to be packed again. */
+bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, const std::function<QString()>& last = {}, Contents* contents = nullptr, const QString& before = {})
 {
     const QList<WorldFile> files = filesOf(worldDir);
     if (contents)
@@ -314,30 +315,15 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, c
         mark.close();
         begun = QFileInfo(tempPath).lastModified();
     }
-    {
-        MMCZip::ArchiveWriter writer(tempPath);
-        if (!writer.open()) {
-            if (error)
-                *error = QObject::tr("Could not create %1").arg(tempPath);
-            QFile::remove(tempPath);
-            return false;
-        }
-        for (const auto& [file, within] : files) {
-            if (!writer.addFile(file.absoluteFilePath(), worldName + '/' + within)) {
-                if (error)
-                    *error = QObject::tr("Could not add %1 to the backup").arg(within);
-                // Failing already; the half-written zip is removed whatever close says.
-                (void)writer.close();
-                QFile::remove(tempPath);
-                return false;
-            }
-        }
-        if (!writer.close()) {
-            if (error)
-                *error = QObject::tr("Could not finish writing %1").arg(tempPath);
-            QFile::remove(tempPath);
-            return false;
-        }
+    QList<ZipAgain::Item> items;
+    items.reserve(files.size());
+    for (const auto& [file, within] : files)
+        items.append({ file.absoluteFilePath(), worldName + '/' + within, file.lastModified() });
+    if (const auto made = ZipAgain::make(items, tempPath, before); !made) {
+        if (error)
+            *error = made.error().isEmpty() ? QObject::tr("Could not finish writing %1").arg(tempPath) : QObject::tr("Could not add %1 to the backup").arg(made.error().section('/', 1));
+        QFile::remove(tempPath);
+        return false;
     }
     {
         QFile finished(tempPath);
@@ -479,7 +465,14 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
     for (int n = 2; QFile::exists(zipPath); n++)
         zipPath = FS::PathCombine(backupDir, QString("%1.%2%3.zip").arg(stamp).arg(n).arg(tag));
     Contents contents;
-    if (!zipWorld(worldDir, zipPath, error, touched, &contents))
+    QString earlier;
+    for (const QFileInfo& one : newestFirst(backupDir)) {
+        if (!isElsewhere(one)) {
+            earlier = one.absoluteFilePath();
+            break;
+        }
+    }
+    if (!zipWorld(worldDir, zipPath, error, touched, &contents, earlier))
         return false;
     writeNotes(backupDir, { { QFileInfo(zipPath).fileName(), Note{ .contents = contents } } });
     if (keep != KeepAll && reason.isEmpty())
