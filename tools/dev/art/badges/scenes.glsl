@@ -150,13 +150,16 @@ void map_bugs(vec3 q) {
     put(cut_(a - vec3(0, 3.6, 0), vec3(1.2, 4.6, 1.2), .3), TINT, vec4(a, 14.), PALE, .3);
     a = turnZ(a - vec3(0, 7.4, 0), .75);
     put(cut_(a - vec3(0, 2., 0), vec3(1.2, 3.2, 1.2), .3), TINT, vec4(a, 14.), PALE, .3);
-    // The front pair reaches forward, the middle one out and the last one back, so no two of them meet.
+    // Small legs along the edge of the body, out of the shell's stone. Each has three pieces, thinner and turned further
+    // back one after another, so they stay close and leave the light free.
     for (int i = 0; i < 3; i++) {
         float way = 1. - float(i);
-        vec3 l = vec3(abs(k.x), k.yz) - vec3(6.4, -.6 + 8.2 * way, -2.2); l = turnZ(l, -.02 + .42 * way);
-        put(cut_(l - vec3(5.6, 0, 0), vec3(7., 1.8, 1.8), .5), TINT, vec4(l, 15.), VIOLET, .2);
-        l = turnZ(l - vec3(11.8, 0, 0), i == 1 ? -.30 : i == 0 ? .55 : -.30);
-        put(cut_(l - vec3(2.6, 0, 0), vec3(4., 1.5, 1.6), .5), TINT, vec4(l, 15.), PALE, .3);
+        vec3 l = vec3(abs(k.x), k.yz) - vec3(6.6, -1.2 + 6.2 * way, -1.8); l = turnZ(l, .20 + .22 * way);
+        put(cut_(l - vec3(1.9, 0, 0), vec3(3.2, 2., 1.8), .8), TINT, vec4(l, 15.), PLUM, .16);
+        l = turnZ(l - vec3(3.8, 0, 0), -.80);
+        put(cut_(l - vec3(1.5, 0, 0), vec3(2.4, 1.55, 1.5), .6), TINT, vec4(l, 15.), DARK, .14);
+        l = turnZ(l - vec3(3., 0, 0), -.80);
+        put(cut_(l - vec3(1., 0, 0), vec3(1.6, 1.05, 1.1), .4), TINT, vec4(l, 15.), VIOLET, .2);
     }
 }
 // Translator: an open book. The A and the sign for "writing" are cut through the page, and the light comes up through them.
