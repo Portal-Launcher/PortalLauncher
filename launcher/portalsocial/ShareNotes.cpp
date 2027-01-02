@@ -140,7 +140,7 @@ QList<SnapshotFile> snapshotOf(const QList<ManifestRow>& rows)
 {
     QList<SnapshotFile> out;
     for (const ManifestRow& row : rows) {
-        if (row.rel.isEmpty() || row.source == QLatin1String("disabled") || row.source == QLatin1String("blocked"))
+        if (row.rel.isEmpty() || row.leftOut || row.source == QLatin1String("disabled") || row.source == QLatin1String("blocked"))
             continue;
         SnapshotFile file;
         file.rel = row.rel;

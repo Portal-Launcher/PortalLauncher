@@ -395,9 +395,11 @@ FocusScope {
 
     readonly property int gutter: 28
     readonly property bool wide: width >= 980
+    // The filters have a column of their own. The front page has none, however wide the window is.
+    readonly property bool filtersBeside: wide && !showFront
     readonly property real usable: Math.max(240, width - gutter * 2)
     // The front page has the whole width; the filters stand beside results only.
-    readonly property real areaX: wide && !showFront ? gutter + 208 + 28 : gutter
+    readonly property real areaX: filtersBeside ? gutter + 208 + 28 : gutter
     readonly property real areaWidth: Math.max(240, width - areaX - gutter)
     readonly property int gap: 14
     readonly property int columns: Math.max(1, Math.floor((areaWidth + gap) / (264 + gap)))
@@ -1102,7 +1104,7 @@ FocusScope {
                     console.warn(component.errorString())
                     return
                 }
-                const made = component.createObject(page, name === "filters" ? { host: page } : {})
+                const made = name === "filters" ? component.createObject(headerLoader.item.filtersButton, { host: page }) : component.createObject(page)
                 if (name === "picker") {
                     made.picked.connect((instanceId, version, world) => Discover.install(made.hit.id, instanceId, version, page.cameFrom(made.hit.id), world))
                     made.makeRequested.connect(() => page.makeWith([made.hit], "", null))

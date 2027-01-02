@@ -44,6 +44,8 @@ class ModrinthSharedPublishTask : public Task {
         m_optionalProjects = projects;
         m_optionalFiles = files;
     }
+    /** The mods that stay with the owner, by Modrinth project or file name; kept with the pack from then on. */
+    void setLeftOut(const QStringList& keys) { m_leftOutOverride = keys; }
 
     bool abort() override;
 
@@ -58,6 +60,7 @@ class ModrinthSharedPublishTask : public Task {
         QString sha1;
         qint64 size = 0;
         QString versionId;  // set when the file is hosted on Modrinth
+        QString projectId;
     };
 
     struct ScanResult {
@@ -104,6 +107,7 @@ class ModrinthSharedPublishTask : public Task {
     bool m_optionalOverride = false;
     QStringList m_optionalProjects;
     QStringList m_optionalFiles;
+    std::optional<QStringList> m_leftOutOverride;
 
     ModrinthShared::Attachment m_attachment;
     bool m_hasAttachment = false;

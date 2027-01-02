@@ -76,6 +76,8 @@ class Attachment {
     // (optionalFiles). Owners edit these; members mirror them from the share.
     QStringList optionalProjects;
     QStringList optionalFiles;
+    // Owner only: mods that stay here, by the same keys. Friends neither get them nor hear of them.
+    QStringList leftOut;
     // Member only: optional keys this user has turned off; sync keeps them off.
     QStringList disabledOptional;
     // The owner's shared server list, mirrored on sync. Lets "play along"

@@ -297,6 +297,8 @@ class Sharing : public QObject {
     Q_INVOKABLE QObject* byId(const QString& packId) const;
     // What sharing this instance would send. Kept per instance.
     Q_INVOKABLE QObject* manifest(QObject* instance);
+    // Owner: the same list for a pack that is shared already, with the choices it has now.
+    Q_INVOKABLE QObject* choices(QObject* instance);
 
     // Owner: share an instance for the first time. Follow job for progress; when job.phase is
     // "done" the pack is in packs with a fresh link.
@@ -321,6 +323,8 @@ class Sharing : public QObject {
     Q_INVOKABLE void removeMember(QObject* pack, const QString& userId);
     // Owner: send what changed since the last push. Follow pack.busy, pack.progress and pack.stage.
     Q_INVOKABLE void push(QObject* pack, const QString& changelog = QString());
+    // Owner: the same, with what was chosen in the list from choices().
+    Q_INVOKABLE void pushChoices(QObject* pack);
     // The files that were left here may go with the next push, and with every one after it.
     Q_INVOKABLE void letHeldGo(QObject* pack);
     // Says once that a file stayed here. For every way a push is started.
@@ -400,6 +404,7 @@ class Sharing : public QObject {
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote);
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote, const QHash<QString, QString>& hashes);
     void describeOptional(SharedPack* pack);
+    void send(SharedPack* pack, const PortalSocial::PushOptions& options);
     void scanChanges(SharedPack* pack);
     void writeDown(SharedPack* pack, const ModrinthShared::Attachment& attachment, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
     void finishShare(const QString& instanceId);

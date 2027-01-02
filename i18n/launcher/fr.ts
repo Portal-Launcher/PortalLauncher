@@ -39853,6 +39853,14 @@ Voulez-vous continuer&#xa0;?</translation>
             <numerusform>%n serveurs</numerusform>
         </translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work without %2.</source>
+        <translation>%1 ne fonctionne pas sans %2.</translation>
+    </message>
+    <message>
+        <source>You keep this one to yourself.</source>
+        <translation>Vous gardez ce mod pour vous.</translation>
+    </message>
 </context>
 <context>
     <name>Portal::SharedWorlds</name>
@@ -57623,6 +57631,10 @@ Voulez-vous vraiment continuer&#xa0;?</numerusform>
             <numerusform>%Ln personnes</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose which mods friends get, and which they can turn off.</source>
+        <translation>Choisissez les mods que vos amis reçoivent et ceux qu’ils peuvent désactiver.</translation>
+    </message>
 </context>
 <context>
     <name>ShareDiffList</name>
@@ -58118,6 +58130,14 @@ Voulez-vous vraiment continuer&#xa0;?</numerusform>
             <numerusform>Publier la mise à jour pour %Ln membres</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose mods</source>
+        <translation>Choisir les mods</translation>
+    </message>
+    <message>
+        <source>Accepted your invite</source>
+        <translation>A accepté votre invitation</translation>
+    </message>
 </context>
 <context>
     <name>SharePickStep</name>
@@ -58375,6 +58395,51 @@ Voulez-vous vraiment continuer&#xa0;?</numerusform>
         <translation>
             <numerusform>%Ln mod est optionnel.</numerusform>
             <numerusform>%Ln mods sont optionnels.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn off Share to keep a mod to yourself. Each friend decides about optional ones.</source>
+        <translation>Désactivez Partager pour garder un mod pour vous. Chaque ami décide pour les optionnels.</translation>
+    </message>
+    <message>
+        <source>Client</source>
+        <translation>Client</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Serveur</translation>
+    </message>
+    <message>
+        <source>Only needed on your side; a server does not need it</source>
+        <translation>Requis seulement de votre côté ; un serveur n’en a pas besoin</translation>
+    </message>
+    <message>
+        <source>Only does something on a server</source>
+        <translation>N’agit que sur un serveur</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln other mods here need it</source>
+        <translation>
+            <numerusform>%Ln autre mod ici en a besoin</numerusform>
+            <numerusform>%Ln autres mods ici en ont besoin</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Share %1</source>
+        <translation>Partager %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>You keep %Ln mods to yourself.</source>
+        <translation>
+            <numerusform>Vous gardez %Ln mod pour vous.</numerusform>
+            <numerusform>Vous gardez %Ln mods pour vous.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Push update to %Ln members</source>
+        <translation>
+            <numerusform>Publier la mise à jour pour %Ln membre</numerusform>
+            <numerusform>Publier la mise à jour pour %Ln membres</numerusform>
         </translation>
     </message>
 </context>

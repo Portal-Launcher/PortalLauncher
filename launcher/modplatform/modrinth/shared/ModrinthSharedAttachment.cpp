@@ -119,6 +119,8 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
         att.optionalProjects.append(value.toString());
     for (const auto& value : obj.value("optionalFiles").toArray())
         att.optionalFiles.append(value.toString());
+    for (const auto& value : obj.value("leftOut").toArray())
+        att.leftOut.append(value.toString());
     for (const auto& value : obj.value("disabledOptional").toArray())
         att.disabledOptional.append(value.toString());
     for (const auto& value : obj.value("sharedServers").toArray()) {
@@ -198,6 +200,8 @@ bool Attachment::save(const QString& instanceRoot) const
     }
     obj["optionalProjects"] = QJsonArray::fromStringList(optionalProjects);
     obj["optionalFiles"] = QJsonArray::fromStringList(optionalFiles);
+    if (!leftOut.isEmpty())
+        obj["leftOut"] = QJsonArray::fromStringList(leftOut);
     obj["disabledOptional"] = QJsonArray::fromStringList(disabledOptional);
     QJsonArray servers;
     for (const auto& server : sharedServers) {

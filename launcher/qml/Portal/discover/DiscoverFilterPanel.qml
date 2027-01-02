@@ -2,21 +2,24 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 
-// The filters as a panel under the Filters button, for windows too narrow to
-// keep them in a column beside the results.
+// The filters as a panel under the Filters button, for where they have no column
+// beside the results: a narrow window, and the front page.
 T.Popup {
     id: panel
 
     required property Item host
 
-    x: Math.round(host.width - width - host.gutter)
-    y: 78 + 34 + 8
+    // It belongs to the button: a press anywhere else closes it, and one on the button is the button's.
+    x: parent ? Math.round(parent.width - width) : 0
+    y: parent ? parent.height + 8 : 0
     width: 268
-    implicitHeight: Math.min(540, host.bodyHeight - y - 20)
+    implicitHeight: Math.min(540, host.bodyHeight - (parent ? parent.y : 0) - y - 20)
     padding: 0
     focus: true
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
-    onVisibleChanged: if (visible && host.wide) close()
+    // The first filter picked on the front page opens the results, and those may have the column.
+    readonly property bool beside: host.filtersBeside
+    onBesideChanged: if (beside) close()
 
     enter: PopupEnter {}
     exit: PopupExit {}

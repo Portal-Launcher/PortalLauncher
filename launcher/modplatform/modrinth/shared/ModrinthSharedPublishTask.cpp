@@ -229,6 +229,8 @@ void ModrinthSharedPublishTask::begin()
         m_attachment.optionalProjects = m_optionalProjects;
         m_attachment.optionalFiles = m_optionalFiles;
     }
+    if (m_leftOutOverride)
+        m_attachment.leftOut = *m_leftOutOverride;
 
     QString unreadable;
     auto profile = m_instance->loadedPackProfile(&unreadable);
@@ -285,6 +287,11 @@ void ModrinthSharedPublishTask::begin()
     // Only when there is something to say, so packs without it are not sent again for nothing.
     if (!m_letGo.isEmpty())
         m_environment += '|' + QString::fromLatin1(QCryptographicHash::hash(m_letGo.join('\n').toUtf8(), QCryptographicHash::Sha1).toHex());
+    if (!m_attachment.leftOut.isEmpty()) {
+        QStringList stay = m_attachment.leftOut;
+        stay.sort();
+        m_environment += "|out:" + QString::fromLatin1(QCryptographicHash::hash(stay.join('\n').toUtf8(), QCryptographicHash::Sha1).toHex());
+    }
     if (!m_force && m_hasAttachment && m_attachment.appliedVersion >= 0 && !m_attachment.quickFingerprint.isEmpty() &&
         m_environment == m_attachment.lastPushEnvironment &&
         ModrinthShared::quickContentFingerprint(m_instance->gameRoot(), configsShared) == m_attachment.quickFingerprint) {
@@ -484,8 +491,11 @@ void ModrinthSharedPublishTask::classifyNextChunk()
         }
         const auto found = res.json.object();
         for (auto& file : m_files) {
-            if (file.versionId.isEmpty() && found.contains(file.sha1))
-                file.versionId = found.value(file.sha1).toObject().value("id").toString();
+            if (file.versionId.isEmpty() && found.contains(file.sha1)) {
+                const QJsonObject version = found.value(file.sha1).toObject();
+                file.versionId = version.value("id").toString();
+                file.projectId = version.value("project_id").toString();
+            }
         }
         classifyNextChunk();
     });
@@ -495,6 +505,11 @@ void ModrinthSharedPublishTask::afterClassify()
 {
     m_modrinthIds.clear();
     m_externalFiles.clear();
+    // What the owner keeps to themselves is out of it before anything is listed, compared or sent.
+    m_files.removeIf([this](const ContentFile& file) {
+        return file.type == QLatin1String("mod") &&
+               (m_attachment.leftOut.contains(file.fileName) || (!file.projectId.isEmpty() && m_attachment.leftOut.contains(file.projectId)));
+    });
     QSet<QString> seenIds;
     for (const auto& file : m_files) {
         if (!file.versionId.isEmpty()) {

@@ -5,11 +5,15 @@ import "Social.js" as Social
 import "../Format.js" as Format
 
 // Step one: exactly what friends will get, in plain words, before anything
-// leaves this computer. The owner can mark mods as optional here.
+// leaves this computer. The owner can keep mods to themselves or mark them as
+// optional here, and comes back to the same list to change that later.
 Item {
     id: step
 
     property var manifest: null
+    // For a pack that is shared already: only the choices, which go out as an update.
+    property bool editing: false
+    property int members: 0
 
     signal cancelled()
     signal confirmed()
@@ -19,7 +23,54 @@ Item {
     readonly property bool reading: manifest !== null && manifest.loading
     readonly property bool broken: manifest !== null && !manifest.loading && manifest.error.length > 0
     readonly property bool ready: manifest !== null && !reading && !broken
+    // The two columns of switches, as wide as the words above them need.
+    readonly property real shareWide: Math.max(54, Math.ceil(shareHead.implicitWidth) + 16)
+    readonly property real optionalWide: Math.max(54, Math.ceil(optionalHead.implicitWidth) + 16)
     readonly property real cellWidth: Math.floor((width - 10) / 2)
+
+    // A small word beside a name, the way the instance's own list has them.
+    component ShareMark: Rectangle {
+        id: mark
+
+        property string text
+        property string iconName: ""
+        property color tone: Theme.textMuted
+        property string tip: ""
+
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        implicitWidth: markRow.implicitWidth + 12
+        implicitHeight: 18
+        radius: 5
+        color: Theme.raised
+
+        Row {
+            id: markRow
+            anchors.centerIn: parent
+            spacing: 4
+
+            Icon {
+                visible: mark.iconName.length > 0
+                name: mark.iconName
+                size: 10
+                color: mark.tone
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Label {
+                visible: mark.text.length > 0
+                text: mark.text
+                role: "caption"
+                color: mark.tone
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        HoverHandler {
+            id: markHover
+        }
+        Tip {
+            text: mark.tip
+            shown: markHover.hovered && mark.tip.length > 0
+        }
+    }
 
     component Fact: Item {
         id: fact
@@ -80,6 +131,8 @@ Item {
     // Summary
     Flow {
         id: summary
+        visible: !step.editing
+        height: visible ? implicitHeight : 0
         width: parent.width
         spacing: 10
 
@@ -144,7 +197,7 @@ Item {
     Item {
         id: tools
         anchors.top: summary.bottom
-        anchors.topMargin: 14
+        anchors.topMargin: step.editing ? 0 : 14
         width: parent.width
         height: Theme.controlHeightSm
 
@@ -155,7 +208,7 @@ Item {
             Chip {
                 objectName: "shareFilterMods"
                 text: qsTr("Mods")
-                count: step.manifest ? step.manifest.modCount : 0
+                count: step.manifest ? step.manifest.modCount + step.manifest.leftOutCount : 0
                 checked: step.manifest !== null && step.manifest.filter === "mods"
                 onClicked: step.manifest.filter = "mods"
             }
@@ -169,10 +222,10 @@ Item {
             }
             Chip {
                 objectName: "shareFilterLeft"
-                visible: step.manifest !== null && step.manifest.disabledCount + step.manifest.blockedCount > 0
+                visible: step.manifest !== null && step.manifest.disabledCount + step.manifest.blockedCount + step.manifest.leftOutCount > 0
                 text: qsTr("Left out")
                 iconName: step.manifest && step.manifest.blockedCount > 0 ? "triangle-alert" : "eye-off"
-                count: step.manifest ? step.manifest.disabledCount + step.manifest.blockedCount : 0
+                count: step.manifest ? step.manifest.disabledCount + step.manifest.blockedCount + step.manifest.leftOutCount : 0
                 checked: step.manifest !== null && step.manifest.filter === "left"
                 onClicked: step.manifest.filter = "left"
             }
@@ -199,17 +252,27 @@ Item {
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 90
-            text: !step.manifest ? "" : step.manifest.filter === "mods" ? qsTr("Mark a mod optional and each friend decides whether to use it.")
+            width: parent.width - 24 - (optionalHead.visible ? step.optionalWide + step.shareWide + 12 : 0)
+            text: !step.manifest ? "" : step.manifest.filter === "mods" ? qsTr("Turn off Share to keep a mod to yourself. Each friend decides about optional ones.")
                 : step.manifest.filter === "uploads" ? qsTr("These files are sent as they are. Friends are asked before files like these are added later.")
                 : qsTr("These stay on your computer.")
             role: "small"
             color: Theme.textDim
         }
+        // Each word stands over the middle of its switches.
         Label {
+            id: shareHead
+            visible: optionalHead.visible
+            x: parent.width - 20 - step.optionalWide - step.shareWide / 2 - width / 2
+            anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("Share")
+            role: "meta"
+            color: Theme.textDim
+        }
+        Label {
+            id: optionalHead
             visible: step.manifest !== null && step.manifest.filter === "mods"
-            anchors.right: parent.right
-            anchors.rightMargin: 14
+            x: parent.width - 20 - step.optionalWide / 2 - width / 2
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Optional")
             role: "meta"
@@ -274,8 +337,14 @@ Item {
                 required property double size
                 required property bool optional
                 required property string reason
+                required property bool shared
+                required property string side
+                required property int neededBy
 
-                readonly property bool leftOut: source === "blocked" || source === "disabled"
+                // Listed under Left out, with the reason below the name.
+                readonly property bool leftOut: step.manifest !== null && step.manifest.filter === "left"
+                readonly property bool still: source === "blocked" || source === "disabled"
+                readonly property bool choices: kind === "mod" && !still && step.manifest !== null && step.manifest.filter !== "uploads"
 
                 width: list.width
                 height: leftOut ? 54 : 40
@@ -297,16 +366,17 @@ Item {
 
                 // Mods have no icon here, so each gets a pixel glyph made from its name.
                 PixelGlyph {
-                    visible: row.kind === "mod" && !row.leftOut
+                    visible: row.kind === "mod" && !row.still
                     x: 12
-                    y: 7
+                    y: row.leftOut ? 9 : 7
+                    opacity: row.shared ? 1 : 0.45
                     width: 26
                     height: 26
                     cornerRadius: 6
                     name: row.name
                 }
                 Rectangle {
-                    visible: row.kind !== "mod" || row.leftOut
+                    visible: row.kind !== "mod" || row.still
                     x: 12
                     y: row.leftOut ? 9 : 7
                     width: 26
@@ -328,16 +398,40 @@ Item {
                     y: row.leftOut ? 8 : 0
                     height: row.leftOut ? implicitHeight : parent.height
                     verticalAlignment: Text.AlignVCenter
-                    width: Math.min(implicitWidth, parent.width - 50 - 230)
+                    width: Math.min(implicitWidth, Math.max(80, origin.x - 50 - 14 - marks.room))
                     text: row.name
                     role: "strong"
-                    color: row.source === "disabled" ? Theme.textMuted : Theme.text
+                    color: row.source === "disabled" || !row.shared ? Theme.textMuted : Theme.text
                 }
-                Label {
+                // The same marks the instance's own list has, before the version: they help to choose, and are never cut off.
+                Row {
+                    id: marks
+                    readonly property real room: implicitWidth > 0 ? implicitWidth + 9 : 0
                     anchors.left: nameLabel.right
                     anchors.leftMargin: 9
+                    anchors.verticalCenter: nameLabel.verticalCenter
+                    spacing: 6
+
+                    ShareMark {
+                        objectName: "shareSide"
+                        visible: row.side.length > 0
+                        text: row.side === "client" ? qsTr("Client") : qsTr("Server")
+                        tip: row.side === "client" ? qsTr("Only needed on your side; a server does not need it") : qsTr("Only does something on a server")
+                    }
+                    ShareMark {
+                        visible: row.neededBy > 0
+                        iconName: "link"
+                        text: String(row.neededBy)
+                        tip: qsTr("%Ln other mods here need it", "", row.neededBy)
+                    }
+                }
+                Label {
+                    id: versionLabel
+                    anchors.left: marks.right
+                    anchors.leftMargin: marks.room > 0 ? 9 : 0
                     anchors.baseline: nameLabel.baseline
-                    visible: !row.leftOut || row.version.length > 0
+                    width: Math.min(implicitWidth, Math.max(0, origin.x - x - 14))
+                    visible: width > 24
                     text: row.version
                     role: "meta"
                     color: Theme.textDim
@@ -346,7 +440,7 @@ Item {
                     visible: row.leftOut
                     x: 50
                     y: 28
-                    width: parent.width - 50 - 110
+                    width: origin.x - 50 - 14
                     text: row.reason
                     role: "small"
                     color: row.source === "blocked" ? Theme.warning : Theme.textDim
@@ -354,13 +448,15 @@ Item {
 
                 // Where it comes from
                 Row {
+                    id: origin
                     anchors.right: parent.right
-                    anchors.rightMargin: row.kind === "mod" && !row.leftOut ? 76 : 24
+                    anchors.rightMargin: !row.choices ? 24 : row.leftOut ? step.shareWide + 26 : step.shareWide + step.optionalWide + 26
+                    opacity: row.shared ? 1 : 0.45
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
 
                     Icon {
-                        visible: !row.leftOut
+                        visible: !row.still
                         name: row.source === "modrinth" ? "link" : "upload"
                         size: 13
                         color: row.source === "modrinth" ? Theme.textDim : Theme.accentText
@@ -376,10 +472,20 @@ Item {
                 }
 
                 Switch {
-                    visible: row.kind === "mod" && !row.leftOut
+                    objectName: "shareSwitch-" + row.name
+                    visible: row.choices
                     quiet: true
-                    anchors.right: parent.right
-                    anchors.rightMargin: 24
+                    x: parent.width - 15 - (row.leftOut ? 0 : step.optionalWide) - step.shareWide / 2 - width / 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    checked: row.shared
+                    onToggled: step.manifest.setShared(row.itemId, checked)
+                    Accessible.name: qsTr("Share %1").arg(row.name)
+                }
+                Switch {
+                    visible: row.choices && !row.leftOut
+                    enabled: row.shared
+                    quiet: true
+                    x: parent.width - 15 - step.optionalWide / 2 - width / 2
                     anchors.verticalCenter: parent.verticalCenter
                     checked: row.optional
                     onToggled: step.manifest.setOptional(row.itemId, checked)
@@ -448,17 +554,21 @@ Item {
             spacing: 8
 
             Icon {
-                visible: step.manifest !== null && step.manifest.blockedCount > 0
+                visible: step.manifest !== null && (step.manifest.blockedCount > 0 || step.manifest.missing.length > 0)
                 name: "triangle-alert"
                 size: 15
                 color: Theme.warning
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
-                width: Math.min(implicitWidth, parent.width - 110)
+                width: Math.min(implicitWidth, parent.width - (step.manifest && step.manifest.blockedCount > 0 ? 110 : 24))
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
                 text: !step.manifest ? "" : step.manifest.blockedCount > 0 ? qsTr("%Ln items cannot be shared.", "", step.manifest.blockedCount)
+                    : step.manifest.missing.length > 0 ? step.manifest.missing
+                    : step.manifest.leftOutCount > 0 ? qsTr("You keep %Ln mods to yourself.", "", step.manifest.leftOutCount)
                     : step.manifest.optionalCount > 0 ? qsTr("%Ln mods are optional.", "", step.manifest.optionalCount)
-                    : qsTr("Nothing is uploaded until you continue.")
+                    : step.editing ? "" : qsTr("Nothing is uploaded until you continue.")
                 role: "small"
                 color: Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
@@ -487,8 +597,8 @@ Item {
                 objectName: "shareUploadButton"
                 enabled: step.ready
                 variant: "primary"
-                iconName: "upload"
-                text: !step.manifest ? "" : step.manifest.uploadBytes > 0 ? qsTr("Upload %1 and share").arg(Social.bytes(step.manifest.uploadBytes)) : qsTr("Share")
+                iconName: step.editing ? "arrow-up-from-line" : "upload"
+                text: !step.manifest ? "" : step.editing ? qsTr("Push update to %Ln members", "", step.members) : step.manifest.uploadBytes > 0 ? qsTr("Upload %1 and share").arg(Social.bytes(step.manifest.uploadBytes)) : qsTr("Share")
                 onClicked: step.confirmed()
             }
         }

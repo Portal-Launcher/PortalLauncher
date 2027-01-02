@@ -39850,6 +39850,14 @@ Bist du sicher?</translation>
             <numerusform>%n Server</numerusform>
         </translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work without %2.</source>
+        <translation>%1 funktioniert nicht ohne %2.</translation>
+    </message>
+    <message>
+        <source>You keep this one to yourself.</source>
+        <translation>Diese Mod behältst du für dich.</translation>
+    </message>
 </context>
 <context>
     <name>Portal::SharedWorlds</name>
@@ -57619,6 +57627,10 @@ Bist du sicher?</numerusform>
             <numerusform>%Ln Personen</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose which mods friends get, and which they can turn off.</source>
+        <translation>Wähle, welche Mods deine Freunde bekommen und welche sie ausschalten können.</translation>
+    </message>
 </context>
 <context>
     <name>ShareDiffList</name>
@@ -58114,6 +58126,14 @@ Bist du sicher?</numerusform>
             <numerusform>Update für %Ln Mitglieder veröffentlichen</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose mods</source>
+        <translation>Mods auswählen</translation>
+    </message>
+    <message>
+        <source>Accepted your invite</source>
+        <translation>Hat deine Einladung angenommen</translation>
+    </message>
 </context>
 <context>
     <name>SharePickStep</name>
@@ -58371,6 +58391,51 @@ Bist du sicher?</numerusform>
         <translation>
             <numerusform>%Ln Mod ist optional.</numerusform>
             <numerusform>%Ln Mods sind optional.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn off Share to keep a mod to yourself. Each friend decides about optional ones.</source>
+        <translation>Schalte Teilen aus, um eine Mod für dich zu behalten. Über optionale entscheidet jeder selbst.</translation>
+    </message>
+    <message>
+        <source>Client</source>
+        <translation>Client</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <source>Only needed on your side; a server does not need it</source>
+        <translation>Nur bei dir nötig; ein Server braucht es nicht</translation>
+    </message>
+    <message>
+        <source>Only does something on a server</source>
+        <translation>Wirkt nur auf einem Server</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln other mods here need it</source>
+        <translation>
+            <numerusform>%Ln andere Mod hier braucht sie</numerusform>
+            <numerusform>%Ln andere Mods hier brauchen sie</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Share %1</source>
+        <translation>%1 teilen</translation>
+    </message>
+    <message numerus="yes">
+        <source>You keep %Ln mods to yourself.</source>
+        <translation>
+            <numerusform>Du behältst %Ln Mod für dich.</numerusform>
+            <numerusform>Du behältst %Ln Mods für dich.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Push update to %Ln members</source>
+        <translation>
+            <numerusform>Update für %Ln Mitglied veröffentlichen</numerusform>
+            <numerusform>Update für %Ln Mitglieder veröffentlichen</numerusform>
         </translation>
     </message>
 </context>

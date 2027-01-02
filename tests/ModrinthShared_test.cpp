@@ -117,6 +117,7 @@ class ModrinthSharedTest : public QObject {
         att.lastInviteLink = "https://modrinth.com/share/xYz09";
         att.optionalProjects = QStringList{ "AANobbMI" };
         att.optionalFiles = QStringList{ "extra-mod.jar" };
+        att.leftOut = QStringList{ "gu7yAYhd", "backups.jar" };
         att.disabledOptional = QStringList{ "AANobbMI" };
         ManagedFile mf;
         mf.rel = "mods/sodium.jar";
@@ -146,6 +147,7 @@ class ModrinthSharedTest : public QObject {
         QCOMPARE(loaded->lastInviteLink, att.lastInviteLink);
         QCOMPARE(loaded->optionalProjects, att.optionalProjects);
         QCOMPARE(loaded->optionalFiles, att.optionalFiles);
+        QCOMPARE(loaded->leftOut, att.leftOut);
         QCOMPARE(loaded->disabledOptional, att.disabledOptional);
         QCOMPARE(loaded->managedConfigs, att.managedConfigs);
         QCOMPARE(loaded->managedFiles.size(), 1);

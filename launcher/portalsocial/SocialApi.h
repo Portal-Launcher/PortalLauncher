@@ -24,6 +24,8 @@ struct PushOptions {
     bool setOptional = false;
     QStringList optionalProjects;
     QStringList optionalFiles;
+    // The mods that stay with the owner, set together with the ones above.
+    QStringList leftOut;
     // Push even when nothing seems to have changed.
     bool force = false;
 };

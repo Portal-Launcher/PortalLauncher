@@ -399,6 +399,20 @@ QObject* Sharing::manifest(QObject* instance)
     return manifest;
 }
 
+QObject* Sharing::choices(QObject* instance)
+{
+    auto* item = qobject_cast<InstanceItem*>(instance);
+    if (!item)
+        return nullptr;
+    ShareManifest*& manifest = m_manifests[item->instanceId()];
+    if (!manifest) {
+        manifest = new ShareManifest(api(), item, this);
+        QJSEngine::setObjectOwnership(manifest, QJSEngine::CppOwnership);
+    }
+    manifest->startOver();
+    return manifest;
+}
+
 QSet<QString> Sharing::joinedIds() const
 {
     QSet<QString> ids;
@@ -862,7 +876,9 @@ void Sharing::scanChanges(SharedPack* pack)
                         guard->m_scannedFingerprint.clear();
                         return;
                     }
-                    guard->m_current = snapshotOf(buildManifestRows(scan, known));
+                    QList<ManifestRow> rows = buildManifestRows(scan, known);
+                    markLeftOut(rows, guard->m_attachment.leftOut);
+                    guard->m_current = snapshotOf(rows);
                     guard->m_currentKnown = true;
                     const bool comparable = guard->m_notes.snapshotVersion == guard->m_attachment.appliedVersion && guard->m_notes.snapshotVersion >= 0;
                     guard->m_changesKnown = comparable;
@@ -1381,13 +1397,33 @@ void Sharing::letHeldGo(QObject* object)
 
 void Sharing::push(QObject* object, const QString&)
 {
+    send(cast(object), PushOptions());
+}
+
+void Sharing::pushChoices(QObject* object)
+{
     SharedPack* pack = cast(object);
+    const auto* manifest = pack ? m_manifests.value(pack->m_instanceId) : nullptr;
+    if (!manifest || manifest->loading() || !manifest->error().isEmpty() || !pack->m_busy.isEmpty())
+        return;
+    PushOptions options = manifest->pushOptions();
+    // Which config files go along is not asked here, and a push with nothing to say is none.
+    options.setConfigSpec = false;
+    options.force = false;
+    // The list on the page was made with the choices from before.
+    pack->m_currentKnown = false;
+    pack->m_scannedFingerprint.clear();
+    send(pack, options);
+}
+
+void Sharing::send(SharedPack* pack, const PushOptions& options)
+{
     BaseInstance* instance = pack ? APPLICATION->instances()->getInstanceById(pack->m_instanceId) : nullptr;
     if (!pack || !instance || !pack->m_attachment.isOwner() || !pack->m_busy.isEmpty() || !m_friends->packsSignedIn())
         return;
     setBusy(pack, QStringLiteral("pushing"), 0, tr("Comparing with the last update"));
 
-    Task* task = api()->pushTask(instance, PushOptions());
+    Task* task = api()->pushTask(instance, options);
     task->setParent(this);
     pack->m_task = task;
     QPointer<SharedPack> guard(pack);
@@ -1433,7 +1469,9 @@ void Sharing::push(QObject* object, const QString&)
         if (attachment)
             loaderOf(attachment->lastPushEnvironment, &after);
         // The list on the page can be from a moment before the last change. Then what went out is read again.
-        const bool exact = attachment && guard->m_currentKnown && guard->m_scannedFingerprint == attachment->quickFingerprint;
+        // So it is when which mods to keep back was changed: the list was made with the old choice.
+        const bool exact = attachment && guard->m_currentKnown && guard->m_scannedFingerprint == attachment->quickFingerprint &&
+                           guard->m_attachment.leftOut == attachment->leftOut;
         if (exact)
             after.files = guard->m_current;
         if (attachment && attachment->appliedVersion != guard->m_attachment.appliedVersion) {
@@ -1485,14 +1523,16 @@ void Sharing::writeDown(SharedPack* pack, const Attachment& attachment, bool bef
     (void)QtConcurrent::run([root = pack->m_gameRoot, configs, sent = attachment.quickFingerprint] {
         const ScanResult scan = scanGameRoot(root);
         return std::make_pair(scan, ModrinthShared::quickContentFingerprint(root, configs) == sent);
-    }).then(this, [this, guard = QPointer<SharedPack>(pack), version = attachment.appliedVersion, beforeKnown, before, after](const std::pair<ScanResult, bool>& read) {
+    }).then(this, [this, guard = QPointer<SharedPack>(pack), version = attachment.appliedVersion, leftOut = attachment.leftOut, beforeKnown, before, after](const std::pair<ScanResult, bool>& read) {
         if (!guard || !read.second)
             return;
-        classifyScan(api(), this, read.first, [this, guard, version, beforeKnown, before, after, scan = read.first](bool ok, const Classification& known) {
+        classifyScan(api(), this, read.first, [this, guard, version, leftOut, beforeKnown, before, after, scan = read.first](bool ok, const Classification& known) {
             if (!ok || !guard || !m_packs.contains(guard))
                 return;
             PackNow now = after;
-            now.files = snapshotOf(buildManifestRows(scan, known));
+            QList<ManifestRow> rows = buildManifestRows(scan, known);
+            markLeftOut(rows, leftOut);
+            now.files = snapshotOf(rows);
             ShareNotes notes = ShareNotes::load(guard->m_root);
             const auto still = Attachment::load(guard->m_root);
             if (!still || still->appliedVersion != version)

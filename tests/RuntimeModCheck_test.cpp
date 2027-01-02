@@ -78,6 +78,26 @@ class RuntimeModCheckTest : public QObject {
     }
 
    private slots:
+    void tagsForAList()
+    {
+        const QString mods = folder();
+        jar(mods + "/map.jar", { { "fabric.mod.json", fabric("map", "1.0.0", R"({"cloth-config":"*","minecraft":"*","tiny":"*"})", R"(,"environment":"client","jars":[{"file":"META-INF/jars/tiny.jar"}])") },
+                                 { "META-INF/jars/tiny.jar", packed({ { "fabric.mod.json", fabric("tiny", "1.0.0") } }) } });
+        jar(mods + "/cloth.jar", { { "fabric.mod.json", fabric("cloth-config2", "1.0.0", "{}", R"(,"provides":["cloth-config"])") } });
+        jar(mods + "/tiny.jar", { { "fabric.mod.json", fabric("tiny", "2.0.0") } });
+        jar(mods + "/backups.jar", { { "fabric.mod.json", fabric("backups", "1.0.0", R"({"cloth-config2":"*"})", R"(,"environment":"server")") } });
+        jar(mods + "/off.jar.disabled", { { "fabric.mod.json", fabric("off", "1.0.0", R"({"cloth-config":"*"})") } });
+        const auto tags = ModSides::tags(mods, "fabric");
+        QCOMPARE(tags.value("map.jar").side, QString("client"));
+        QCOMPARE(tags.value("backups.jar").side, QString("server"));
+        QCOMPARE(tags.value("cloth.jar").side, QString());
+        // Under either of its names, but not by a mod that is off, or by one that does nothing on a player's PC.
+        QCOMPARE(tags.value("cloth.jar").neededBy, QStringList{ "map.jar" });
+        // The map brings its own copy along.
+        QVERIFY(tags.value("tiny.jar").neededBy.isEmpty());
+        QVERIFY(!tags.contains("off.jar"));
+    }
+
     void aModThatIsNotThere()
     {
         const QString mods = folder();

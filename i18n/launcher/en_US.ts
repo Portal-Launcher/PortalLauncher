@@ -3171,6 +3171,27 @@ Are you sure?</numerusform>
             <numerusform>%Ln mods are optional.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln other mods here need it</source>
+        <translation>
+            <numerusform>%Ln other mod here needs it</numerusform>
+            <numerusform>%Ln other mods here need it</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>You keep %Ln mods to yourself.</source>
+        <translation>
+            <numerusform>You keep %Ln mod to yourself.</numerusform>
+            <numerusform>You keep %Ln mods to yourself.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Push update to %Ln members</source>
+        <translation>
+            <numerusform>Push update to %Ln member</numerusform>
+            <numerusform>Push update to %Ln members</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ShareUploadStep</name>

@@ -39567,6 +39567,14 @@ Are you sure?</source>
             <numerusform>서버 %n개</numerusform>
         </translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work without %2.</source>
+        <translation>%1은(는) %2 없이 작동하지 않아요.</translation>
+    </message>
+    <message>
+        <source>You keep this one to yourself.</source>
+        <translation>이 모드는 공유하지 않아요.</translation>
+    </message>
 </context>
 <context>
     <name>Portal::SharedWorlds</name>
@@ -57235,6 +57243,10 @@ Are you sure?</source>
             <numerusform>%Ln명</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose which mods friends get, and which they can turn off.</source>
+        <translation>친구가 받을 모드와 끌 수 있는 모드를 고르세요.</translation>
+    </message>
 </context>
 <context>
     <name>ShareDiffList</name>
@@ -57720,6 +57732,14 @@ Are you sure?</source>
             <numerusform>멤버 %Ln명에게 업데이트 배포</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose mods</source>
+        <translation>모드 고르기</translation>
+    </message>
+    <message>
+        <source>Accepted your invite</source>
+        <translation>초대를 수락했어요</translation>
+    </message>
 </context>
 <context>
     <name>SharePickStep</name>
@@ -57971,6 +57991,48 @@ Are you sure?</source>
         <source>%Ln mods are optional.</source>
         <translation>
             <numerusform>모드 %Ln개는 선택 사항이에요.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn off Share to keep a mod to yourself. Each friend decides about optional ones.</source>
+        <translation>공유를 끄면 나만 쓰는 모드가 돼요. 선택 모드는 친구가 각자 정해요.</translation>
+    </message>
+    <message>
+        <source>Client</source>
+        <translation>클라이언트</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>서버</translation>
+    </message>
+    <message>
+        <source>Only needed on your side; a server does not need it</source>
+        <translation>내 쪽에서만 필요하고 서버에는 필요 없음</translation>
+    </message>
+    <message>
+        <source>Only does something on a server</source>
+        <translation>서버에서만 작동</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln other mods here need it</source>
+        <translation>
+            <numerusform>여기 있는 다른 모드 %Ln개에 필요해요</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Share %1</source>
+        <translation>%1 공유</translation>
+    </message>
+    <message numerus="yes">
+        <source>You keep %Ln mods to yourself.</source>
+        <translation>
+            <numerusform>모드 %Ln개는 공유하지 않아요.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Push update to %Ln members</source>
+        <translation>
+            <numerusform>멤버 %Ln명에게 업데이트 배포</numerusform>
         </translation>
     </message>
 </context>

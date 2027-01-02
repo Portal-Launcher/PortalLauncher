@@ -11,7 +11,7 @@ Dialog {
     id: dialog
 
     property var instance: null
-    // pick, review, upload, invite, manage, stop
+    // pick, review, upload, invite, manage, choose, stop
     property string view: "pick"
     property string tab: "update"
     property var manifest: null
@@ -60,10 +60,11 @@ Dialog {
     width: Math.min(760, roomWide - 48)
     title: view === "pick" ? qsTr("Share an instance")
          : view === "stop" ? qsTr("Stop sharing %1?").arg(shortName)
-         : view === "manage" ? shortName
+         : view === "manage" || view === "choose" ? shortName
          : qsTr("Share %1").arg(shortName)
     subtitle: view === "pick" ? qsTr("Friends get the same Minecraft version, mods and settings, and your changes after that.")
             : view === "review" ? qsTr("Friends get this instance, and every update you push later. It works for friends on the Modrinth App too.")
+            : view === "choose" ? qsTr("Choose which mods friends get, and which they can turn off.")
             : view === "upload" ? qsTr("Sending the list of mods, and the files that are not on Modrinth.")
             : view === "invite" ? qsTr("Shared. Send the link, or invite friends from here.")
             : view === "stop" ? qsTr("This cannot be undone. Sharing it again later means uploading it as a new pack and inviting everyone again.")
@@ -207,11 +208,32 @@ Dialog {
                         pack: dialog.pack
                         onTabChanged: dialog.tab = tab
                         onStopRequested: dialog.view = "stop"
+                        onChooseRequested: {
+                            dialog.manifest = Sharing.choices(dialog.instance)
+                            dialog.manifest.filter = "mods"
+                            dialog.manifest.search = ""
+                            dialog.view = "choose"
+                        }
                         onFinished: dialog.close()
                         onInstanceRequested: {
                             const id = dialog.instance.instanceId
                             dialog.close()
                             dialog.navigate("instance", { id: id })
+                        }
+                    }
+                }
+                Loader {
+                    anchors.fill: parent
+                    active: dialog.view === "choose" && dialog.pack !== null
+                    sourceComponent: ShareReviewStep {
+                        manifest: dialog.manifest
+                        members: dialog.pack ? Math.max(0, dialog.pack.members.length - 1) : 0
+                        editing: true
+                        onCancelled: dialog.view = "manage"
+                        onConfirmed: {
+                            Sharing.pushChoices(dialog.pack)
+                            dialog.tab = "update"
+                            dialog.view = "manage"
                         }
                     }
                 }

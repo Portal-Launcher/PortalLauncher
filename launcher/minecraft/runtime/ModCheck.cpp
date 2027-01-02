@@ -266,18 +266,47 @@ bool allows(bool maven, const QStringList& ranges, const QString& version)
     });
 }
 
+namespace {
+
+/** The metadata files a loader goes by, the one it would rather have first. */
+QStringList filesOf(const QString& loader)
+{
+    if (loader == QLatin1String("quilt"))
+        return { kQuilt, kFabric };
+    if (loader == QLatin1String("fabric"))
+        return { kFabric };
+    if (loader == QLatin1String("neoforge"))
+        return { kNeoForge, kForge };
+    if (loader == QLatin1String("forge"))
+        return { kForge };
+    return {};
+}
+
+QList<ModSays> pickMods(const QMap<QString, QList<ModSays>>& from, const QString& loader)
+{
+    for (const QString& file : filesOf(loader)) {
+        if (from.contains(file))
+            return from.value(file);
+    }
+    return from.size() == 1 ? from.first() : QList<ModSays>();
+}
+
+}  // namespace
+
+QList<ModSays> modsFor(const JarSays& jar, const QString& loader)
+{
+    return pickMods(jar.mods, loader);
+}
+
+bool carries(const JarSays& jar, const QString& loader, const QString& id)
+{
+    const QList<ModSays> inside = pickMods(jar.inside, loader);
+    return std::any_of(inside.cbegin(), inside.cend(), [&id](const ModSays& mod) { return mod.id == id || mod.provides.contains(id); });
+}
+
 Side sideOf(const JarSays& jar, const QString& loader)
 {
-    QStringList files;
-    if (loader == QLatin1String("quilt"))
-        files = { kQuilt, kFabric };
-    else if (loader == QLatin1String("fabric"))
-        files = { kFabric };
-    else if (loader == QLatin1String("neoforge"))
-        files = { kNeoForge, kForge };
-    else if (loader == QLatin1String("forge"))
-        files = { kForge };
-    for (const QString& file : std::as_const(files)) {
+    for (const QString& file : filesOf(loader)) {
         if (jar.sides.contains(file))
             return jar.sides.value(file);
     }

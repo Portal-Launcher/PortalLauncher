@@ -93,8 +93,10 @@ class LiveApi : public SocialApi {
     Task* pushTask(BaseInstance* instance, const PushOptions& options) override
     {
         auto* task = new ModrinthSharedPublishTask(instance, options.force, options.setConfigSpec ? std::optional<QString>(options.configSpec) : std::nullopt);
-        if (options.setOptional)
+        if (options.setOptional) {
             task->setOptional(options.optionalProjects, options.optionalFiles);
+            task->setLeftOut(options.leftOut);
+        }
         return task;
     }
     Task* updateTask(BaseInstance* instance, int confirmedVersion, ModrinthShared::PackAsker ask) override

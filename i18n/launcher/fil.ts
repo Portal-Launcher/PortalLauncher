@@ -39853,6 +39853,14 @@ Ituloy?</translation>
             <numerusform>%n server</numerusform>
         </translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work without %2.</source>
+        <translation>Hindi gagana ang %1 kung wala ang %2.</translation>
+    </message>
+    <message>
+        <source>You keep this one to yourself.</source>
+        <translation>Sa iyo lang ang mod na ito.</translation>
+    </message>
 </context>
 <context>
     <name>Portal::SharedWorlds</name>
@@ -57623,6 +57631,10 @@ Sigurado ka ba?</numerusform>
             <numerusform>%Ln tao</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose which mods friends get, and which they can turn off.</source>
+        <translation>Piliin kung aling mga mod ang makukuha ng mga kaibigan mo, at alin ang puwede nilang i-off.</translation>
+    </message>
 </context>
 <context>
     <name>ShareDiffList</name>
@@ -58118,6 +58130,14 @@ Sigurado ka ba?</numerusform>
             <numerusform>Mag-publish ng update sa %Ln miyembro</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose mods</source>
+        <translation>Pumili ng mga mod</translation>
+    </message>
+    <message>
+        <source>Accepted your invite</source>
+        <translation>Tinanggap ang imbitasyon mo</translation>
+    </message>
 </context>
 <context>
     <name>SharePickStep</name>
@@ -58375,6 +58395,51 @@ Sigurado ka ba?</numerusform>
         <translation>
             <numerusform>%Ln mod ang opsyonal.</numerusform>
             <numerusform>%Ln mod ang opsyonal.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn off Share to keep a mod to yourself. Each friend decides about optional ones.</source>
+        <translation>I-off ang I-share para sa iyo lang ang isang mod. Bawat kaibigan ang magpapasya sa mga opsyonal.</translation>
+    </message>
+    <message>
+        <source>Client</source>
+        <translation>Client</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <source>Only needed on your side; a server does not need it</source>
+        <translation>Sa iyo lang kailangan; hindi ito kailangan ng server</translation>
+    </message>
+    <message>
+        <source>Only does something on a server</source>
+        <translation>Sa server lang may ginagawa</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln other mods here need it</source>
+        <translation>
+            <numerusform>Kailangan ito ng %Ln pang mod dito</numerusform>
+            <numerusform>Kailangan ito ng %Ln pang mod dito</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Share %1</source>
+        <translation>I-share ang %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>You keep %Ln mods to yourself.</source>
+        <translation>
+            <numerusform>%Ln mod ang sa iyo lang.</numerusform>
+            <numerusform>%Ln mod ang sa iyo lang.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Push update to %Ln members</source>
+        <translation>
+            <numerusform>Mag-publish ng update sa %Ln miyembro</numerusform>
+            <numerusform>Mag-publish ng update sa %Ln miyembro</numerusform>
         </translation>
     </message>
 </context>

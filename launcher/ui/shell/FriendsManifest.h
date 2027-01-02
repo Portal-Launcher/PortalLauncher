@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -14,6 +15,7 @@
 #include <functional>
 #include <memory>
 
+#include "minecraft/ModSides.h"
 #include "portalsocial/ManifestScan.h"
 #include "portalsocial/SocialApi.h"
 
@@ -65,7 +67,9 @@ void resolveVersions(PortalSocial::SocialApi* api, QObject* ctx, const QStringLi
 // Modrinth which files it knows; until both are back, `loading` is true and the counts are zero.
 //
 // row: { itemId, name, version, kind: "mod" | "resourcepack" | "files",
-//        source: "modrinth" | "upload" | "disabled", size, optional, reason }
+//        source: "modrinth" | "upload" | "disabled", size, optional, reason,
+//        shared: false when the owner keeps it to themselves,
+//        side: "client" | "server" | "", neededBy: how many mods here do not start without it }
 class ShareManifest : public QObject {
     Q_OBJECT
     Q_PROPERTY(QObject* instance READ instance CONSTANT)
@@ -78,6 +82,10 @@ class ShareManifest : public QObject {
     Q_PROPERTY(int disabledCount READ disabledCount NOTIFY changed)
     Q_PROPERTY(int blockedCount READ blockedCount CONSTANT)
     Q_PROPERTY(int optionalCount READ optionalCount NOTIFY changed)
+    // Mods that are on and stay with the owner; in none of the counts above.
+    Q_PROPERTY(int leftOutCount READ leftOutCount NOTIFY changed)
+    // Said when a mod friends get does not start without one they do not; empty when all is well.
+    Q_PROPERTY(QString missing READ missing NOTIFY changed)
     Q_PROPERTY(int packCount READ packCount NOTIFY changed)
     Q_PROPERTY(double packBytes READ packBytes NOTIFY changed)
     // Whether the launcher has its pack shrinker next to it at all. How much it saves is only
@@ -106,6 +114,8 @@ class ShareManifest : public QObject {
     int disabledCount() const { return m_disabledCount; }
     int blockedCount() const { return 0; }
     int optionalCount() const { return m_optionalCount; }
+    int leftOutCount() const { return m_leftOutCount; }
+    QString missing() const { return m_missing; }
     int packCount() const { return m_packCount; }
     double packBytes() const { return m_packBytes; }
     bool canShrink() const;
@@ -123,10 +133,13 @@ class ShareManifest : public QObject {
     int matchCount() const { return m_rows->count(); }
 
     Q_INVOKABLE void setOptional(const QString& itemId, bool value);
+    Q_INVOKABLE void setShared(const QString& itemId, bool value);
     // The files an upload sends, in order. [{ name, size }]
     Q_INVOKABLE QVariantList uploads() const;
     // Reads the instance again; what was marked optional is kept.
     Q_INVOKABLE void reload();
+    // The same, with the choices the shared pack has now in place of those made here.
+    void startOver();
 
     // What a push needs from the review.
     PortalSocial::PushOptions pushOptions() const;
@@ -151,6 +164,13 @@ class ShareManifest : public QObject {
     QString m_filter = QStringLiteral("mods");
     QString m_search;
     QString m_error;
+    QHash<QString, ModSides::Tag> m_tags;
+    // The pack's own choices. Those for mods that are off or gone for now are kept as they are.
+    QStringList m_packProjects;
+    QStringList m_packFiles;
+    QStringList m_packLeftOut;
+    bool m_fromPack = false;
+    QString m_missing;
     std::shared_ptr<std::atomic_bool> m_abort;
     int m_generation = 0;
     bool m_loading = false;
@@ -160,6 +180,7 @@ class ShareManifest : public QObject {
     int m_uploadCount = 0;
     int m_disabledCount = 0;
     int m_optionalCount = 0;
+    int m_leftOutCount = 0;
     int m_packCount = 0;
     double m_packBytes = 0;
     double m_uploadBytes = 0;

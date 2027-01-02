@@ -39567,6 +39567,14 @@ Teruskan?</translation>
             <numerusform>%n server</numerusform>
         </translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work without %2.</source>
+        <translation>%1 tidak berfungsi tanpa %2.</translation>
+    </message>
+    <message>
+        <source>You keep this one to yourself.</source>
+        <translation>Anda simpan mod ini untuk diri sendiri.</translation>
+    </message>
 </context>
 <context>
     <name>Portal::SharedWorlds</name>
@@ -57236,6 +57244,10 @@ Teruskan?</numerusform>
             <numerusform>%Ln orang</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose which mods friends get, and which they can turn off.</source>
+        <translation>Pilih mod yang rakan anda dapat, dan yang boleh mereka matikan.</translation>
+    </message>
 </context>
 <context>
     <name>ShareDiffList</name>
@@ -57721,6 +57733,14 @@ Teruskan?</numerusform>
             <numerusform>Terbitkan kepada %Ln ahli</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose mods</source>
+        <translation>Pilih mod</translation>
+    </message>
+    <message>
+        <source>Accepted your invite</source>
+        <translation>Menerima jemputan anda</translation>
+    </message>
 </context>
 <context>
     <name>SharePickStep</name>
@@ -57972,6 +57992,48 @@ Teruskan?</numerusform>
         <source>%Ln mods are optional.</source>
         <translation>
             <numerusform>%Ln mod ialah pilihan.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn off Share to keep a mod to yourself. Each friend decides about optional ones.</source>
+        <translation>Matikan Kongsi untuk simpan mod sendiri. Setiap rakan tentukan mod pilihan.</translation>
+    </message>
+    <message>
+        <source>Client</source>
+        <translation>Klien</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Server</translation>
+    </message>
+    <message>
+        <source>Only needed on your side; a server does not need it</source>
+        <translation>Hanya diperlukan di pihak anda; server tidak memerlukannya</translation>
+    </message>
+    <message>
+        <source>Only does something on a server</source>
+        <translation>Hanya berfungsi di server</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln other mods here need it</source>
+        <translation>
+            <numerusform>%Ln mod lain di sini memerlukannya</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Share %1</source>
+        <translation>Kongsi %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>You keep %Ln mods to yourself.</source>
+        <translation>
+            <numerusform>Anda simpan %Ln mod untuk diri sendiri.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Push update to %Ln members</source>
+        <translation>
+            <numerusform>Terbitkan kepada %Ln ahli</numerusform>
         </translation>
     </message>
 </context>

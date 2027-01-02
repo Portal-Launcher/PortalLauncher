@@ -39564,6 +39564,14 @@ Are you sure?</source>
             <numerusform>%n 个服务器</numerusform>
         </translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work without %2.</source>
+        <translation>%1 缺少 %2 就无法运行。</translation>
+    </message>
+    <message>
+        <source>You keep this one to yourself.</source>
+        <translation>此模组仅自己保留。</translation>
+    </message>
 </context>
 <context>
     <name>Portal::SharedWorlds</name>
@@ -57232,6 +57240,10 @@ Are you sure?</source>
             <numerusform>%Ln 人</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose which mods friends get, and which they can turn off.</source>
+        <translation>选择好友会收到哪些模组，以及哪些可以关闭。</translation>
+    </message>
 </context>
 <context>
     <name>ShareDiffList</name>
@@ -57717,6 +57729,14 @@ Are you sure?</source>
             <numerusform>向 %Ln 位成员推送更新</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose mods</source>
+        <translation>选择模组</translation>
+    </message>
+    <message>
+        <source>Accepted your invite</source>
+        <translation>已接受你的邀请</translation>
+    </message>
 </context>
 <context>
     <name>SharePickStep</name>
@@ -57968,6 +57988,48 @@ Are you sure?</source>
         <source>%Ln mods are optional.</source>
         <translation>
             <numerusform>%Ln 个 Mod 为可选。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn off Share to keep a mod to yourself. Each friend decides about optional ones.</source>
+        <translation>关闭分享即可仅自己保留模组。可选模组由每位好友自行决定。</translation>
+    </message>
+    <message>
+        <source>Client</source>
+        <translation>客户端</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>服务器</translation>
+    </message>
+    <message>
+        <source>Only needed on your side; a server does not need it</source>
+        <translation>只需要装在你这边；服务器不需要</translation>
+    </message>
+    <message>
+        <source>Only does something on a server</source>
+        <translation>只在服务器上起作用</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln other mods here need it</source>
+        <translation>
+            <numerusform>这里还有 %Ln 个 Mod 需要它</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Share %1</source>
+        <translation>分享 %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>You keep %Ln mods to yourself.</source>
+        <translation>
+            <numerusform>%Ln 个模组仅自己保留。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Push update to %Ln members</source>
+        <translation>
+            <numerusform>向 %Ln 位成员推送更新</numerusform>
         </translation>
     </message>
 </context>

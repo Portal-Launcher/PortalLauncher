@@ -39564,6 +39564,14 @@ Are you sure?</source>
             <numerusform>%n個のサーバー</numerusform>
         </translation>
     </message>
+    <message>
+        <source>%1 doesn&apos;t work without %2.</source>
+        <translation>%1 は %2 がないと動きません。</translation>
+    </message>
+    <message>
+        <source>You keep this one to yourself.</source>
+        <translation>この Mod は共有しません。</translation>
+    </message>
 </context>
 <context>
     <name>Portal::SharedWorlds</name>
@@ -57232,6 +57240,10 @@ Are you sure?</source>
             <numerusform>%Ln人</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose which mods friends get, and which they can turn off.</source>
+        <translation>フレンドに渡す Mod と、オフにできる Mod を選びます。</translation>
+    </message>
 </context>
 <context>
     <name>ShareDiffList</name>
@@ -57717,6 +57729,14 @@ Are you sure?</source>
             <numerusform>メンバー%Ln人にアップデートを配信</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Choose mods</source>
+        <translation>Mod を選ぶ</translation>
+    </message>
+    <message>
+        <source>Accepted your invite</source>
+        <translation>招待を承認しました</translation>
+    </message>
 </context>
 <context>
     <name>SharePickStep</name>
@@ -57968,6 +57988,48 @@ Are you sure?</source>
         <source>%Ln mods are optional.</source>
         <translation>
             <numerusform>%Ln個のModは任意です。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Turn off Share to keep a mod to yourself. Each friend decides about optional ones.</source>
+        <translation>共有をオフにすると自分だけの Mod になります。任意の Mod は各フレンドが決めます。</translation>
+    </message>
+    <message>
+        <source>Client</source>
+        <translation>クライアント</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>サーバー</translation>
+    </message>
+    <message>
+        <source>Only needed on your side; a server does not need it</source>
+        <translation>自分側でのみ必要。サーバーには不要です</translation>
+    </message>
+    <message>
+        <source>Only does something on a server</source>
+        <translation>サーバーでのみ機能します</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln other mods here need it</source>
+        <translation>
+            <numerusform>ここにあるほかの%Ln個のModが必要としています</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Share %1</source>
+        <translation>%1 を共有</translation>
+    </message>
+    <message numerus="yes">
+        <source>You keep %Ln mods to yourself.</source>
+        <translation>
+            <numerusform>%Ln 個の Mod は共有しません。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Push update to %Ln members</source>
+        <translation>
+            <numerusform>メンバー%Ln人にアップデートを配信</numerusform>
         </translation>
     </message>
 </context>

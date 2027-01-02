@@ -58,6 +58,11 @@ struct JarSays {
     bool complete = true;
 };
 
+/** The mods this loader finds in a jar; those of another loader when it has none for this one, as through a bridge. */
+QList<ModSays> modsFor(const JarSays& jar, const QString& loader);
+/** Whether a jar brings this mod along inside itself. */
+bool carries(const JarSays& jar, const QString& loader, const QString& id);
+
 JarSays readJar(const RangeReader& read, qint64 size);
 JarSays readJar(const QString& path);
 

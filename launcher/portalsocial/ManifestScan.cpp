@@ -199,4 +199,12 @@ QString optionalKeyOf(const ManifestRow& row)
     return row.fileName;
 }
 
+void markLeftOut(QList<ManifestRow>& rows, const QStringList& keys)
+{
+    for (ManifestRow& row : rows) {
+        row.leftOut = row.kind == QLatin1String("mod") && row.source != QLatin1String("disabled") &&
+                      (keys.contains(row.fileName) || (!row.projectId.isEmpty() && keys.contains(row.projectId)));
+    }
+}
+
 }  // namespace PortalSocial

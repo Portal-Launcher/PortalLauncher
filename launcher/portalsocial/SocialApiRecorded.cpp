@@ -534,6 +534,7 @@ class RecordedPush : public Task {
         if (m_options.setOptional) {
             m_attachment.optionalProjects = m_options.optionalProjects;
             m_attachment.optionalFiles = m_options.optionalFiles;
+            m_attachment.leftOut = m_options.leftOut;
         }
         setStatus(QStringLiteral("Scanning instance content…"));
         setProgress(1, 6);
@@ -559,7 +560,11 @@ class RecordedPush : public Task {
                 for (const ScannedFile& file : scan.files) {
                     if (file.disabled)
                         continue;
-                    const QString versionId = m_api->fileVersion(file.sha1).value(QStringLiteral("id")).toString();
+                    const QJsonObject version = m_api->fileVersion(file.sha1);
+                    const QString versionId = version.value(QStringLiteral("id")).toString();
+                    if (file.type == QLatin1String("mod") &&
+                        (m_attachment.leftOut.contains(file.fileName) || m_attachment.leftOut.contains(version.value(QStringLiteral("project_id")).toString())))
+                        continue;
                     if (!versionId.isEmpty()) {
                         m_modrinthIds.append(versionId);
                         m_managed.append({ file.rel, file.sha1, file.size, QStringLiteral("modrinth:") + versionId, QString() });

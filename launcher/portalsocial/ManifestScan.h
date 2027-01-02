@@ -55,6 +55,8 @@ struct ManifestRow {
     // The file as it is on disk, whatever it costs.
     double fileSize = 0;
     bool optional = false;
+    // The owner keeps it to themselves: on here, and not part of the pack.
+    bool leftOut = false;
     QString reason;
     // The pieces that decide what an optional mod is called in the pack.
     QString projectId;
@@ -80,5 +82,8 @@ QStringList projectIdsIn(const QHash<QString, VersionFacts>& facts);
 
 // The key the share stores for an optional row: the Modrinth project, or the file's own name.
 QString optionalKeyOf(const ManifestRow& row);
+
+// Marks the mods that stay with the owner.
+void markLeftOut(QList<ManifestRow>& rows, const QStringList& keys);
 
 }  // namespace PortalSocial

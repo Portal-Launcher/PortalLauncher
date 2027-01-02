@@ -388,6 +388,14 @@ class PackStateTest : public QObject {
         QCOMPARE(snapshot.at(0).size, 900);
         QCOMPARE(snapshot.at(1).source, QStringLiteral("external"));
 
+        // Nor is what the owner keeps to themselves, by its project or by its file.
+        QList<ManifestRow> kept = rows;
+        markLeftOut(kept, { "p1", "minimap.jar.disabled" });
+        QVERIFY(kept.at(0).leftOut && !kept.at(1).leftOut && !kept.at(2).leftOut);
+        QCOMPARE(snapshotOf(kept).size(), 1);
+        markLeftOut(kept, { "my-tweaks.jar" });
+        QVERIFY(!kept.at(0).leftOut && kept.at(1).leftOut);
+
         // The same pack later: Sodium moved on, the tweaks are gone, a new mod came in.
         QList<SnapshotFile> later = snapshot;
         later[0].sha1 = QStringLiteral("cc");

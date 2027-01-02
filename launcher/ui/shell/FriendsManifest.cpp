@@ -10,7 +10,10 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "InstanceItem.h"
+#include "PlayMods.h"
 #include "ShellNull.h"
+#include "minecraft/MinecraftInstance.h"
+#include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "settings/SettingsObject.h"
 #include "tools/PackSquash.h"
 
@@ -174,7 +177,8 @@ ShareManifest::ShareManifest(SocialApi* api, InstanceItem* instance, QObject* pa
     , m_api(api)
     , m_instance(instance)
     , m_rows(new ShareRows({ QStringLiteral("itemId"), QStringLiteral("name"), QStringLiteral("version"), QStringLiteral("kind"),
-                             QStringLiteral("source"), QStringLiteral("size"), QStringLiteral("optional"), QStringLiteral("reason") },
+                             QStringLiteral("source"), QStringLiteral("size"), QStringLiteral("optional"), QStringLiteral("reason"),
+                             QStringLiteral("shared"), QStringLiteral("side"), QStringLiteral("neededBy") },
                            this))
 {
     connect(m_rows, &ShareRows::countChanged, this, &ShareManifest::matchCountChanged);
@@ -238,6 +242,23 @@ void ShareManifest::setSearch(const QString& search)
     rebuild();
 }
 
+void ShareManifest::startOver()
+{
+    m_items.clear();
+    m_fromPack = false;
+    if (m_instance && m_instance->instance()) {
+        if (const auto attachment = ModrinthShared::Attachment::load(m_instance->instance()->instanceRoot()); attachment && attachment->isOwner()) {
+            m_packProjects = attachment->optionalProjects;
+            m_packFiles = attachment->optionalFiles;
+            m_packLeftOut = attachment->leftOut;
+            m_fromPack = true;
+        }
+    }
+    recount();
+    rebuild();
+    reload();
+}
+
 void ShareManifest::reload()
 {
     if (!m_instance || !m_instance->instance())
@@ -254,28 +275,41 @@ void ShareManifest::reload()
     QPointer<ShareManifest> self(this);
     auto abort = m_abort;
     // Every file that is switched on is read to the end for its hash, which takes a while for a big pack.
-    (void)QtConcurrent::run([self, gameRoot, abort, generation] {
+    const QString modsRoot = m_instance->instance()->modsRoot();
+    const QString loader = Runtime::loaderId(gameFactsOf(m_instance).loader);
+    (void)QtConcurrent::run([self, gameRoot, modsRoot, loader, abort, generation] {
         const ScanResult scan = scanGameRoot(gameRoot, abort.get());
+        const auto tags = scan.aborted ? QHash<QString, ModSides::Tag>() : ModSides::tags(modsRoot, loader);
         QMetaObject::invokeMethod(
             qApp,
-            [self, scan, generation] {
+            [self, scan, tags, generation] {
                 if (!self || generation != self->m_generation || scan.aborted)
                     return;
                 self->m_scan = scan;
+                self->m_tags = tags;
                 classifyScan(self->m_api, self, scan, [self, generation](bool ok, const Classification& known) {
                     if (!self || generation != self->m_generation)
                         return;
-                    // What was marked optional before a reload stays marked.
+                    // What was chosen before a reload stays chosen.
                     QSet<QString> optional;
+                    QStringList leftOut;
                     for (const ManifestRow& row : std::as_const(self->m_items)) {
                         if (row.optional)
                             optional.insert(optionalKeyOf(row));
+                        if (row.leftOut)
+                            leftOut.append(optionalKeyOf(row));
+                    }
+                    if (self->m_items.isEmpty() && self->m_fromPack) {
+                        optional = QSet<QString>(self->m_packProjects.cbegin(), self->m_packProjects.cend());
+                        optional.unite(QSet<QString>(self->m_packFiles.cbegin(), self->m_packFiles.cend()));
+                        leftOut = self->m_packLeftOut;
                     }
                     self->m_items = ok ? buildManifestRows(self->m_scan, known) : QList<ManifestRow>();
                     for (ManifestRow& row : self->m_items) {
                         row.optional =
                             row.kind == QLatin1String("mod") && row.source != QLatin1String("disabled") && optional.contains(optionalKeyOf(row));
                     }
+                    markLeftOut(self->m_items, leftOut);
                     self->m_error =
                         ok ? QString() : tr("Could not check which of these mods are on Modrinth. Check your connection and try again.");
                     self->m_loading = false;
@@ -289,11 +323,15 @@ void ShareManifest::reload()
 
 void ShareManifest::recount()
 {
-    m_modCount = m_modrinthCount = m_uploadCount = m_disabledCount = m_optionalCount = m_packCount = 0;
+    m_modCount = m_modrinthCount = m_uploadCount = m_disabledCount = m_optionalCount = m_packCount = m_leftOutCount = 0;
     m_packBytes = m_uploadBytes = 0;
     for (const ManifestRow& row : std::as_const(m_items)) {
         if (row.source == QLatin1String("disabled")) {
             m_disabledCount++;
+            continue;
+        }
+        if (row.leftOut) {
+            m_leftOutCount++;
             continue;
         }
         if (row.kind == QLatin1String("mod"))
@@ -312,6 +350,28 @@ void ShareManifest::recount()
             m_packBytes += row.size;
         }
     }
+    // A mod that friends may switch off is no reason to worry: they can do without it.
+    m_missing.clear();
+    if (m_leftOutCount > 0) {
+        // A file name can be longer than the line the sentence is on.
+        const auto brief = [](const QString& name) { return name.size() > 30 ? name.left(28).trimmed() + QChar(0x2026) : name; };
+        QHash<QString, const ManifestRow*> sent;
+        for (const ManifestRow& row : std::as_const(m_items)) {
+            if (row.kind == QLatin1String("mod") && !row.leftOut && !row.optional && row.source != QLatin1String("disabled"))
+                sent.insert(row.fileName, &row);
+        }
+        for (const ManifestRow& row : std::as_const(m_items)) {
+            if (!row.leftOut || !m_missing.isEmpty())
+                continue;
+            for (const QString& file : m_tags.value(row.fileName).neededBy) {
+                if (const ManifestRow* other = sent.value(file)) {
+                    //: %1 and %2 are mods
+                    m_missing = tr("%1 doesn't work without %2.").arg(brief(other->name), brief(row.name));
+                    break;
+                }
+            }
+        }
+    }
     if (m_includeConfigs && m_scan.configFiles > 0) {
         m_uploadCount++;
         m_uploadBytes += static_cast<double>(m_scan.configBytes);
@@ -325,8 +385,8 @@ void ShareManifest::rebuild()
     QList<ManifestRow> list;
     for (const ManifestRow& row : std::as_const(m_items)) {
         const bool off = row.source == QLatin1String("disabled");
-        const bool wanted = m_filter == QLatin1String("uploads") ? row.source == QLatin1String("upload")
-                            : m_filter == QLatin1String("left")  ? off
+        const bool wanted = m_filter == QLatin1String("uploads") ? row.source == QLatin1String("upload") && !row.leftOut
+                            : m_filter == QLatin1String("left")  ? off || row.leftOut
                                                                  : row.kind == QLatin1String("mod") && !off;
         if (wanted)
             list.append(row);
@@ -372,7 +432,10 @@ void ShareManifest::rebuild()
                                  { QStringLiteral("source"), row.source },
                                  { QStringLiteral("size"), row.size },
                                  { QStringLiteral("optional"), row.optional },
-                                 { QStringLiteral("reason"), row.reason } });
+                                 { QStringLiteral("reason"), row.leftOut ? tr("You keep this one to yourself.") : row.reason },
+                                 { QStringLiteral("shared"), !row.leftOut },
+                                 { QStringLiteral("side"), m_tags.value(row.fileName).side },
+                                 { QStringLiteral("neededBy"), static_cast<int>(m_tags.value(row.fileName).neededBy.size()) } });
     }
     m_rows->reset(rows);
     emit matchCountChanged();
@@ -386,9 +449,23 @@ void ShareManifest::setOptional(const QString& itemId, bool value)
         if (row.kind != QLatin1String("mod") || row.source == QLatin1String("disabled") || row.optional == value)
             return;
         row.optional = value;
-        m_optionalCount += value ? 1 : -1;
         m_rows->set(static_cast<int>(m_shown.indexOf(itemId)), QStringLiteral("optional"), value);
-        emit changed();
+        recount();
+        return;
+    }
+}
+
+void ShareManifest::setShared(const QString& itemId, bool value)
+{
+    for (ManifestRow& row : m_items) {
+        if (row.itemId != itemId)
+            continue;
+        if (row.kind != QLatin1String("mod") || row.source == QLatin1String("disabled") || row.leftOut != value)
+            return;
+        row.leftOut = !value;
+        // The row stays where it is, so a slip is put right with a second press.
+        m_rows->set(static_cast<int>(m_shown.indexOf(itemId)), QStringLiteral("shared"), value);
+        recount();
         return;
     }
 }
@@ -397,7 +474,7 @@ QVariantList ShareManifest::uploads() const
 {
     QVariantList out;
     for (const ManifestRow& row : m_items) {
-        if (row.source == QLatin1String("upload"))
+        if (row.source == QLatin1String("upload") && !row.leftOut)
             out.append(QVariantMap{ { QStringLiteral("name"), row.fileName }, { QStringLiteral("size"), row.size } });
     }
     if (m_includeConfigs && m_scan.configFiles > 0) {
@@ -413,13 +490,31 @@ PushOptions ShareManifest::pushOptions() const
     options.setConfigSpec = true;
     options.configSpec = m_includeConfigs ? QStringLiteral("all") : QString();
     options.setOptional = true;
+    QSet<QString> here;
     for (const ManifestRow& row : m_items) {
+        if (row.source != QLatin1String("disabled")) {
+            here.insert(optionalKeyOf(row));
+            here.insert(row.fileName);
+        }
+        if (row.leftOut)
+            options.leftOut.append(optionalKeyOf(row));
         if (!row.optional)
             continue;
         if (row.source == QLatin1String("modrinth") && !row.projectId.isEmpty())
             options.optionalProjects.append(row.projectId);
         else
             options.optionalFiles.append(row.fileName);
+    }
+    if (m_fromPack) {
+        const auto keep = [&here](const QStringList& from, QStringList& to) {
+            for (const QString& key : from) {
+                if (!here.contains(key) && !to.contains(key))
+                    to.append(key);
+            }
+        };
+        keep(m_packProjects, options.optionalProjects);
+        keep(m_packFiles, options.optionalFiles);
+        keep(m_packLeftOut, options.leftOut);
     }
     options.force = true;
     return options;

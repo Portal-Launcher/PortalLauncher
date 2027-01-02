@@ -22,6 +22,7 @@ Item {
     signal stopRequested()
     signal finished()
     signal instanceRequested()
+    signal chooseRequested()
 
     readonly property int memberCount: pack ? pack.members.length : 0
     readonly property int otherCount: Math.max(0, memberCount - 1)
@@ -134,6 +135,19 @@ Item {
             anchors.fill: parent
             visible: view.tab === "update"
 
+            Button {
+                id: chooseButton
+                objectName: "shareChoose"
+                z: 1
+                visible: view.pack !== null && !view.pushing
+                anchors.right: parent.right
+                y: Math.round((changesTitle.height - height) / 2)
+                size: "sm"
+                iconName: "sliders-horizontal"
+                text: qsTr("Choose mods")
+                onClicked: view.chooseRequested()
+            }
+
             // Changes to send
             Item {
                 anchors.fill: parent
@@ -146,6 +160,7 @@ Item {
                 }
                 Label {
                     anchors.right: parent.right
+                    anchors.rightMargin: chooseButton.width + 12
                     anchors.baseline: changesTitle.baseline
                     text: view.pack && view.pack.lastPush > 0 ? qsTr("Last pushed %1").arg(Social.ago(view.pack.lastPush)) : ""
                     role: "small"
@@ -172,7 +187,7 @@ Item {
                     readonly property real room: (uploadNote.visible ? uploadNote.y : changelog.y) - 10 - y
 
                     anchors.top: changesTitle.bottom
-                    anchors.topMargin: 10
+                    anchors.topMargin: 12
                     width: parent.width
                     height: Math.max(Math.min(3 * 34, diffList.height), diffGuard.fit(room - 10)) + 10
                     radius: Theme.radiusLg
