@@ -32,6 +32,8 @@ set(CORE_SOURCES
     archive/ArchiveWriter.h
     archive/Staging.cpp
     archive/Staging.h
+    archive/ZipAgain.cpp
+    archive/ZipAgain.h
     archive/Unpack.cpp
     archive/Unpack.h
     archive/ExportTree.cpp
