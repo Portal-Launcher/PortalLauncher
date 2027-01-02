@@ -154,16 +154,16 @@ QtObject {
         openedLists = who.followers === "friends"
         People.change({ who: who })
     }
-    readonly property var news: !opened ? [] : [{ key: "profile-late", act: "see", weight: "soon", title: qsTr("Friends can now comment on your profile"),
+    readonly property var news: !opened ? [] : [{ key: "profile-late", once: true, act: "see", weight: "soon", title: qsTr("Friends can now comment on your profile"),
         detail: qsTr("You can turn that off in Settings."), icon: "notebook-pen", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
     onNewsChanged: Notices.publish("profile-late", news)
-    readonly property var listNews: !openedLists ? [] : [{ key: "profile-lists", act: "see", weight: "soon", title: qsTr("Your profile now shows who your friends and followers are"),
+    readonly property var listNews: !openedLists ? [] : [{ key: "profile-lists", once: true, act: "see", weight: "soon", title: qsTr("Your profile now shows who your friends and followers are"),
         detail: qsTr("You can choose who sees each list in Settings."), icon: "users", button: qsTr("Settings"), page: "settings", args: { section: "portal", row: "profile" } }]
     onListNewsChanged: Notices.publish("profile-lists", listNews)
 
     // Up to 2.3.1 these had a setting. Said for a while to everybody who had a profile then, and gone once they took it off.
     readonly property var looks: !(People.available && People.mine && People.mine.state === "ready" && (People.mine.who || {}).skins === "everyone"
-                                   && !(((People.mine.profile || {}).joined || 0) >= Date.UTC(2026, 11, 28))) ? [] : [{ key: "profile-looks", stamp: "1", act: "see", weight: "soon",
+                                   && !(((People.mine.profile || {}).joined || 0) >= Date.UTC(2026, 11, 28))) ? [] : [{ key: "profile-looks", stamp: "1", once: true, act: "see", weight: "soon",
         title: qsTr("Everyone can now see your previous names, skins and capes"), detail: qsTr("You can hide any previous name or skin on your profile."), icon: "shirt",
         button: qsTr("Open"), page: "person", args: { id: "me", place: "wardrobe" }, until: Date.UTC(2027, 1, 1) }]
     onLooksChanged: Notices.publish("profile-looks", looks)

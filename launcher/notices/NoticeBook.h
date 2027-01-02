@@ -76,6 +76,8 @@ struct Notice {
     bool evenPlaying = false;
     // "Yes" can be said in the desktop's own message, because nothing in the window has to be read first.
     bool answerable = false;
+    // News that is told once: read in the list, it is not there again the next time its source says it.
+    bool once = false;
     // Only true for as long as Portal runs (a world that is open right now), so it is not kept for the next start.
     bool passing = false;
 
@@ -172,6 +174,7 @@ class Book {
         bool said = false;
         bool away = false;
         qint64 last = 0;
+        qint64 since = 0;  // when this stamp was first heard of
     };
 
     bool put(const Notice& notice, const QString& source, qint64 now);

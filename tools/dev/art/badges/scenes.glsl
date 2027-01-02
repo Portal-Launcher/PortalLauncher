@@ -135,7 +135,7 @@ void map_maker(vec3 q) {
 }
 // Bug hunter: a beetle. Its wing cases stand open towards you and close behind.
 void map_bugs(vec3 q) {
-    vec3 k = turnZ(q + vec3(0., 5.6, 0.), -.35) * 1.05; float o = apart();
+    vec3 k = turnZ(q + vec3(0., 3., 0.), -.35) * 1.05; float o = apart();
     vec3 b = k - vec3(0, -4., 0);
     power = .8 + .7 * o; put(cut_(b, vec3(7.6, 14., 4.2), 3.4), PORTAL, vec4(b * vec3(1.5, 1.35, 1.), 0.), PALE, 0.);
     vec3 s = vec3(abs(k.x), k.yz) - vec3(1., 9.4, 2.6); s = turnZ(s, .10 + .42 * o); s = turnY(s, -.20 * o);
@@ -150,10 +150,12 @@ void map_bugs(vec3 q) {
     put(cut_(a - vec3(0, 3.6, 0), vec3(1.2, 4.6, 1.2), .3), TINT, vec4(a, 14.), PALE, .3);
     a = turnZ(a - vec3(0, 7.4, 0), .75);
     put(cut_(a - vec3(0, 2., 0), vec3(1.2, 3.2, 1.2), .3), TINT, vec4(a, 14.), PALE, .3);
+    // The front pair reaches forward, the middle one out and the last one back, so no two of them meet.
     for (int i = 0; i < 3; i++) {
-        vec3 l = vec3(abs(k.x), k.yz) - vec3(6.4, 8.6 - 8.4 * float(i), -2.2); l = turnZ(l, -.50 + .50 * float(i));
+        float way = 1. - float(i);
+        vec3 l = vec3(abs(k.x), k.yz) - vec3(6.4, -.6 + 8.2 * way, -2.2); l = turnZ(l, -.02 + .42 * way);
         put(cut_(l - vec3(5.6, 0, 0), vec3(7., 1.8, 1.8), .5), TINT, vec4(l, 15.), VIOLET, .2);
-        l = turnZ(l - vec3(11.8, 0, 0), .85);
+        l = turnZ(l - vec3(11.8, 0, 0), i == 1 ? -.30 : i == 0 ? .55 : -.30);
         put(cut_(l - vec3(2.6, 0, 0), vec3(4., 1.5, 1.6), .5), TINT, vec4(l, 15.), PALE, .3);
     }
 }

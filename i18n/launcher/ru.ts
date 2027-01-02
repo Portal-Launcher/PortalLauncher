@@ -33891,8 +33891,8 @@ Are you sure?</source>
         <translation>Автор с %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Подключите аккаунт Modrinth, где у вашего мода или сборки больше 10&#xa0;000 загрузок, и нажмите «Проверить».</translation>
+        <source>Have a mod or a pack on Modrinth with more than 100,000 downloads, connect that account, and press Check.</source>
+        <translation>Подключите аккаунт Modrinth, где у вашего мода или сборки больше 100&#xa0;000 загрузок, и нажмите «Проверить».</translation>
     </message>
     <message>
         <source>Contributor</source>

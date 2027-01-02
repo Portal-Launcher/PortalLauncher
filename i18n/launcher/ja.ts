@@ -33405,8 +33405,8 @@ Are you sure?</source>
         <translation>%1からクリエイター</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>ダウンロード数が10,000回を超えるModかパックをModrinthで公開しているともらえます。そのアカウントを連携して「確認」を押してください。</translation>
+        <source>Have a mod or a pack on Modrinth with more than 100,000 downloads, connect that account, and press Check.</source>
+        <translation>ダウンロード数が100,000回を超えるModかパックをModrinthで公開しているともらえます。そのアカウントを連携して「確認」を押してください。</translation>
     </message>
     <message>
         <source>Contributor</source>

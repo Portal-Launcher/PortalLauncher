@@ -33648,8 +33648,8 @@ Bist du sicher?</translation>
         <translation>Ersteller seit %1</translation>
     </message>
     <message>
-        <source>Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.</source>
-        <translation>Du brauchst auf Modrinth eine Mod oder ein Pack mit mehr als 10.000 Downloads. Verbinde das Konto und klicke auf „Prüfen“.</translation>
+        <source>Have a mod or a pack on Modrinth with more than 100,000 downloads, connect that account, and press Check.</source>
+        <translation>Du brauchst auf Modrinth eine Mod oder ein Pack mit mehr als 100.000 Downloads. Verbinde das Konto und klicke auf „Prüfen“.</translation>
     </message>
     <message>
         <source>Contributor</source>

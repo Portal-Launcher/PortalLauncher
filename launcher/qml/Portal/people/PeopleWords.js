@@ -124,7 +124,7 @@ const badges = {
     years: { by: "date", off: true, name: QT_TR_NOOP("Years on Portal"), says: QT_TR_NOOP("For every year on Portal."), since: QT_TR_NOOP("Reached in %1"),
              how: QT_TR_NOOP("Given automatically after a year on Portal, and updated every year.") },
     creator: { by: "self", name: QT_TR_NOOP("Creator"), says: QT_TR_NOOP("Makes mods or packs that other people play."), since: QT_TR_NOOP("Creator since %1"),
-               how: QT_TR_NOOP("Have a mod or a pack on Modrinth with more than 10,000 downloads, connect that account, and press Check.") },
+               how: QT_TR_NOOP("Have a mod or a pack on Modrinth with more than 100,000 downloads, connect that account, and press Check.") },
     christmas: { by: "date", name: QT_TR_NOOP("Christmas"), says: QT_TR_NOOP("Opened Portal on Christmas Day."), since: QT_TR_NOOP("Since %1"),
                  how: QT_TR_NOOP("Open Portal on December 25, by New York time. You can get it every year.") },
     maker: { by: "team", name: QT_TR_NOOP("Contributor"), says: QT_TR_NOOP("Made a part of Portal: code, art or words."), since: QT_TR_NOOP("Since %1"),

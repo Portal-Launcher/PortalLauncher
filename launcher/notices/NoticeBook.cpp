@@ -98,7 +98,7 @@ QVariantMap Notice::toMap() const
              { "foldedArgs", foldedArgs }, { "ownCard", ownCard }, { "ownRow", ownRow },       { "at", at },
              { "until", until },   { "other", other },         { "otherAction", otherAction }, { "otherSaid", otherSaid },
              { "evenPlaying", evenPlaying }, { "answerable", answerable }, { "passing", passing },
-             { "counts", counts } };
+             { "counts", counts },   { "once", once } };
 }
 
 Notice Notice::fromMap(const QVariantMap& map)
@@ -108,6 +108,7 @@ Notice Notice::fromMap(const QVariantMap& map)
     n.key = text("key");
     n.stamp = text("stamp");
     n.counts = map.value(QStringLiteral("counts")).toBool();
+    n.once = map.value(QStringLiteral("once")).toBool();
     n.act = actFrom(text("act"));
     n.weight = weightFrom(text("weight"));
     n.title = text("title");
@@ -170,13 +171,20 @@ bool Book::put(const Notice& notice, const QString& source, qint64 now)
     if (n.counts && past.stamp.toLongLong() > n.stamp.toLongLong())
         n.stamp = past.stamp;
     const auto known = m_entries.constFind(n.key);
-    if (n.at <= 0)
-        n.at = known != m_entries.constEnd() && known->notice.stamp == n.stamp ? known->notice.at : now;
-
     const bool news = past.last == 0 || past.stamp != n.stamp;
     if (news)
-        past = Past{ n.stamp, false, false, false, now };
+        past = Past{ n.stamp, false, false, false, now, now };
+    else if (n.once && past.seen && known == m_entries.constEnd())
+        past.away = true;
+    // A file from before this was kept says only when it was last heard of.
+    if (past.since <= 0)
+        past.since = past.last;
     past.last = now;
+    // What is told once is said again at every start until it was read, and that does not make it new.
+    if (n.at <= 0) {
+        const bool same = known != m_entries.constEnd() && known->notice.stamp == n.stamp;
+        n.at = n.once ? past.since : same ? known->notice.at : now;
+    }
 
     if (known != m_entries.constEnd() && known->notice == n && known->source == source)
         return false;
@@ -563,7 +571,8 @@ QJsonObject Book::toJson() const
                                            { "seen", it->seen },
                                            { "said", it->said },
                                            { "away", it->away },
-                                           { "last", static_cast<double>(it->last) } });
+                                           { "last", static_cast<double>(it->last) },
+                                           { "since", static_cast<double>(it->since) } });
     }
     QJsonArray told;
     for (const Entry& entry : m_entries) {
@@ -582,7 +591,8 @@ bool Book::fromJson(const QJsonObject& json)
         const QJsonObject one = it->toObject();
         const Past kept{ one.value(QStringLiteral("stamp")).toString(), one.value(QStringLiteral("seen")).toBool(),
                          one.value(QStringLiteral("said")).toBool(), one.value(QStringLiteral("away")).toBool(),
-                         static_cast<qint64>(one.value(QStringLiteral("last")).toDouble()) };
+                         static_cast<qint64>(one.value(QStringLiteral("last")).toDouble()),
+                         static_cast<qint64>(one.value(QStringLiteral("since")).toDouble()) };
         const auto known = m_past.find(it.key());
         if (known == m_past.end()) {
             m_past.insert(it.key(), kept);
@@ -596,6 +606,8 @@ bool Book::fromJson(const QJsonObject& json)
             known->seen |= kept.seen;
             known->said |= kept.said;
             known->away |= kept.away;
+            if (kept.since > 0 && (known->since <= 0 || kept.since < known->since))
+                known->since = kept.since;
         }
     }
     for (const QJsonValue value : json.value(QStringLiteral("told")).toArray()) {
