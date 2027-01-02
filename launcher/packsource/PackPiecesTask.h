@@ -48,7 +48,7 @@ class PackPiecesTask : public Task {
     void plan(const QByteArray& list, const PackPieces::End& end);
     void fetch();
     void put();
-    void run(Task* task, std::function<void()> then);
+    void runThen(Task* task, std::function<void()> then);
 
     QUrl m_url;
     QString m_gameFolder;
